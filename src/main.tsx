@@ -6,7 +6,12 @@ import './styles/tema.css';
 import './styles/cristal.css';
 import './styles/comercial.css';
 import './styles/neto.css';
+import './styles/cuenta.css';
 import { demo } from './db/db';
+import { hayRastroDeSesion, iniciar } from './lib/nube';
+
+// Si volvemos del enlace del email, canjea el código cuanto antes (y recupera la sesión guardada).
+if (!demo && hayRastroDeSesion()) void iniciar();
 
 // Pide al sistema que no borre los datos de Neto si falta espacio (en el navegador).
 void navigator.storage?.persist?.();

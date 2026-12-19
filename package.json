@@ -15,6 +15,7 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{ts,json,md}\" \".github/**/*.yml\" \"docs/**/*.md\""
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "@tauri-apps/api": "2.12.4",
     "dexie": "4.4.6",
     "dexie-react-hooks": "4.4.0",

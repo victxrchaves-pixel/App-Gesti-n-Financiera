@@ -1,4 +1,5 @@
 import { db } from '../db/db';
+import { CuentaAjustes } from '../ui/CuentaAjustes';
 import { newId } from '../lib/id';
 import { iniciarGuia } from '../ui/Guia';
 import { useEspacio } from '../ui/Espacio';
@@ -351,6 +352,8 @@ export function Ajustes() {
             <span className="field-hint">Para saludarte en Inicio.</span>
           </div>
         </section>
+
+        <CuentaAjustes />
 
         <section className="card">
           <div className="setting-row">

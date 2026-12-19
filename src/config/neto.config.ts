@@ -7,6 +7,23 @@ import { COLORES_UX, COLORES_CATEGORIAS } from '../lib/colors';
  */
 
 export const config = {
+  /**
+   * Cuenta y sincronización (Supabase, región UE). La URL y la clave publicable pueden ir en el código:
+   * la seguridad la dan las reglas por usuario del servidor. La clave secreta nunca va en la app.
+   */
+  nube: {
+    url: 'https://tsdruailsjlslsvzpwnk.supabase.co',
+    clavePublica: 'sb_publishable_N-Rgal3RcvQoT8PBdVbbbA_9CgMR3RV',
+    /** Segundos antes de poder pedir otro código por email. */
+    reenviarSegundos: 60,
+    /** Cifras del código que llega por email (Supabase envía 6 u 8). */
+    cifrasCodigo: [6, 8],
+    /** Longitud mínima de la frase que cifra los datos. */
+    fraseMinima: 10,
+    /** Vueltas de PBKDF2 para derivar la clave desde la frase. */
+    iteraciones: 600000,
+  },
+
   moneda: {
     codigo: 'EUR',
     simbolo: '€',

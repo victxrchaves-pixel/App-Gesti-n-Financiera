@@ -1,0 +1,336 @@
+/**
+ * Cuenta de Neto en Supabase: sesión por código de email y clave de cifrado del usuario.
+ *
+ * El cliente de Supabase se carga solo cuando hace falta, para que quien no usa cuenta no lo descargue.
+ * La clave de datos se guarda en este dispositivo como CryptoKey no exportable (IndexedDB «neto-cuenta»).
+ */
+import Dexie, { type Table } from 'dexie';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import { config } from '../config/neto.config';
+import {
+  claveNoExportable,
+  desenvolverClave,
+  envolverClave,
+  generarClaveDatos,
+  generarCodigoRecuperacion,
+  normalizarCodigo,
+} from './claves';
+
+const demo = typeof window !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'negocio';
+/** Sin cuenta en la demo ni fuera del navegador. */
+export const nubeDisponible = typeof window !== 'undefined' && !demo && !!config.nube.url;
+const CLAVE_SESION = 'neto-cuenta';
+
+class CuentaDB extends Dexie {
+  clave!: Table<{ id: 'datos'; userId: string; clave: CryptoKey }, string>;
+  constructor() {
+    super('neto-cuenta');
+    this.version(1).stores({ clave: 'id' });
+  }
+}
+let baseLocal: CuentaDB | null = null;
+const local = () => (baseLocal ??= new CuentaDB());
+
+let vueltas: number = config.nube.iteraciones;
+let promesa: Promise<SupabaseClient> | null = null;
+
+/** Solo para tests: cliente simulado y menos vueltas de PBKDF2. */
+export function configurarPruebas(p: { cliente: SupabaseClient; iteraciones: number }) {
+  promesa = Promise.resolve(p.cliente);
+  vueltas = p.iteraciones;
+}
+
+export function cliente(): Promise<SupabaseClient> {
+  if (!promesa) {
+    if (!nubeDisponible) return Promise.reject(new Error('La cuenta no está disponible aquí.'));
+    promesa = import('@supabase/supabase-js').then(({ createClient }) => {
+      const c = createClient(config.nube.url, config.nube.clavePublica, {
+        auth: {
+          flowType: 'pkce',
+          storageKey: CLAVE_SESION,
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+        },
+      });
+      c.auth.onAuthStateChange((_evento, sesion) => {
+        // Fuera del callback: Supabase pide no esperar otras llamadas dentro de él.
+        setTimeout(() => void actualizar(sesion), 0);
+      });
+      return c;
+    });
+  }
+  return promesa;
+}
+
+const codigoEnUrl = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('code');
+
+/** ¿Hay una sesión guardada o volvemos del enlace del email? Si no, no hace falta cargar Supabase. */
+export function hayRastroDeSesion(): boolean {
+  try {
+    return !!localStorage.getItem(CLAVE_SESION) || codigoEnUrl();
+  } catch {
+    return false;
+  }
+}
+
+// ── Estado observable ────────────────────────────────────────────────────────
+
+export interface EstadoCuenta {
+  /** Ya sabemos si hay sesión. */
+  listo: boolean;
+  email: string | null;
+  userId: string | null;
+  /** La clave de datos está en este dispositivo. */
+  desbloqueada: boolean;
+  /** Error al volver del enlace del email (p. ej., abierto en otro navegador). */
+  errorEnlace: string | null;
+  /** Se acaba de entrar con el enlace del email: hay que seguir con la frase. */
+  vieneDelEnlace: boolean;
+}
+
+let estado: EstadoCuenta = {
+  listo: !nubeDisponible || !hayRastroDeSesion(),
+  email: null,
+  userId: null,
+  desbloqueada: false,
+  errorEnlace: null,
+  vieneDelEnlace: false,
+};
+const oyentes = new Set<() => void>();
+function fijar(cambios: Partial<EstadoCuenta>) {
+  estado = { ...estado, ...cambios };
+  oyentes.forEach((f) => f());
+}
+export const suscribir = (f: () => void) => {
+  oyentes.add(f);
+  return () => void oyentes.delete(f);
+};
+export const leerEstado = () => estado;
+
+async function actualizar(sesion: Session | null) {
+  const userId = sesion?.user.id ?? null;
+  let desbloqueada = false;
+  if (userId) {
+    const guardada = await local().clave.get('datos');
+    desbloqueada = guardada?.userId === userId;
+  }
+  fijar({ listo: true, email: sesion?.user.email ?? null, userId, desbloqueada });
+}
+
+let iniciado: Promise<void> | null = null;
+/** Recupera la sesión guardada o la del enlace del email. Se puede llamar varias veces. */
+export function iniciar(): Promise<void> {
+  if (!nubeDisponible || !hayRastroDeSesion()) {
+    if (!estado.listo) fijar({ listo: true });
+    return Promise.resolve();
+  }
+  return (iniciado ??= (async () => {
+    const venia = codigoEnUrl();
+    try {
+      const c = await cliente();
+      const { error } = await c.auth.initialize();
+      const { data } = await c.auth.getSession();
+      if (venia) {
+        // Quita «?code=…» de la dirección y lleva a Ajustes, donde sigue el alta.
+        history.replaceState(null, '', location.pathname + location.hash);
+        location.hash = '#/ajustes';
+        fijar({ errorEnlace: error ? traducir(error) : null, vieneDelEnlace: !error && !!data.session });
+      }
+      await actualizar(data.session);
+    } catch (e) {
+      fijar({ listo: true, errorEnlace: venia ? traducir(e) : null });
+    }
+  })());
+}
+
+export function olvidarAvisoDelEnlace() {
+  fijar({ errorEnlace: null, vieneDelEnlace: false });
+}
+
+// ── Errores en castellano ────────────────────────────────────────────────────
+
+export function traducir(e: unknown): string {
+  const err = e as { message?: string; code?: string; status?: number; name?: string };
+  const m = (err?.message ?? '').toLowerCase();
+  const code = err?.code ?? '';
+  if (err?.status === 429 || code.includes('rate_limit') || m.includes('rate limit') || m.includes('security purposes'))
+    return 'Has pedido demasiados códigos seguidos. Espera unos minutos y vuelve a intentarlo.';
+  if (code === 'otp_expired' || m.includes('expired') || m.includes('token has expired or is invalid'))
+    return 'El código no es correcto o ha caducado. Revisa el último email o pide uno nuevo.';
+  if (code === 'email_address_not_authorized' || m.includes('not authorized'))
+    return 'Ahora mismo Neto no puede enviar emails a esta dirección. Prueba más tarde.';
+  if (code === 'email_address_invalid' || m.includes('invalid format') || m.includes('validate email'))
+    return 'Revisa el email: no parece válido.';
+  if (m.includes('code verifier') || code === 'bad_code_verifier' || code === 'flow_state_not_found')
+    return 'Abre el enlace en el mismo navegador donde pediste el código, o escribe el código de 6 cifras.';
+  if (m.includes('frase incorrecta')) return 'La frase no es correcta.';
+  if (err?.name === 'TypeError' || m.includes('failed to fetch') || m.includes('network'))
+    return 'No hay conexión con el servidor. Comprueba tu conexión e inténtalo de nuevo.';
+  return 'No se ha podido completar. Inténtalo de nuevo.';
+}
+
+async function comprobar<T>(p: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
+  const { data, error } = await p;
+  if (error) throw new Error(traducir(error));
+  return data;
+}
+
+// ── Entrar ───────────────────────────────────────────────────────────────────
+
+export function emailValido(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+}
+
+/** Envía el código (y el enlace) al email. Si la cuenta no existe, se crea. */
+export async function enviarCodigo(email: string) {
+  const c = await cliente();
+  await comprobar(
+    c.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname },
+    }),
+  );
+}
+
+export async function verificarCodigo(email: string, codigo: string) {
+  const c = await cliente();
+  const data = await comprobar(
+    c.auth.verifyOtp({ email: email.trim().toLowerCase(), token: codigo.replace(/\D/g, ''), type: 'email' }),
+  );
+  await actualizar(data.session);
+}
+
+// ── Clave de cifrado ─────────────────────────────────────────────────────────
+
+interface FilaClaves {
+  sal: string;
+  clave_con_frase: string;
+  sal_recuperacion: string;
+  clave_con_recuperacion: string;
+}
+
+async function usuario() {
+  const c = await cliente();
+  const { data } = await c.auth.getSession();
+  if (!data.session) throw new Error('Tu sesión ha caducado. Vuelve a entrar con tu email.');
+  return { c, userId: data.session.user.id };
+}
+
+async function leerFila(): Promise<FilaClaves | null> {
+  const { c } = await usuario();
+  return comprobar(
+    c.from('claves').select('sal, clave_con_frase, sal_recuperacion, clave_con_recuperacion').maybeSingle(),
+  ) as Promise<FilaClaves | null>;
+}
+
+/** ¿La cuenta ya tiene frase (se creó en otro dispositivo)? */
+export async function cuentaTieneFrase(): Promise<boolean> {
+  return !!(await leerFila());
+}
+
+async function guardarLocal(clave: CryptoKey, userId: string) {
+  await local().clave.put({ id: 'datos', userId, clave: await claveNoExportable(clave) });
+  fijar({ desbloqueada: true });
+}
+
+export interface ClavesPreparadas {
+  codigo: string;
+  clave: CryptoKey;
+  fila: FilaClaves;
+}
+
+/** Genera la clave y el código de recuperación. No se guarda nada hasta confirmarClaves. */
+export async function prepararClaves(frase: string): Promise<ClavesPreparadas> {
+  const clave = await generarClaveDatos();
+  const codigo = generarCodigoRecuperacion();
+  const conFrase = await envolverClave(clave, frase, vueltas);
+  const conCodigo = await envolverClave(clave, normalizarCodigo(codigo), vueltas);
+  return {
+    codigo,
+    clave,
+    fila: {
+      sal: conFrase.sal,
+      clave_con_frase: conFrase.envuelta,
+      sal_recuperacion: conCodigo.sal,
+      clave_con_recuperacion: conCodigo.envuelta,
+    },
+  };
+}
+
+/** Sube la clave envuelta y la guarda en este dispositivo. */
+export async function confirmarClaves(p: ClavesPreparadas) {
+  const { c, userId } = await usuario();
+  const { error } = await c.from('claves').insert(p.fila);
+  if (error) {
+    if ((error as { code?: string }).code === '23505')
+      throw new Error('Esta cuenta ya tiene una frase. Vuelve atrás y escríbela para entrar.');
+    throw new Error(traducir(error));
+  }
+  await guardarLocal(p.clave, userId);
+}
+
+/** Abre la clave de datos con la frase (cuenta creada en otro dispositivo). */
+export async function desbloquear(frase: string) {
+  const { userId } = await usuario();
+  const fila = await leerFila();
+  if (!fila) throw new Error('Esta cuenta todavía no tiene frase.');
+  try {
+    const clave = await desenvolverClave({ sal: fila.sal, envuelta: fila.clave_con_frase }, frase, vueltas);
+    await guardarLocal(clave, userId);
+  } catch {
+    throw new Error('La frase no es correcta.');
+  }
+}
+
+/** Con el código de recuperación, pone una frase nueva. */
+export async function recuperarConCodigo(codigo: string, nuevaFrase: string) {
+  const { c, userId } = await usuario();
+  const fila = await leerFila();
+  if (!fila) throw new Error('Esta cuenta todavía no tiene frase.');
+  let clave: CryptoKey;
+  try {
+    clave = await desenvolverClave(
+      { sal: fila.sal_recuperacion, envuelta: fila.clave_con_recuperacion },
+      normalizarCodigo(codigo),
+      vueltas,
+      true,
+    );
+  } catch {
+    throw new Error('El código de recuperación no es correcto.');
+  }
+  const nueva = await envolverClave(clave, nuevaFrase, vueltas);
+  await comprobar(
+    c
+      .from('claves')
+      .update({ sal: nueva.sal, clave_con_frase: nueva.envuelta, actualizada: new Date().toISOString() })
+      .eq('user_id', userId),
+  );
+  await guardarLocal(clave, userId);
+}
+
+/** La clave de datos de este dispositivo, para cifrar y descifrar al sincronizar. */
+export async function claveLocal(): Promise<CryptoKey | null> {
+  if (!estado.userId) return null;
+  const g = await local().clave.get('datos');
+  return g?.userId === estado.userId ? g.clave : null;
+}
+
+// ── Salir ────────────────────────────────────────────────────────────────────
+
+/** Cierra la sesión en este dispositivo. Los datos locales de Neto se quedan. */
+export async function cerrarSesion() {
+  const c = await cliente();
+  await c.auth.signOut({ scope: 'local' });
+  await local().clave.clear();
+  fijar({ email: null, userId: null, desbloqueada: false });
+}
+
+/** Borra la cuenta y todo lo guardado en el servidor. Los datos de este dispositivo se quedan. */
+export async function borrarCuenta() {
+  const c = await cliente();
+  await comprobar(c.rpc('borrar_mi_cuenta'));
+  await c.auth.signOut({ scope: 'local' });
+  await local().clave.clear();
+  fijar({ email: null, userId: null, desbloqueada: false });
+}
