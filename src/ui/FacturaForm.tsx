@@ -126,6 +126,12 @@ export function FacturaForm({
     const datos: DatosFactura = {
       numero: numeroFinal,
       mensual,
+      // Se guarda el día de emisión para que la serie mensual no se corra al pasar por meses cortos.
+      diaMensual: mensual
+        ? factura?.diaMensual && factura.fecha === fecha
+          ? factura.diaMensual
+          : Number(fecha.slice(8))
+        : undefined,
       fecha,
       vencimiento,
       clienteNombre: cliente,

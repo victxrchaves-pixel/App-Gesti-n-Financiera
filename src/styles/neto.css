@@ -639,3 +639,17 @@ html[data-tema='oscuro'] body {
     max-width: 560px;
   }
 }
+
+/* «Reducir transparencia» del sistema: superficies casi opacas. Va al final para ganar a los tokens de arriba. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: rgba(255, 255, 255, 0.94);
+    --glass-strong: #fff;
+    --glass-soft: rgba(255, 255, 255, 0.88);
+  }
+  :root[data-tema='oscuro'] {
+    --glass: #16171bf2;
+    --glass-strong: #212228;
+    --glass-soft: #1b1c21;
+  }
+}

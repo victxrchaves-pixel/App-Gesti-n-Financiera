@@ -175,6 +175,8 @@ export interface Factura {
   rectifica?: string;
   anuladaPor?: string;
   mensual?: boolean;
+  /** Día del mes en que se emite la factura mensual (1-31); se ajusta en los meses más cortos. */
+  diaMensual?: number;
   clienteNif?: string;
   id: string;
   numero: string;

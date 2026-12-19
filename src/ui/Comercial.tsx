@@ -272,11 +272,11 @@ export function Comercial() {
           {mensuales.map((f) => (
             <div key={f.id} className="biz-line">
               <span>
-                {f.clienteNombre} · {importe(f)} · {shortDate(siguiente(f.fecha))}
+                {f.clienteNombre} · {importe(f)} · {shortDate(siguiente(f.fecha, f.diaMensual))}
               </span>
               <button
                 className="btn btn-secondary"
-                disabled={siguiente(f.fecha) > hoy}
+                disabled={siguiente(f.fecha, f.diaMensual) > hoy}
                 onClick={() => ejecutar(() => renovar(f), 'Renovada')}
               >
                 Emitir siguiente

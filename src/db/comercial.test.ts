@@ -2,8 +2,8 @@ import 'fake-indexeddb/auto';
 import { beforeEach, afterEach, it, expect } from 'vitest';
 import { db } from './db';
 import { muestra } from './muestra';
-import { contacto, numerar, renovar, resolver, siguiente } from './comercial';
-import { obtenerAjustes } from './repo';
+import { borrarContacto, contacto, numerar, renovar, resolver, siguiente } from './comercial';
+import { guardarAjustes, obtenerAjustes } from './repo';
 import { crearCopia, validarCopia } from '../lib/backup';
 import { agenda } from '../lib/agenda';
 import { todayISO } from '../lib/dates';
@@ -58,7 +58,7 @@ it('conserva los gastos al renombrar un proveedor y evita duplicarlos en la agen
   expect(agenda('2027-01', hoy, [], [], [], [], [], []).some((e) => e.tipo === 'Impuestos')).toBe(true);
 });
 import { crearFactura, cobrarFactura, abonar } from './facturas';
-import { perfilNegocio, pendienteFactura } from '../lib/facturas';
+import { perfilNegocio, pendienteFactura, vencimientoSugerido } from '../lib/facturas';
 import { modelo303 } from '../lib/impuestos';
 import { borrarMovimiento, recuperar } from './repo';
 it('distribuye el IVA de anticipos sin duplicar la liquidación', async () => {
@@ -90,4 +90,52 @@ it('recupera un movimiento independiente una sola vez', async () => {
   await recuperar(m.id);
   expect((await db.movimientos.get(m.id))?.importe).toBe(m.importe);
   await expect(recuperar(m.id)).rejects.toThrow();
+});
+
+it('mantiene el día original de una factura mensual al pasar por meses cortos', () => {
+  expect(siguiente('2026-01-31', 31)).toBe('2026-02-28');
+  expect(siguiente('2026-02-28', 31)).toBe('2026-03-31');
+  expect(siguiente('2026-03-31', 31)).toBe('2026-04-30');
+  expect(siguiente('2026-04-30', 31)).toBe('2026-05-31');
+  expect(siguiente('2026-01-15')).toBe('2026-02-15');
+});
+it('numera las facturas de presupuestos sin seguir la serie de rectificativas', async () => {
+  await db.facturas.clear();
+  await guardarAjustes({ emisor: undefined });
+  const hoy = todayISO();
+  const base = {
+    vencimiento: hoy,
+    clienteNombre: 'Cliente',
+    lineas: [{ base: 10000, tipoIVA: 21, concepto: 'Web' }],
+    nota: '',
+    retencion: 15,
+  };
+  const anterior = String(Number(hoy.slice(0, 4)) - 1);
+  const id = await crearFactura({
+    ...base,
+    fecha: anterior + '-12-01',
+    vencimiento: anterior + '-12-31',
+    numero: anterior + '-0010',
+  });
+  const rect = await abonar(id, 'Error', null);
+  expect(rect).toMatch(new RegExp('^R-' + hoy.slice(0, 4) + '-0*1$'));
+  const oferta = (await obtenerAjustes()).ofertas![0];
+  await resolver(oferta.id, 'Aceptado');
+  const numero = await resolver(oferta.id, 'Facturado');
+  expect(numero).toBe(hoy.slice(0, 4) + '-0001');
+  const f = await db.facturas.where('numero').equals(numero!).first();
+  expect(f?.vencimiento).toBe(vencimientoSugerido(hoy));
+});
+it('borra clientes sin facturas y libera sus costes asignados', async () => {
+  const conFacturas = (await db.clientes.toArray()).find((c) => c.nombre === 'Taller Cobalto')!;
+  await expect(borrarContacto(conFacturas, false)).rejects.toThrow();
+  const libre = (await db.clientes.toArray()).find((c) => c.nombre === 'Luz Interior')!;
+  await db.facturas.where('clienteId').equals(libre.id).delete();
+  await db.gastosNegocio.toCollection().modify({ clienteCoste: libre.id });
+  await borrarContacto(libre, false);
+  expect(await db.clientes.get(libre.id)).toBeUndefined();
+  expect((await db.gastosNegocio.toArray()).every((g) => g.clienteCoste === undefined)).toBe(true);
+  const p = (await obtenerAjustes()).proveedores![0];
+  await borrarContacto(p, true);
+  expect((await obtenerAjustes()).proveedores).toHaveLength(0);
 });

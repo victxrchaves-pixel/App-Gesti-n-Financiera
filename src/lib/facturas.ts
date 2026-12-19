@@ -173,14 +173,15 @@ export function resumirFacturas(facturas: readonly Pick<Factura, 'lineas' | 'ret
 export type DatosFactura = Pick<
   Factura,
   'numero' | 'fecha' | 'vencimiento' | 'clienteNombre' | 'lineas' | 'retencion' | 'nota'
-> & { mensual?: boolean; clienteNif?: string };
+> & { mensual?: boolean; diaMensual?: number; clienteNif?: string };
 
 /** Devuelve el primer problema de la factura o null si se puede guardar. */
 export function validarFactura(f: DatosFactura): string | null {
   const { autonomo } = config;
   if (
     (f.mensual !== undefined && typeof f.mensual !== 'boolean') ||
-    (f.clienteNif !== undefined && typeof f.clienteNif !== 'string')
+    (f.clienteNif !== undefined && typeof f.clienteNif !== 'string') ||
+    (f.diaMensual !== undefined && (!Number.isInteger(f.diaMensual) || f.diaMensual < 1 || f.diaMensual > 31))
   )
     return 'Datos de cliente o periodicidad no válidos.';
   if (typeof f.numero !== 'string' || !f.numero.trim()) return 'Escribe el número de la factura.';

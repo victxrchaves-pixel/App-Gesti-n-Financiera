@@ -1,11 +1,11 @@
 import { db } from './db';
 import { obtenerAjustes, guardarAjustes } from './repo';
-import { crearFactura, actualizarCliente } from './facturas';
+import { crearFactura, actualizarCliente, borrarCliente } from './facturas';
 import type { Cliente, Factura, Oferta } from './types';
 import { newId } from '../lib/id';
 import { addMonths, addDays, todayISO } from '../lib/dates';
 import { diasHasta } from '../lib/plazos';
-import { siguienteNumero, validarFactura, type DatosFactura } from '../lib/facturas';
+import { siguienteNumero, validarFactura, vencimientoSugerido, type DatosFactura } from '../lib/facturas';
 export const clave = (s: string) => s.trim().toLocaleLowerCase('es-ES');
 export function numerar(numeros: string[], fecha: string, serie = '') {
   if (!serie) return siguienteNumero(numeros, Number(fecha.slice(0, 4)));
@@ -19,9 +19,18 @@ export function numerar(numeros: string[], fecha: string, serie = '') {
   );
   return prefijo + String(n + 1).padStart(3, '0');
 }
-export function siguiente(fecha: string) {
+/** Números de las facturas normales: las rectificativas («R-…») llevan su propia serie. */
+async function numerosFacturas() {
+  return (await db.facturas.toArray()).filter((f) => !f.rectifica).map((f) => f.numero);
+}
+/**
+ * Fecha de la siguiente factura mensual. `dia` es el día original de emisión: en los meses más cortos
+ * se usa el último día, pero el mes siguiente vuelve al día original (31 ene → 28 feb → 31 mar).
+ */
+export function siguiente(fecha: string, dia = Number(fecha.slice(8))) {
   const mes = addMonths(fecha.slice(0, 7), 1);
-  return mes + '-' + [fecha.slice(8), addDays(addMonths(mes, 1) + '-01', -1).slice(8)].sort()[0];
+  const ultimo = Number(addDays(addMonths(mes, 1) + '-01', -1).slice(8));
+  return mes + '-' + String(Math.min(dia, ultimo)).padStart(2, '0');
 }
 export async function contacto(c: Cliente, proveedor: boolean, origen = '') {
   await db.transaction('rw', [db.ajustes, db.clientes, db.facturas, db.gastosNegocio], async () => {
@@ -60,12 +69,13 @@ export async function resolver(id: string, estado: Oferta['estado']) {
       throw Error('Revisa el estado del presupuesto.');
     if (estado === 'Facturado') {
       const fecha = todayISO();
-      o.factura = numerar((await db.facturas.orderBy('numero').keys()) as string[], fecha, a.emisor?.serie);
+      o.factura = numerar(await numerosFacturas(), fecha, a.emisor?.serie);
+      // El vencimiento del presupuesto es su validez, no el plazo de pago: se usa el plazo habitual.
       await crearFactura({
         ...o,
         numero: o.factura,
         fecha,
-        vencimiento: addDays(fecha, diasHasta(o.fecha, o.vencimiento)),
+        vencimiento: vencimientoSugerido(fecha),
       });
     }
     o.estado = estado;
@@ -77,13 +87,10 @@ export async function renovar(f: Factura) {
   return db.transaction('rw', [db.ajustes, db.facturas, db.clientes], async () => {
     const actual = await db.facturas.get(f.id);
     if (!actual?.mensual || actual.actualizadaEn !== f.actualizadaEn) throw Error('Revisa la factura de origen.');
-    const fecha = siguiente(f.fecha);
+    const dia = f.diaMensual ?? Number(f.fecha.slice(8));
+    const fecha = siguiente(f.fecha, dia);
     if (fecha > todayISO()) throw Error('Aún no corresponde renovarla.');
-    const numero = numerar(
-      (await db.facturas.orderBy('numero').keys()) as string[],
-      fecha,
-      (await obtenerAjustes()).emisor?.serie,
-    );
+    const numero = numerar(await numerosFacturas(), fecha, (await obtenerAjustes()).emisor?.serie);
     const c = f.clienteId ? await db.clientes.get(f.clienteId) : null;
     await crearFactura({
       ...f,
@@ -91,9 +98,30 @@ export async function renovar(f: Factura) {
       clienteNif: c?.nif ?? f.clienteNif,
       numero,
       fecha,
+      diaMensual: dia,
       vencimiento: addDays(fecha, diasHasta(f.fecha, f.vencimiento)),
     });
     await db.facturas.update(f.id, { mensual: false });
     return numero;
+  });
+}
+
+/**
+ * Borra la ficha de un cliente (solo si no tiene facturas) o de un proveedor.
+ * Los gastos del proveedor se conservan con su nombre; los costes asignados al cliente pasan a gasto general.
+ */
+export async function borrarContacto(c: Cliente, proveedor: boolean) {
+  await db.transaction('rw', [db.ajustes, db.clientes, db.facturas, db.gastosNegocio], async () => {
+    if (proveedor) {
+      const lista = (await obtenerAjustes()).proveedores ?? [];
+      await guardarAjustes({ proveedores: lista.filter((x) => x.id !== c.id) });
+      return;
+    }
+    await borrarCliente(c.id);
+    await db.gastosNegocio
+      .filter((g) => g.clienteCoste === c.id)
+      .modify((g) => {
+        delete g.clienteCoste;
+      });
   });
 }

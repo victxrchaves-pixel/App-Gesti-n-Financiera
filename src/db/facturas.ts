@@ -66,6 +66,7 @@ async function comprobarNumero(numero: string, id: string | null, d: NetoDB) {
 function limpiar(datos: DatosFactura) {
   return {
     mensual: datos.mensual,
+    diaMensual: datos.mensual ? datos.diaMensual : undefined,
     clienteNif: datos.clienteNif,
     numero: datos.numero.trim(),
     fecha: datos.fecha,

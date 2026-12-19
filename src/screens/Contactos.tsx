@@ -1,10 +1,10 @@
 import { pendienteFactura, pendienteTotal } from '../lib/facturas';
 import { useState } from 'react';
 import { useClientes, useFacturas, useAjustes, useGastosNegocio, useHoy } from '../db/hooks';
-import { clave, contacto } from '../db/comercial';
+import { borrarContacto, clave, contacto } from '../db/comercial';
 import type { Cliente, Factura } from '../db/types';
 import { PageHeader } from '../layout/Shell';
-import { Modal, useToast } from '../ui/Modal';
+import { Modal, useConfirm, useToast } from '../ui/Modal';
 import { formatMoney as euros } from '../lib/money';
 import { totalesFactura } from '../lib/facturas';
 import { shortDate } from '../lib/dates';
@@ -18,7 +18,8 @@ export function Contactos() {
     facturas = useFacturas(),
     a = useAjustes(),
     hoy = useHoy(),
-    avisar = useToast();
+    avisar = useToast(),
+    confirmar = useConfirm();
   const [alta, crear] = useState<'factura' | 'oferta'>(),
     [anterior, origen] = useState('');
   const [prov, tipo] = useState(false),
@@ -232,7 +233,37 @@ export function Contactos() {
               </label>
             ))}
             {error && <p role="alert">{error}</p>}
-            <button className="btn btn-primary">Guardar ficha</button>
+            <div className="biz-actions">
+              <button className="btn btn-primary">Guardar ficha</button>
+              {/* Solo fichas guardadas: un proveedor que solo sale de tus gastos no tiene ficha que borrar. */}
+              {edit.id && (
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={async () => {
+                    const ok = await confirmar({
+                      titulo: 'Borrar ' + (prov ? 'proveedor' : 'cliente'),
+                      mensaje: prov
+                        ? 'Se borra la ficha. Sus gastos se conservan con el mismo nombre.'
+                        : 'Solo se pueden borrar clientes sin facturas. Sus costes asignados pasarán a gasto general.',
+                      confirmar: 'Borrar',
+                      peligro: true,
+                    });
+                    if (!ok) return;
+                    try {
+                      await borrarContacto(edit, prov);
+                      elegir('');
+                      editar(undefined);
+                      avisar('Ficha borrada');
+                    } catch (e) {
+                      fallo((e as Error).message);
+                    }
+                  }}
+                >
+                  Borrar
+                </button>
+              )}
+            </div>
           </form>
         </Modal>
       )}
