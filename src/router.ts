@@ -11,6 +11,8 @@ export type Ruta =
   | 'suscripciones'
   | 'suscripciones-negocio'
   | 'inversion'
+  | 'contactos'
+  | 'agenda'
   | 'facturas'
   | 'gastos'
   | 'impuestos'
@@ -29,6 +31,8 @@ const RUTAS: Ruta[] = [
   'presupuestos',
   'metas',
   'cuentas',
+  'contactos',
+  'agenda',
   'facturas',
   'gastos',
   'impuestos',

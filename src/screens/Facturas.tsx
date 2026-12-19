@@ -19,7 +19,7 @@ import {
 } from '../lib/facturas';
 import { formatMoney } from '../lib/money';
 import { contar } from '../lib/plural';
-import { ClientesModal } from '../ui/ClientesModal';
+import { Comercial } from '../ui/Comercial';
 import { CobroForm } from '../ui/CobroForm';
 import { FacturaForm } from '../ui/FacturaForm';
 import { Icon } from '../ui/Icon';
@@ -88,7 +88,6 @@ export function Facturas() {
   const [busqueda, setBusqueda] = useState('');
   const [form, setForm] = useState<{ factura?: Factura } | null>(null);
   const [cobro, setCobro] = useState<Factura | null>(null);
-  const [clientes, setClientes] = useState(false);
 
   const delTrimestre = useMemo(() => facturas.filter((f) => enTrimestre(f.fecha, trimestre)), [facturas, trimestre]);
   const resumen = resumirFacturas(delTrimestre);
@@ -130,7 +129,7 @@ export function Facturas() {
     <>
       <PageHeader
         titulo="Facturas"
-        subtitulo="Registra las facturas que haces con tu programa de facturación y sigue cuáles has cobrado."
+        subtitulo="Presupuestos, facturación y seguimiento de cobros."
         acciones={
           <>
             <button
@@ -142,7 +141,7 @@ export function Facturas() {
               <Icon name="descargar" size={16} />
               Exportar
             </button>
-            <button className="btn btn-secondary" onClick={() => setClientes(true)}>
+            <button className="btn btn-secondary" onClick={() => (location.hash = '/contactos')}>
               <Icon name="clientes" size={16} />
               Clientes
             </button>
@@ -154,6 +153,7 @@ export function Facturas() {
         }
       />
 
+      <Comercial />
       <div className="toolbar">
         {!buscando && (
           <div className="month-nav">
@@ -261,7 +261,6 @@ export function Facturas() {
 
       {form && <FacturaForm factura={form.factura} onClose={() => setForm(null)} />}
       {cobro && <CobroForm factura={cobro} onClose={() => setCobro(null)} />}
-      {clientes && <ClientesModal onClose={() => setClientes(false)} />}
     </>
   );
 }

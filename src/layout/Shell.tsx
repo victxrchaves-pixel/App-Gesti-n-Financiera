@@ -21,6 +21,8 @@ const MENU: Record<Espacio, Seccion[]> = {
   negocio: [
     { ruta: 'negocio', texto: 'Inicio' },
     { ruta: 'facturas', texto: 'Facturas' },
+    { ruta: 'contactos', texto: 'Contactos' },
+    { ruta: 'agenda', texto: 'Calendario' },
     { ruta: 'gastos', texto: 'Gastos' },
     { ruta: 'impuestos', texto: 'Impuestos' },
     { ruta: 'negocio-movimientos', texto: 'Movimientos' },

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { config } from '../config/neto.config';
 import { actualizarGastoNegocio, borrarGastoNegocio, crearGastoNegocio } from '../db/gastosNegocio';
-import { useAjustes, useCuentas, useGastosNegocio } from '../db/hooks';
+import { useClientes, useAjustes, useCuentas, useGastosNegocio } from '../db/hooks';
 import type { GastoNegocio } from '../db/types';
 import { todayISO } from '../lib/dates';
 import { aplicarPorcentaje, perfilNegocio } from '../lib/facturas';
@@ -33,6 +33,8 @@ const pctTexto = (n: number) => String(n).replace('.', ',');
 /** Registra la factura o el ticket de un gasto del negocio y, si se elige cuenta, apunta su pago. */
 export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onClose: () => void }) {
   const ajustes = useAjustes();
+  const clientes = useClientes();
+  const [coste, asignar] = useState(gasto?.clienteCoste ?? '');
   const perfil = perfilNegocio(ajustes?.negocio);
   const gastos = useGastosNegocio();
   const todasCuentas = useCuentas();
@@ -80,7 +82,11 @@ export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onC
   });
   // Equipo de más de 300 €: en el IRPF se reparte en varios años (el IVA se recupera entero).
   const amortizacion = amortizacionSugerida(categoria, base);
-  const proveedores = useMemo(() => [...new Set(gastos.map((g) => g.proveedor))].sort(), [gastos]);
+  const proveedores = useMemo(
+    () =>
+      [...new Set([...gastos.map((g) => g.proveedor), ...(ajustes?.proveedores ?? []).map((c) => c.nombre)])].sort(),
+    [gastos, ajustes],
+  );
   const cat = categoriaGasto(categoria);
   const sinMetros = categoria === 'casa' && !(perfil.metrosVivienda && perfil.metrosTrabajo);
 
@@ -99,6 +105,7 @@ export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onC
     const datos: DatosGastoNegocio = {
       fecha,
       proveedor,
+      clienteCoste: coste || undefined,
       numero,
       concepto,
       categoria,
@@ -408,6 +415,17 @@ export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onC
           </span>
         </div>
 
+        <label className="field">
+          Coste directo de un cliente
+          <select className="select" value={coste} onChange={(e) => asignar(e.target.value)}>
+            <option value="">Gasto general</option>
+            {clientes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
         <details className="invoice-more" open={Boolean(gasto?.numero || gasto?.nota) || undefined}>
           <summary>Número de factura y nota</summary>
           <div className="field-row">

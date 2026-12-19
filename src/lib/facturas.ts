@@ -173,11 +173,16 @@ export function resumirFacturas(facturas: readonly Pick<Factura, 'lineas' | 'ret
 export type DatosFactura = Pick<
   Factura,
   'numero' | 'fecha' | 'vencimiento' | 'clienteNombre' | 'lineas' | 'retencion' | 'nota'
-> & { clienteNif?: string };
+> & { mensual?: boolean; clienteNif?: string };
 
 /** Devuelve el primer problema de la factura o null si se puede guardar. */
 export function validarFactura(f: DatosFactura): string | null {
   const { autonomo } = config;
+  if (
+    (f.mensual !== undefined && typeof f.mensual !== 'boolean') ||
+    (f.clienteNif !== undefined && typeof f.clienteNif !== 'string')
+  )
+    return 'Datos de cliente o periodicidad no válidos.';
   if (typeof f.numero !== 'string' || !f.numero.trim()) return 'Escribe el número de la factura.';
   if (f.numero.trim().length > 40) return 'El número de factura es demasiado largo.';
   if (typeof f.fecha !== 'string' || !isISODate(f.fecha)) return 'La fecha de la factura no es válida.';

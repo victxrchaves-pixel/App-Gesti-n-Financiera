@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { Envio } from './Comercial';
+import { numerar, propuesta } from '../db/comercial';
+import { useState } from 'react';
 import { config } from '../config/neto.config';
 import { actualizarFactura, anularCobro, borrarFactura, crearFactura } from '../db/facturas';
 import { useAjustes, useClientes, useFacturas } from '../db/hooks';
@@ -7,7 +9,6 @@ import { longDate, todayISO } from '../lib/dates';
 import {
   perfilNegocio,
   retencionSugerida,
-  siguienteNumero,
   totalesFactura,
   vencimientoSugerido,
   type DatosFactura,
@@ -38,7 +39,17 @@ const nuevaLinea = (l?: { concepto: string; base: number; tipoIVA: number }): Li
   tipoIVA: l?.tipoIVA ?? config.autonomo.iva.porDefecto,
 });
 
-export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: () => void }) {
+export function FacturaForm({
+  factura,
+  oferta = false,
+  inicial,
+  onClose,
+}: {
+  oferta?: boolean;
+  inicial?: import('../db/types').Cliente;
+  factura?: Factura;
+  onClose: () => void;
+}) {
   const ajustes = useAjustes();
   const facturas = useFacturas();
   const clientes = useClientes();
@@ -52,9 +63,9 @@ export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: 
   const [numeroTocado, setNumeroTocado] = useState(Boolean(factura));
   const [vencimiento, setVencimiento] = useState(factura?.vencimiento ?? vencimientoSugerido(hoy));
   const [vencTocado, setVencTocado] = useState(Boolean(factura));
-  const [cliente, setCliente] = useState(factura?.clienteNombre ?? '');
+  const [cliente, setCliente] = useState(factura?.clienteNombre ?? inicial?.nombre ?? '');
   // El NIF guardado del cliente llega cuando cargan los clientes; lo escrito a mano manda.
-  const [nifEscrito, setNif] = useState<string | null>(null);
+  const [nifEscrito, setNif] = useState<string | null>(factura?.clienteNif ?? inicial?.nif ?? null);
   const nifGuardado = (factura?.clienteId && clientes.find((c) => c.id === factura.clienteId)?.nif) || '';
   const nif = nifEscrito ?? nifGuardado;
   const [lineas, setLineas] = useState<LineaEditable[]>(() =>
@@ -65,14 +76,18 @@ export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: 
   const [error, setError] = useState<string | null>(null);
 
   // Mientras la persona no lo cambie, el número sigue la serie del año de la factura.
-  const numeroSugerido = useMemo(
-    () =>
-      siguienteNumero(
-        facturas.filter((f) => f.id !== factura?.id).map((f) => f.numero),
-        Number(fecha.slice(0, 4)),
-      ),
-    [facturas, factura?.id, fecha],
-  );
+  const [mensual, repetir] = useState(factura?.mensual ?? false);
+  const numeroSugerido = oferta
+    ? numerar(
+        (ajustes?.ofertas ?? []).map((o) => o.numero),
+        fecha,
+        'P',
+      )
+    : numerar(
+        facturas.map((f) => f.numero),
+        fecha,
+        ajustes?.emisor?.serie,
+      );
   const numeroFinal = numeroTocado ? numero : numeroSugerido;
   const retencionFinal = retencion ?? retencionSugerida(perfil, fecha);
 
@@ -99,6 +114,7 @@ export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: 
     if (malas.length) return setError('Escribe cada base como 1.234,56.');
     const datos: DatosFactura = {
       numero: numeroFinal,
+      mensual,
       fecha,
       vencimiento,
       clienteNombre: cliente,
@@ -109,8 +125,11 @@ export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: 
     };
     try {
       if (factura) await actualizarFactura(factura.id, datos);
+      else if (oferta) await propuesta(datos);
       else await crearFactura(datos);
-      avisar(factura ? 'Factura actualizada' : `Factura ${datos.numero.trim()} registrada`);
+      avisar(
+        oferta ? 'Presupuesto creado' : factura ? 'Factura actualizada' : `Factura ${datos.numero.trim()} registrada`,
+      );
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar la factura.');
@@ -149,7 +168,11 @@ export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: 
   };
 
   return (
-    <Modal titulo={factura ? `Factura ${factura.numero}` : 'Registrar factura'} onClose={onClose} amplio>
+    <Modal
+      titulo={oferta ? 'Nuevo presupuesto' : factura ? `Factura ${factura.numero}` : 'Registrar factura'}
+      onClose={onClose}
+      amplio
+    >
       <form
         className="modal-body invoice-form"
         onSubmit={(e) => {
@@ -159,7 +182,9 @@ export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: 
       >
         {!factura && (
           <p className="field-hint invoice-form-intro">
-            Copia los datos de la factura que has hecho con tu programa de facturación.
+            {oferta
+              ? 'La fecha de vencimiento indica hasta cuándo es válida la oferta.'
+              : 'Registra los datos de tu factura. Este documento no sustituye un sistema de facturación certificado.'}
           </p>
         )}
         {factura?.cobradaEn && (
@@ -399,6 +424,18 @@ export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: 
           </div>
         </details>
 
+        {!oferta && (
+          <label>
+            <input type="checkbox" checked={mensual} onChange={(e) => repetir(e.target.checked)} /> Repetir cada mes con
+            confirmación
+          </label>
+        )}
+        {factura && (
+          <>
+            <small>PDF y correo utilizan los datos guardados.</small>
+            <Envio f={factura} cliente={clientes.find((c) => c.id === factura.clienteId)} />
+          </>
+        )}
         {error && (
           <div className="form-error" role="alert">
             {error}
@@ -414,7 +451,7 @@ export function FacturaForm({ factura, onClose }: { factura?: Factura; onClose: 
             Cancelar
           </button>
           <button type="submit" className="btn btn-primary">
-            {factura ? 'Guardar' : 'Registrar factura'}
+            {oferta ? 'Guardar presupuesto' : factura ? 'Guardar' : 'Registrar factura'}
           </button>
         </div>
       </form>

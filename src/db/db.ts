@@ -110,7 +110,8 @@ export class NetoDB extends Dexie {
   }
 }
 
-export const db = new NetoDB();
+export const demo = typeof window !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'negocio';
+export const db = new NetoDB(demo ? 'neto-demo-agenda' : undefined);
 
 /** Tablas incluidas en la copia de seguridad. Añade aquí las nuevas tablas. */
 export const TABLAS = [

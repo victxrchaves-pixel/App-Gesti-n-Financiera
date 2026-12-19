@@ -65,7 +65,23 @@ export interface Categoria {
   negocio?: boolean;
 }
 
+export interface Emisor {
+  nombre: string;
+  nif: string;
+  direccion: string;
+  email: string;
+  logo?: string;
+  color: string;
+  serie: string;
+}
+export type Oferta = Pick<
+  Factura,
+  'numero' | 'fecha' | 'vencimiento' | 'clienteNombre' | 'lineas' | 'retencion' | 'nota' | 'clienteNif'
+> & { id: string; estado: 'Pendiente' | 'Aceptado' | 'Rechazado' | 'Facturado'; factura?: string };
 export interface Ajustes {
+  ofertas?: Oferta[];
+  proveedores?: Cliente[];
+  emisor?: Emisor;
   ultimaCopiaEn?: string;
   id: 'ajustes';
   colorAcento?: string | null;
@@ -103,6 +119,7 @@ export interface PerfilNegocio {
 
 /** Factura o ticket de un gasto del negocio. */
 export interface GastoNegocio {
+  clienteCoste?: string;
   id: string;
   /** "AAAA-MM-DD" de la factura o el ticket. */
   fecha: string;
@@ -130,6 +147,9 @@ export interface GastoNegocio {
 }
 
 export interface Cliente {
+  email?: string;
+  telefono?: string;
+  direccion?: string;
   id: string;
   nombre: string;
   /** NIF o CIF, opcional. */
@@ -147,6 +167,8 @@ export interface LineaFactura {
 
 /** Factura emitida con otro programa y registrada en Neto. */
 export interface Factura {
+  mensual?: boolean;
+  clienteNif?: string;
   id: string;
   numero: string;
   /** "AAAA-MM-DD" de expedición. */

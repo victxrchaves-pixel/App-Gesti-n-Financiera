@@ -153,6 +153,8 @@ const LUCIDE: Record<string, LucideIcon> = {
   recurrentes: Repeat,
   'suscripciones-negocio': Repeat,
   cuentas: Wallet,
+  agenda: CalendarDays,
+  contactos: UsersRound,
   facturas: FileText,
   clientes: UsersRound,
   cobrar: HandCoins,

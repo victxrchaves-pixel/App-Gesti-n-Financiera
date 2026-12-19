@@ -58,6 +58,8 @@ async function comprobarNumero(numero: string, id: string | null, d: NetoDB) {
 
 function limpiar(datos: DatosFactura) {
   return {
+    mensual: datos.mensual,
+    clienteNif: datos.clienteNif,
     numero: datos.numero.trim(),
     fecha: datos.fecha,
     vencimiento: datos.vencimiento,

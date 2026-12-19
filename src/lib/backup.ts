@@ -186,10 +186,48 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
     const error = validarInversion(i as Inversion);
     if (error) return { ok: false, error: `Inversión no válida: ${error}` };
   }
+
+  const ficha = (c: unknown) =>
+    esObjeto(c) &&
+    typeof c.id === 'string' &&
+    !!c.id &&
+    typeof c.nombre === 'string' &&
+    !!c.nombre.trim() &&
+    typeof c.nif === 'string' &&
+    [c.email, c.direccion, c.telefono].every((v) => v === undefined || typeof v === 'string');
+  for (const a of datos.ajustes as import('../db/types').Ajustes[]) {
+    if (a.proveedores !== undefined && (!Array.isArray(a.proveedores) || !a.proveedores.every(ficha)))
+      return { ok: false, error: 'Proveedores no válidos.' };
+    if (
+      a.ofertas !== undefined &&
+      (!Array.isArray(a.ofertas) ||
+        a.ofertas.some(
+          (o) =>
+            !o ||
+            typeof o.id !== 'string' ||
+            !o.id ||
+            !['Pendiente', 'Aceptado', 'Rechazado', 'Facturado'].includes(o.estado) ||
+            typeof o.nota !== 'string' ||
+            (o.factura !== undefined && typeof o.factura !== 'string') ||
+            validarFactura(o),
+        ) ||
+        new Set(a.ofertas.map((o) => o.id)).size !== a.ofertas.length)
+    )
+      return { ok: false, error: 'Presupuestos comerciales no válidos.' };
+    const e = a.emisor;
+    if (
+      e !== undefined &&
+      (!e ||
+        ![e.nombre, e.nif, e.email, e.direccion, e.serie].every((v) => typeof v === 'string') ||
+        !/^([A-Z0-9]{0,10})$/.test(e.serie) ||
+        !esColor(e.color) ||
+        (e.logo !== undefined && (typeof e.logo !== 'string' || !e.logo.startsWith('data:image/png;base64,'))))
+    )
+      return { ok: false, error: 'Datos de facturación no válidos.' };
+  }
   const idsClientes = new Set<string>();
   for (const c of datos.clientes as Record<string, unknown>[]) {
-    if (typeof c.nombre !== 'string' || !c.nombre.trim() || typeof c.nif !== 'string')
-      return { ok: false, error: 'Hay un cliente sin nombre válido.' };
+    if (!ficha(c)) return { ok: false, error: 'Hay un cliente sin nombre válido.' };
     idsClientes.add(c.id as string);
   }
   const numerosFactura = new Set<string>();

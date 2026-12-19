@@ -1,3 +1,6 @@
+import { Contactos } from './screens/Contactos';
+import { Agenda } from './screens/Agenda';
+import { demo } from './db/db';
 import { Recurrentes } from './screens/Recurrentes';
 import { SavingsSync } from './ui/SavingsSync';
 import { RecurringSync } from './ui/RecurringSync';
@@ -61,6 +64,13 @@ function Pantalla() {
     <EspacioContext.Provider value={espacio}>
       <Shell ruta={efectiva} espacio={espacio}>
         {efectiva === 'inicio' && <Inicio />}
+        {demo && (
+          <div className="biz-line demo-note">
+            Demo · Datos ficticios<a href="./">Salir de la demo</a>
+          </div>
+        )}
+        {efectiva === 'contactos' && <Contactos />}
+        {efectiva === 'agenda' && <Agenda />}
         {efectiva === 'negocio' && <InicioNegocio />}
         {efectiva === 'movimientos' && <Movimientos />}
         {efectiva === 'negocio-movimientos' && <Movimientos key="negocio" />}

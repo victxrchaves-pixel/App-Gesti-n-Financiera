@@ -138,7 +138,7 @@ export type DatosGastoNegocio = Pick<
   | 'cuentaId'
   | 'nota'
 > &
-  Pick<Partial<GastoNegocio>, 'amortizacion'>;
+  Pick<Partial<GastoNegocio>, 'amortizacion' | 'clienteCoste'>;
 
 const esPct = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
 

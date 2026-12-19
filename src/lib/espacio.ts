@@ -8,6 +8,8 @@ export type Espacio = Ambito;
 /** Rutas que solo existen en el espacio del negocio. */
 export const RUTAS_NEGOCIO: readonly Ruta[] = [
   'negocio',
+  'contactos',
+  'agenda',
   'facturas',
   'gastos',
   'impuestos',
