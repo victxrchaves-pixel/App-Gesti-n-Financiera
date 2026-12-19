@@ -1,35 +1,35 @@
 import type { Ajustes } from '../db/types';
 import { guardarAjustes } from '../db/repo';
-import {
-  ESTILOS_FONDO,
-  NOMBRES_TONOS,
-  PALETAS_FONDO,
-  estiloFondo,
-  mismosTonos,
-  muestraCss,
-  tonosFondo,
-  type TonosFondo,
-} from '../lib/fondo';
-import { ColorPicker } from './ColorPicker';
+import { ESTILOS_FONDO, PALETAS_FONDO, estiloFondo, mismosTonos, muestraCss, tonosFondo } from '../lib/fondo';
+
 import { Segmented } from './Segmented';
 
-/** Tarjeta de Ajustes para elegir el fondo de la app: estilo, paleta y colores propios. */
+/** Tarjeta de Ajustes para elegir el fondo de la app: tema, estilo y paleta. */
 export function FondoAjustes({ ajustes }: { ajustes: Ajustes }) {
   const estilo = estiloFondo(ajustes);
   const tonos = tonosFondo(ajustes);
   const elegida = PALETAS_FONDO.find((p) => mismosTonos(p.tonos, tonos));
-  const cambiarTono = (i: number, color: string) => {
-    const nuevos = [...tonos] as TonosFondo;
-    nuevos[i] = color;
-    void guardarAjustes({ fondoColores: nuevos });
-  };
-
   return (
     <section className="card" aria-labelledby="ajustes-fondo">
       <div className="card-header">
         <h2 className="card-title" id="ajustes-fondo">
           Fondo
         </h2>
+      </div>
+      <div className="fondo-seccion">
+        <span className="field-label">Apariencia</span>
+        <Segmented
+          etiqueta="Apariencia"
+          valor={ajustes.tema ?? 'claro'}
+          opciones={
+            [
+              { valor: 'claro', texto: 'Claro' },
+              { valor: 'oscuro', texto: 'Oscuro' },
+              { valor: 'sistema', texto: 'Sistema' },
+            ] as const
+          }
+          onChange={(tema) => void guardarAjustes({ tema })}
+        />
       </div>
       <p className="muted">
         El color que se ve detrás de las tarjetas. «Quieto» mantiene el degradado sin movimiento y gasta menos batería;
@@ -55,7 +55,7 @@ export function FondoAjustes({ ajustes }: { ajustes: Ajustes }) {
                 type="button"
                 className="fondo-paleta"
                 aria-pressed={elegida?.id === p.id}
-                onClick={() => void guardarAjustes({ fondoColores: p.id === PALETAS_FONDO[0].id ? null : p.tonos })}
+                onClick={() => void guardarAjustes({ fondoColores: p.id === 'grafito' ? null : p.tonos })}
               >
                 <span className="fondo-paleta-muestra" style={{ background: muestraCss(p.tonos) }} aria-hidden="true" />
                 {p.nombre}
@@ -63,26 +63,6 @@ export function FondoAjustes({ ajustes }: { ajustes: Ajustes }) {
             </li>
           ))}
         </ul>
-      </div>
-
-      <div className="fondo-seccion">
-        <span className="field-label">{elegida ? 'Personalizar' : 'Tus colores'}</span>
-        <div className="stack">
-          {NOMBRES_TONOS.map((nombre, i) => (
-            <ColorPicker key={nombre} etiqueta={nombre} valor={tonos[i]} onChange={(c) => cambiarTono(i, c)} />
-          ))}
-        </div>
-        {!elegida && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            style={{ marginTop: 12 }}
-            onClick={() => void guardarAjustes({ fondoColores: null })}
-          >
-            Volver a los colores por defecto
-          </button>
-        )}
-        <p className="field-hint">Los tonos se aclaran en el fondo para que los textos se lean bien encima.</p>
       </div>
     </section>
   );

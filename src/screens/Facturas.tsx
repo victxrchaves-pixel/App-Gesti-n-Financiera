@@ -1,3 +1,5 @@
+import { pendienteTotal, pendienteFactura } from '../lib/facturas';
+import { facturasDelTrimestre } from '../lib/impuestos';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../layout/Shell';
 import { useAjustes, useClientes, useFacturas } from '../db/hooks';
@@ -58,18 +60,24 @@ function FilaFactura({ f, hoy, abrir, cobrar }: { f: Factura; hoy: string; abrir
         <span className="invoice-row-amount">
           <strong>{formatMoney(t.total)}</strong>
           <span className={`invoice-status is-${estado}`}>
-            {estado === 'cobrada' && f.cobradaEn
-              ? `Cobrada ${shortDate(f.cobradaEn, hoy)}`
-              : estado === 'vencida'
-                ? `Vencida ${shortDate(f.vencimiento, hoy)}`
-                : `Vence ${shortDate(f.vencimiento, hoy)}`}
+            {f.rectifica
+              ? 'Rectificativa'
+              : f.anuladaPor
+                ? 'Rectificada'
+                : f.parciales?.length && !f.cobradaEn
+                  ? 'Pendiente · ' + formatMoney(pendienteFactura(f))
+                  : estado === 'cobrada' && f.cobradaEn
+                    ? `Cobrada ${shortDate(f.cobradaEn, hoy)}`
+                    : estado === 'vencida'
+                      ? `Vencida ${shortDate(f.vencimiento, hoy)}`
+                      : `Vence ${shortDate(f.vencimiento, hoy)}`}
           </span>
         </span>
       </button>
-      {estado !== 'cobrada' && (
+      {pendienteFactura(f) > 0 && (
         <button type="button" className="btn btn-secondary btn-sm invoice-row-collect" onClick={cobrar}>
           <Icon name="check" size={16} />
-          Cobrada
+          Cobrar
         </button>
       )}
     </li>
@@ -91,14 +99,12 @@ export function Facturas() {
 
   const delTrimestre = useMemo(() => facturas.filter((f) => enTrimestre(f.fecha, trimestre)), [facturas, trimestre]);
   const resumen = resumirFacturas(delTrimestre);
-  const pendientes = facturas.filter((f) => !f.cobradaEn);
+  const pendientes = facturas.filter((f) => pendienteFactura(f) > 0);
   const pendiente = resumirFacturas(pendientes);
   const vencidas = pendientes.filter((f) => estadoFactura(f, hoy) === 'vencida').length;
   // Con criterio de caja, el IVA del trimestre es el de lo cobrado en él.
   const ivaTrimestre =
-    perfil.regimenIVA === 'caja'
-      ? resumirFacturas(facturas.filter((f) => f.cobradaEn && enTrimestre(f.cobradaEn, trimestre))).iva
-      : resumen.iva;
+    perfil.regimenIVA === 'caja' ? resumirFacturas(facturasDelTrimestre(facturas, trimestre, perfil)).iva : resumen.iva;
 
   const exportar = async () => {
     const nifs = new Map(listaClientes.map((c) => [c.id, c.nif]));
@@ -117,8 +123,8 @@ export function Facturas() {
   const q = busqueda.trim().toLocaleLowerCase('es-ES');
   const buscando = q.length > 0;
   const lista = (buscando ? facturas : delTrimestre).filter((f) => {
-    if (filtro === 'pendientes' && f.cobradaEn) return false;
-    if (filtro === 'cobradas' && !f.cobradaEn) return false;
+    if (filtro === 'pendientes' && !pendienteFactura(f)) return false;
+    if (filtro === 'cobradas' && (!f.cobradaEn || f.rectifica)) return false;
     if (!q) return true;
     return [f.numero, f.clienteNombre, f.nota, ...f.lineas.map((l) => l.concepto)].some((t) =>
       t.toLocaleLowerCase('es-ES').includes(q),
@@ -210,7 +216,7 @@ export function Facturas() {
               <Icon name={vencidas ? 'alerta' : 'calendario'} size={20} />
             </span>
             <span>Pendiente de cobro</span>
-            <strong>{formatMoney(pendiente.total)}</strong>
+            <strong>{formatMoney(pendienteTotal(pendientes))}</strong>
             <small>
               {pendiente.facturas === 0
                 ? 'Todo cobrado'

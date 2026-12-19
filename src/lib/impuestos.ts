@@ -10,7 +10,9 @@ import {
 } from './facturas';
 import { cifrasGasto, gastoIRPFEnPeriodo } from './gastosNegocio';
 
-type FacturaFiscal = Pick<Factura, 'fecha' | 'lineas' | 'retencion' | 'cobradaEn'>;
+type FacturaFiscal = Pick<Factura, 'fecha' | 'lineas' | 'retencion' | 'cobradaEn' | 'parciales' | 'anuladaPor'> & {
+  id?: string;
+};
 type GastoFiscal = Pick<GastoNegocio, 'fecha' | 'base' | 'cuotaIVA' | 'deducibleIVA' | 'deducibleIRPF'> &
   Pick<Partial<GastoNegocio>, 'amortizacion'>;
 type Perfil = Pick<PerfilNegocio, 'regimenIVA' | 'regimenIRPF' | 'cuotaMensual' | 'fechaAlta'>;
@@ -45,15 +47,33 @@ export interface Iva303 {
  * Facturas cuyo IVA cuenta en el trimestre. Al emitirlas (lo habitual): por fecha de la factura.
  * Con criterio de caja: al cobrarlas o, si siguen sin cobrar, el 31 de diciembre del año siguiente.
  */
-function facturasDelTrimestre(facturas: readonly FacturaFiscal[], q: Trimestre, perfil: Perfil) {
+export function facturasDelTrimestre(
+  facturas: readonly FacturaFiscal[],
+  q: Trimestre,
+  perfil: Pick<Perfil, 'regimenIVA'>,
+) {
   if (perfil.regimenIVA !== 'caja') return facturas.filter((f) => enTrimestre(f.fecha, q));
-  return facturas.filter((f) => {
-    const limite = `${Number(f.fecha.slice(0, 4)) + 1}-12-31`;
-    if (f.cobradaEn && f.cobradaEn <= limite) return enTrimestre(f.cobradaEn, q);
-    return enTrimestre(limite, q);
+  return facturas.flatMap((f) => {
+    const limite = String(Number(f.fecha.slice(0, 4)) + 1) + '-12-31';
+    const cierre =
+      f.cobradaEn ?? (f.anuladaPor ? facturas.find((x) => x.id === f.anuladaPor)?.fecha : undefined) ?? limite;
+    const total = totalesFactura(f.lineas, f.retencion).total;
+    let cobrado = 0;
+    const reconocidas = f.lineas.map(() => 0);
+    const resultado: FacturaFiscal[] = [];
+    for (const c of [...(f.parciales ?? []), { fecha: cierre, importe: null }]) {
+      cobrado += c.importe ?? 0;
+      const lineas = f.lineas.map((l, i) => {
+        const acumulado = c.importe === null ? l.base : Math.round((l.base * cobrado) / total);
+        const base = acumulado - reconocidas[i];
+        reconocidas[i] = acumulado;
+        return { ...l, base };
+      });
+      if (enTrimestre(c.fecha > limite ? limite : c.fecha, q)) resultado.push({ ...f, lineas });
+    }
+    return resultado;
   });
 }
-
 function iva303Simple(
   facturas: readonly FacturaFiscal[],
   gastos: readonly GastoFiscal[],

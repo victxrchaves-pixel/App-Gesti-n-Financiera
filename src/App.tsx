@@ -1,6 +1,8 @@
 import { Contactos } from './screens/Contactos';
 import { Agenda } from './screens/Agenda';
 import { demo } from './db/db';
+import { Bloqueo } from './ui/Seguridad';
+import { Informes } from './screens/Informes';
 import { Recurrentes } from './screens/Recurrentes';
 import { SavingsSync } from './ui/SavingsSync';
 import { RecurringSync } from './ui/RecurringSync';
@@ -71,6 +73,9 @@ function Pantalla() {
         )}
         {efectiva === 'contactos' && <Contactos />}
         {efectiva === 'agenda' && <Agenda />}
+        {(efectiva === 'informes' || efectiva === 'negocio-informes') && (
+          <Informes negocio={efectiva === 'negocio-informes'} />
+        )}
         {efectiva === 'negocio' && <InicioNegocio />}
         {efectiva === 'movimientos' && <Movimientos />}
         {efectiva === 'negocio-movimientos' && <Movimientos key="negocio" />}
@@ -99,7 +104,9 @@ export function App() {
       <SavingsSync />
       <RecurringSync />
       <ConfirmProvider>
-        <Pantalla />
+        <Bloqueo>
+          <Pantalla />
+        </Bloqueo>
       </ConfirmProvider>
     </ToastProvider>
   );

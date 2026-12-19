@@ -1,9 +1,11 @@
+import { VistaDocumento } from './VistaDocumento';
+import { anticipos } from '../lib/facturas';
 import { Envio } from './Comercial';
 import { numerar, propuesta } from '../db/comercial';
 import { useState } from 'react';
 import { config } from '../config/neto.config';
-import { actualizarFactura, anularCobro, borrarFactura, crearFactura } from '../db/facturas';
-import { useAjustes, useClientes, useFacturas } from '../db/hooks';
+import { abonar, actualizarFactura, anularCobro, borrarFactura, crearFactura } from '../db/facturas';
+import { useCuentas, useAjustes, useClientes, useFacturas } from '../db/hooks';
 import type { Factura } from '../db/types';
 import { longDate, todayISO } from '../lib/dates';
 import {
@@ -73,6 +75,15 @@ export function FacturaForm({
   );
   const [retencion, setRetencion] = useState<number | null>(factura?.retencion ?? null);
   const [nota, setNota] = useState(factura?.nota ?? '');
+  const cuentas = useCuentas().filter((c) => !c.eliminada && !c.archivada && !c.cuentaPadreId);
+  const [motivo, explicar] = useState(''),
+    [cuenta, devolver] = useState(''),
+    [previa, mostrar] = useState(false);
+  const recibido = factura
+    ? factura.cobradaEn
+      ? totalesFactura(factura.lineas, factura.retencion).total
+      : anticipos(factura)
+    : 0;
   const [error, setError] = useState<string | null>(null);
 
   // Mientras la persona no lo cambie, el número sigue la serie del año de la factura.
@@ -84,7 +95,7 @@ export function FacturaForm({
         'P',
       )
     : numerar(
-        facturas.map((f) => f.numero),
+        facturas.filter((f) => !f.rectifica).map((f) => f.numero),
         fecha,
         ajustes?.emisor?.serie,
       );
@@ -140,9 +151,11 @@ export function FacturaForm({
     if (!factura) return;
     const ok = await confirmar({
       titulo: `Borrar la factura ${factura.numero}`,
-      mensaje: factura.movimientoId
-        ? 'También se borrará el ingreso que se apuntó al cobrarla, y el saldo de esa cuenta bajará.'
-        : 'Dejará de contar para tus impuestos.',
+      mensaje: factura.parciales?.length
+        ? 'También se eliminarán todos los movimientos de cobro asociados.'
+        : factura.movimientoId
+          ? 'También se borrará el ingreso que se apuntó al cobrarla, y el saldo de esa cuenta bajará.'
+          : 'Dejará de contar para tus impuestos.',
       confirmar: 'Borrar factura',
       peligro: true,
     });
@@ -156,9 +169,11 @@ export function FacturaForm({
     if (!factura) return;
     const ok = await confirmar({
       titulo: 'Volver a pendiente',
-      mensaje: factura.movimientoId
-        ? 'Se borrará el ingreso que se apuntó al cobrarla.'
-        : 'La factura volverá a contar como pendiente de cobro.',
+      mensaje: factura.parciales?.length
+        ? 'También se eliminarán todos los movimientos de cobro asociados.'
+        : factura.movimientoId
+          ? 'Se borrará el ingreso que se apuntó al cobrarla.'
+          : 'La factura volverá a contar como pendiente de cobro.',
       confirmar: 'Volver a pendiente',
     });
     if (!ok) return;
@@ -167,6 +182,16 @@ export function FacturaForm({
     onClose();
   };
 
+  if (factura?.rectifica || factura?.anuladaPor)
+    return (
+      <Modal titulo={factura.numero} onClose={onClose}>
+        <div className="modal-body">
+          <b>{factura.rectifica ? 'Rectificativa total' : 'Factura rectificada'}</b>
+          <p>{factura.nota}</p>
+          <Envio f={factura} cliente={clientes.find((c) => c.id === factura.clienteId)} />
+        </div>
+      </Modal>
+    );
   return (
     <Modal
       titulo={oferta ? 'Nuevo presupuesto' : factura ? `Factura ${factura.numero}` : 'Registrar factura'}
@@ -186,6 +211,20 @@ export function FacturaForm({
               ? 'La fecha de vencimiento indica hasta cuándo es válida la oferta.'
               : 'Registra los datos de tu factura. Este documento no sustituye un sistema de facturación certificado.'}
           </p>
+        )}
+        {!!factura?.parciales?.length && (
+          <div className="biz-stack">
+            {factura.parciales.map((p, i) => (
+              <small key={i}>
+                Anticipo · {longDate(p.fecha, true)} · {formatMoney(p.importe)}
+              </small>
+            ))}
+            {!factura.cobradaEn && (
+              <button type="button" className="btn btn-secondary" onClick={() => void deshacerCobro()}>
+                Anular anticipos
+              </button>
+            )}
+          </div>
         )}
         {factura?.cobradaEn && (
           <div className="invoice-paid-note">
@@ -435,6 +474,77 @@ export function FacturaForm({
             <small>PDF y correo utilizan los datos guardados.</small>
             <Envio f={factura} cliente={clientes.find((c) => c.id === factura.clienteId)} />
           </>
+        )}
+        <details className="biz-note" onToggle={(e) => mostrar(e.currentTarget.open)}>
+          <summary>Vista previa en directo y PDF</summary>
+          {previa && (
+            <VistaDocumento
+              oferta={oferta}
+              emisor={ajustes?.emisor}
+              cliente={clienteConocido}
+              datos={{
+                id: '',
+                estado: 'Pendiente',
+                fecha,
+                vencimiento,
+                clienteNombre: cliente,
+                clienteNif: nif,
+                numero: numeroFinal,
+                nota,
+                retencion: retencionFinal,
+                lineas: lineasValidas,
+              }}
+            />
+          )}
+        </details>
+        {factura && (
+          <details className="biz-note">
+            <summary>Crear abono total</summary>
+            <div className="biz-stack">
+              <p>Se rectifica el total de la factura guardada y se conserva la original.</p>
+              <label className="field">
+                Motivo
+                <input className="input" maxLength={170} value={motivo} onChange={(e) => explicar(e.target.value)} />
+              </label>
+              {!!recibido && (
+                <label className="field">
+                  Devolución de {formatMoney(recibido)}
+                  <select className="select" value={cuenta} onChange={(e) => devolver(e.target.value)}>
+                    <option value="">Sin movimiento bancario</option>
+                    {cuentas.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <button
+                type="button"
+                disabled={!motivo.trim()}
+                className="btn btn-secondary"
+                onClick={async () => {
+                  if (
+                    !(await confirmar({
+                      titulo: 'Confirmar abono total',
+                      mensaje: 'Se cerrará la factura ' + factura.numero + '. No se puede deshacer.',
+                      confirmar: 'Registrar abono',
+                    }))
+                  )
+                    return;
+                  try {
+                    const n = await abonar(factura.id, motivo, cuenta || null);
+                    avisar('Rectificativa ' + n + ' registrada');
+                    onClose();
+                  } catch (e) {
+                    setError((e as Error).message);
+                  }
+                }}
+              >
+                Registrar abono
+              </button>
+            </div>
+          </details>
         )}
         {error && (
           <div className="form-error" role="alert">

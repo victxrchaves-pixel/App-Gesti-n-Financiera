@@ -1,16 +1,42 @@
+import { Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { formatMoney } from '../lib/money';
 import { Icon, type IconName } from './Icon';
 
 /** Importe protagonista: los euros grandes y los céntimos más pequeños («9.864» «,74 €»). */
-export function ImporteGrande({ cents, className = '' }: { cents: number; className?: string }) {
-  const texto = formatMoney(cents);
+export function ImporteGrande({
+  cents,
+  className = '',
+  ocultable = false,
+}: {
+  ocultable?: boolean;
+  cents: number;
+  className?: string;
+}) {
+  const [oculto, set] = useState(() => ocultable && sessionStorage.getItem('neto-privado') === '1');
+  const texto = oculto ? '••••••' : formatMoney(cents);
   const coma = texto.lastIndexOf(',');
   return (
-    <span className={`big-amount ${className}`.trim()} aria-label={texto}>
-      <span aria-hidden="true">{coma > 0 ? texto.slice(0, coma) : texto}</span>
-      {coma > 0 && <small aria-hidden="true">{texto.slice(coma)}</small>}
-    </span>
+    <>
+      <span key={texto} className={`big-amount ${className}`.trim()} aria-label={texto}>
+        <span aria-hidden="true">{coma > 0 ? texto.slice(0, coma) : texto}</span>
+        {coma > 0 && <small aria-hidden="true">{texto.slice(coma)}</small>}
+      </span>
+      {ocultable && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon neto-eye"
+          aria-label={oculto ? 'Mostrar saldo' : 'Ocultar saldo'}
+          onClick={() => {
+            sessionStorage.setItem('neto-privado', oculto ? '0' : '1');
+            set(!oculto);
+          }}
+        >
+          {oculto ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      )}
+    </>
   );
 }
 

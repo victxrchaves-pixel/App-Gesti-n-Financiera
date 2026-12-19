@@ -1,3 +1,4 @@
+import { guardarMeta } from '../db/goals';
 import { useState } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { aplicarPlanPorcentajes } from '../db/budgets';
@@ -29,6 +30,8 @@ export function Onboarding() {
   const [nombre, setNombre] = useState('');
   const [autonomo, setAutonomo] = useState<boolean | null>(null);
   const [cuenta, setCuenta] = useState('Cuenta principal');
+  const [objetivo, nombrar] = useState(''),
+    cantidad = useAmountField();
   const saldo = useAmountField();
   const [conCuenta, setConCuenta] = useState(true);
   const ingreso = useAmountField();
@@ -48,15 +51,43 @@ export function Onboarding() {
 
   const terminar = async (conPresupuesto: boolean) => {
     if (conPresupuesto && (!ingreso.cents || ingreso.cents <= 0)) return setError('Escribe cuánto ingresas al mes.');
-    await completarInicio({ nombre: nombre.trim(), autonomo: autonomo ?? false });
-    if (conCuenta)
-      await crearCuenta({ nombre: cuenta.trim(), tipo: 'banco', ambito: 'personal', saldoInicial: saldo.cents ?? 0 });
-    if (conPresupuesto) {
-      const categorias = await db.categorias.toArray();
-      const limites = limitesPlan(ingreso.cents!, porcentajesIniciales(plantillaPorId(plantilla), categorias));
-      await aplicarPlanPorcentajes(monthKey(todayISO()), limites);
+    if (
+      !autonomo &&
+      (objetivo.trim() || cantidad.texto) &&
+      (!objetivo.trim() || !cantidad.cents || cantidad.cents <= 0)
+    )
+      return setError('Revisa el nombre y el importe de la meta.');
+    try {
+      await db.transaction('rw', db.tables, async () => {
+        await completarInicio({ nombre: nombre.trim(), autonomo: autonomo ?? false });
+        if (conCuenta)
+          await crearCuenta({
+            nombre: cuenta.trim(),
+            tipo: 'banco',
+            ambito: autonomo ? 'negocio' : 'personal',
+            saldoInicial: saldo.cents ?? 0,
+          });
+        if (conPresupuesto) {
+          const categorias = await db.categorias.toArray();
+          const limites = limitesPlan(ingreso.cents!, porcentajesIniciales(plantillaPorId(plantilla), categorias));
+          await aplicarPlanPorcentajes(monthKey(todayISO()), limites);
+        }
+        if (!autonomo && objetivo.trim())
+          await guardarMeta({
+            nombre: objetivo.trim(),
+            objetivo: cantidad.cents!,
+            mensual: 0,
+            inicial: 0,
+            mesInicio: monthKey(todayISO()),
+            activa: true,
+            automatica: false,
+            categoriaAhorro: 'otros',
+          });
+      });
+      ir(autonomo ? 'negocio' : 'inicio');
+    } catch (e) {
+      setError((e as Error).message);
     }
-    ir('inicio');
   };
 
   return (
@@ -82,6 +113,14 @@ export function Onboarding() {
             <p className="onboarding-text">
               Tus cuentas, tus gastos y tus ahorros, claros y en un solo sitio. Todo se guarda en este ordenador.
             </p>
+            <div className="biz-actions">
+              <a className="btn btn-secondary btn-sm" href="?demo=negocio#/inicio">
+                Probar Personal
+              </a>
+              <a className="btn btn-secondary btn-sm" href="?demo=negocio#/negocio">
+                Probar Negocio
+              </a>
+            </div>
             <div className="field">
               <label className="field-label" htmlFor="ob-nombre">
                 ¿Cómo te llamas?
@@ -106,11 +145,8 @@ export function Onboarding() {
 
         {paso === 1 && (
           <div>
-            <h1 className="onboarding-title">¿Trabajas como autónomo?</h1>
-            <p className="onboarding-text">
-              Si dices que sí, Neto añade un apartado para tu negocio: facturas, gastos e impuestos. Puedes cambiarlo
-              cuando quieras en Ajustes.
-            </p>
+            <h1 className="onboarding-title">¿Dónde quieres empezar?</h1>
+            <p className="onboarding-text">Elige dónde crear tu primera cuenta. Puedes cambiarlo después en Ajustes.</p>
             <div className="choice-grid">
               <button
                 type="button"
@@ -118,7 +154,7 @@ export function Onboarding() {
                 aria-pressed={autonomo === true}
                 onClick={() => setAutonomo(true)}
               >
-                <span className="choice-title">Sí</span>
+                <span className="choice-title">Negocio</span>
                 <span className="choice-desc">Finanzas personales y modo autónomo.</span>
               </button>
               <button
@@ -127,7 +163,7 @@ export function Onboarding() {
                 aria-pressed={autonomo === false}
                 onClick={() => setAutonomo(false)}
               >
-                <span className="choice-title">No</span>
+                <span className="choice-title">Personal</span>
                 <span className="choice-desc">Solo finanzas personales.</span>
               </button>
             </div>
@@ -204,7 +240,22 @@ export function Onboarding() {
           </form>
         )}
 
-        {paso === 3 && (
+        {paso === 3 && autonomo && (
+          <div className="biz-stack">
+            <h1 className="onboarding-title">Tu negocio está listo</h1>
+            <p>Añade tus datos fiscales y tu logotipo en Facturas. Revisa las reservas para impuestos en Ajustes.</p>
+            {error && <p role="alert">{error}</p>}
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setPaso(2)}>
+                Atrás
+              </button>
+              <button className="btn btn-primary" onClick={() => void terminar(false)}>
+                Entrar en Negocio
+              </button>
+            </div>
+          </div>
+        )}
+        {paso === 3 && !autonomo && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -259,6 +310,17 @@ export function Onboarding() {
                 </div>
               )}
             </div>
+            <details className="biz-note">
+              <summary>Primera meta de ahorro · opcional</summary>
+              <label className="field">
+                Nombre
+                <input className="input" maxLength={70} value={objetivo} onChange={(e) => nombrar(e.target.value)} />
+              </label>
+              <label className="field">
+                Objetivo
+                <AmountInput id="ob-meta" texto={cantidad.texto} onChange={cantidad.setTexto} />
+              </label>
+            </details>{' '}
             <div className="modal-footer">
               <button type="button" className="btn btn-ghost left" onClick={() => void terminar(false)}>
                 Ahora no

@@ -1,4 +1,5 @@
 import {
+  ChartNoAxesCombined,
   AppWindow,
   UsersRound,
   CircleAlert,
@@ -153,6 +154,8 @@ const LUCIDE: Record<string, LucideIcon> = {
   recurrentes: Repeat,
   'suscripciones-negocio': Repeat,
   cuentas: Wallet,
+  informes: ChartNoAxesCombined,
+  'negocio-informes': ChartNoAxesCombined,
   agenda: CalendarDays,
   contactos: UsersRound,
   facturas: FileText,

@@ -96,7 +96,21 @@ function Tarjeta({
               <Icon name="ahorro" size={18} />
               Ahorro general
             </span>
-            <span className="account-name">{c.nombre}</span>
+            <span className="account-name">
+              {c.color && (
+                <i
+                  style={{
+                    display: 'inline-block',
+                    width: 10,
+                    height: 10,
+                    borderRadius: '50%',
+                    backgroundColor: c.color,
+                    marginRight: 8,
+                  }}
+                />
+              )}
+              {c.nombre}
+            </span>
             <span className="wallet-caption">Todo tu ahorro, incluidas las metas</span>
             <span className={`account-balance${saldo < 0 ? ' danger-text' : ''}`}>{formatMoney(saldo)}</span>
             <PieTarjeta r={resumen} categorias={categorias} hoy={hoy} />
@@ -119,7 +133,21 @@ function Tarjeta({
           <Icon name={c.tipo} size={18} />
           {nombreTipo(c.tipo)}
         </span>
-        <span className="account-name">{c.nombre}</span>
+        <span className="account-name">
+          {c.color && (
+            <i
+              style={{
+                display: 'inline-block',
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                backgroundColor: c.color,
+                marginRight: 8,
+              }}
+            />
+          )}
+          {c.nombre}
+        </span>
         <span className="wallet-caption">Saldo disponible</span>
         <span className={`account-balance${saldo < 0 ? ' danger-text' : ''}`}>{formatMoney(saldo)}</span>
         <PieTarjeta r={resumen} categorias={categorias} hoy={hoy} />

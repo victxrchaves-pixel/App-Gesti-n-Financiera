@@ -4,6 +4,7 @@ export type Ambito = 'personal' | 'negocio';
 export type TipoCuenta = 'banco' | 'efectivo' | 'ahorro' | 'otra';
 
 export interface Cuenta {
+  color?: string;
   /** Los bolsillos internos pertenecen a la única cuenta de ahorro visible. */
   cuentaPadreId?: string;
   bolsilloMetaId?: string;
@@ -23,6 +24,7 @@ export interface Cuenta {
 export type TipoMovimiento = 'ingreso' | 'gasto' | 'transferencia';
 
 export interface Movimiento {
+  ticket?: string;
   /** Un único movimiento bancario repartido entre varias categorías. */
   reparto?: { categoriaId: string; importe: number }[];
   devolucionDe?: string;
@@ -79,6 +81,7 @@ export type Oferta = Pick<
   'numero' | 'fecha' | 'vencimiento' | 'clienteNombre' | 'lineas' | 'retencion' | 'nota' | 'clienteNif'
 > & { id: string; estado: 'Pendiente' | 'Aceptado' | 'Rechazado' | 'Facturado'; factura?: string };
 export interface Ajustes {
+  tema?: 'claro' | 'oscuro' | 'sistema';
   ofertas?: Oferta[];
   proveedores?: Cliente[];
   emisor?: Emisor;
@@ -119,6 +122,7 @@ export interface PerfilNegocio {
 
 /** Factura o ticket de un gasto del negocio. */
 export interface GastoNegocio {
+  ticket?: string;
   clienteCoste?: string;
   id: string;
   /** "AAAA-MM-DD" de la factura o el ticket. */
@@ -167,6 +171,9 @@ export interface LineaFactura {
 
 /** Factura emitida con otro programa y registrada en Neto. */
 export interface Factura {
+  parciales?: { fecha: string; importe: number; movimientoId: string | null }[];
+  rectifica?: string;
+  anuladaPor?: string;
   mensual?: boolean;
   clienteNif?: string;
   id: string;
@@ -253,6 +260,7 @@ export interface PartidaViaje {
 }
 
 export interface Meta {
+  foto?: string;
   desglose?: PartidaViaje[];
   cuentaOrigenId?: string | null;
   cuentaAhorroId?: string | null;

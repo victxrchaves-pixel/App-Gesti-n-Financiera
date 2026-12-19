@@ -5,12 +5,10 @@ import { useMemo, useState } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { useAjustes, useCuentas, useMapaCategorias, useMovimientos, useHoy } from '../db/hooks';
 import { patrimonio, dineroDisponible, esRepartoInterno, saldosPorCuenta } from '../lib/balances';
-import { greeting, longDate, monthKey, monthLabel, monthShortLabel } from '../lib/dates';
+import { greeting, longDate, monthKey, monthLabel } from '../lib/dates';
 import { formatMoney } from '../lib/money';
-import { gastoPorCategoria, ordenarMovimientos, resumenMes, ultimosMeses } from '../lib/stats';
+import { gastoPorCategoria, ordenarMovimientos, resumenMes } from '../lib/stats';
 import { PageHeader } from '../layout/Shell';
-import { LineChart } from '../ui/LineChart';
-import { Segmented } from '../ui/Segmented';
 import { Donut, type Porcion } from '../ui/Donut';
 import { Icon } from '../ui/Icon';
 import { AccionesRedondas, ImporteGrande, TarjetaLista } from '../ui/Panel';
@@ -25,8 +23,6 @@ export function Inicio() {
   const categorias = useMapaCategorias();
   const [form, setForm] = useState<{ movimiento?: Movimiento; tipo?: TipoMovimiento } | null>(null);
 
-  const [periodo, setPeriodo] = useState<string>(config.inicio.periodoInicial);
-  const meses = Number(periodo);
   const hoy = useHoy();
   const [verDisponible, setVerDisponible] = useState(false);
   const mes = monthKey(hoy);
@@ -35,7 +31,6 @@ export function Inicio() {
   const resumen = useMemo(() => resumenMes(movimientos, cuentas, mes), [movimientos, cuentas, mes]);
   const disponible = dineroDisponible(cuentas, movimientos);
   const total = useMemo(() => patrimonio(cuentas, movimientos, 'personal'), [cuentas, movimientos]);
-  const serie = useMemo(() => ultimosMeses(movimientos, cuentas, mes, meses), [movimientos, cuentas, mes, meses]);
   const mapaCuentas = useMemo(() => new Map(cuentas.map((c) => [c.id, c])), [cuentas]);
   const recientes = useMemo(
     () =>
@@ -101,12 +96,14 @@ export function Inicio() {
   return (
     <>
       <h1 className="sr-only">Inicio</h1>
-      <section className="home-hero" aria-label="Tu patrimonio">
-        <span className="home-hero-label">
-          {greeting(ahora.getHours())}
-          {nombre} · Patrimonio
-        </span>
-        <ImporteGrande cents={total} />
+      <section className="card home-hero" aria-label="Tu patrimonio">
+        <div className="neto-balance">
+          <span className="home-hero-label">
+            {greeting(ahora.getHours())}
+            {nombre} · Patrimonio
+          </span>
+          <ImporteGrande cents={total} ocultable />
+        </div>
         <a className="pill-link" href="#/cuentas">
           {cuentasPersonales.length === 1 ? '1 cuenta' : `${cuentasPersonales.length} cuentas`}
           <Icon name="derecha" size={16} />
@@ -175,33 +172,6 @@ export function Inicio() {
               ))}
             </ul>
           </TarjetaLista>
-
-          <section className="card evolution-card">
-            <div className="card-header">
-              <div>
-                <h2 className="card-title">Tu evolución</h2>
-                <div className="card-sub">Ingresos y gastos, mes a mes</div>
-              </div>
-              <Segmented
-                opciones={config.inicio.periodosGrafico}
-                valor={periodo}
-                onChange={setPeriodo}
-                etiqueta="Periodo del gráfico"
-              />
-            </div>
-            <LineChart
-              key={periodo}
-              titulo={`Ingresos y gastos de los últimos ${meses} meses`}
-              datos={serie.map((s) => ({
-                clave: s.mes,
-                etiqueta: monthShortLabel(s.mes),
-                nombre: monthLabel(s.mes),
-                enCurso: s.mes === mes,
-                ingresos: s.ingresos,
-                gastos: s.gastos,
-              }))}
-            />
-          </section>
         </div>
 
         <aside className="home-side" aria-label="Resumen">

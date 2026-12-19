@@ -1,5 +1,5 @@
 import type { Cuenta, Factura, GastoNegocio } from '../db/types';
-import { totalesFactura } from './facturas';
+import { anticipos, totalesFactura } from './facturas';
 import { categoriaGasto, cifrasGasto, gastoIRPFEnPeriodo } from './gastosNegocio';
 
 /**
@@ -59,7 +59,7 @@ export function csvFacturas(facturas: readonly Factura[], nifs: Map<string, stri
           // La retención va sobre la base total: se pone en la primera línea de la factura.
           primera ? importeCSV(t.retencion) : '',
           primera ? importeCSV(t.total) : '',
-          primera && f.cobradaEn ? fechaCSV(f.cobradaEn) : '',
+          primera && !f.rectifica && f.cobradaEn ? fechaCSV(f.cobradaEn) : '',
         ]),
       );
     });
@@ -116,4 +116,23 @@ export function csvGastos(
     );
   }
   return documento(lineas);
+}
+export function csvCobros(fs: readonly Factura[], desde: string, hasta: string) {
+  const filas = [fila(['Factura', 'Cliente', 'Fecha', 'Importe', 'Tipo'])];
+  for (const f of fs) {
+    const anotar = (fecha: string, importe: number, tipo: string) => {
+      if (fecha >= desde && fecha <= hasta)
+        filas.push(fila([f.numero, f.clienteNombre, fechaCSV(fecha), importeCSV(importe), tipo]));
+    };
+    for (const c of f.parciales ?? []) anotar(c.fecha, c.importe, 'Parcial');
+    if (f.cobradaEn && (!f.rectifica || f.movimientoId)) {
+      const original = f.rectifica ? fs.find((x) => x.id === f.rectifica) : undefined;
+      const importe =
+        original && !original.cobradaEn
+          ? -anticipos(original)
+          : totalesFactura(f.lineas, f.retencion).total - anticipos(f);
+      anotar(f.cobradaEn, importe, f.rectifica ? 'Devolución' : 'Liquidación');
+    }
+  }
+  return filas.join('\r\n');
 }

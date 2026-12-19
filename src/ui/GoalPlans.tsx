@@ -1,3 +1,4 @@
+import { Foto } from './Foto';
 import { dineroMeta, porcentajeMeta } from '../lib/goalMoney';
 import { iconoMeta } from '../lib/iconos';
 import { GoalActions } from './GoalActions';
@@ -42,6 +43,7 @@ function FormMeta({
       (!c.cuentaPadreId || c.id === actual?.cuentaOrigenId) &&
       c.id !== actual?.cuentaAhorroId,
   );
+  const [foto, imagen] = useState(actual?.foto);
   const [cuentaOrigenId, setCuentaOrigenId] = useState(
     actual?.cuentaOrigenId ?? cuentas.find((c) => c.tipo === 'banco')?.id ?? '',
   );
@@ -84,6 +86,7 @@ function FormMeta({
               throw new Error('Revisa el porcentaje y el ingreso mensual.');
             await guardarMeta(
               {
+                foto,
                 cuentaOrigenId: cuentaOrigenId || null,
                 categoriaAhorro,
                 porcentaje: modoImporte === 'porcentaje' ? parseDecimal(porcentaje) : null,
@@ -277,6 +280,7 @@ function FormMeta({
             Mantener activa la asignación mensual
           </label>
         )}
+        <Foto valor={foto} cambiar={imagen} />
         <ColorPicker
           etiqueta="Color de la meta"
           valor={color ?? (categoriaAhorro === 'viajes' ? COLORES_UX.inversion : COLORES_UX.ingreso)}
@@ -539,6 +543,7 @@ export function GoalPlans({ mes = monthKey(todayISO()), completo = false }: { me
         <div className="goal-list goal-preview-grid">
           {metas.map((m) => (
             <article className="goal-preview-card" key={m.id}>
+              {m.foto && <img className="neto-photo" alt="" src={m.foto} />}
               <GoalPreview meta={m} dinero={dineroMeta(m, aportes, cuentas, movimientos)} abrir={() => abrir(m)} />
             </article>
           ))}
@@ -792,6 +797,9 @@ function GoalTile({
   return (
     <article className="goal-tile">
       <div className="goal-main">
+        {m.foto && (
+          <img src={m.foto} alt="" style={{ width: '100%', height: 156, objectFit: 'cover', borderRadius: 16 }} />
+        )}
         <div className="goal-top">
           <span className="goal-mark" style={{ color }}>
             <Icon name={iconoMeta(m)} size={23} />
@@ -832,6 +840,16 @@ function GoalTile({
             <span>Sin objetivo</span>
             <span>Reúne lo que reservas</span>
           </div>
+        )}
+        {m.objetivo > dinero.progreso && (
+          <p className="field-hint">
+            {m.mensual > 0 && m.activa
+              ? 'Estimación · ' +
+                monthLabel(addMonths(monthKey(todayISO()), Math.ceil((m.objetivo - dinero.progreso) / m.mensual))) +
+                ' · '
+              : ''}
+            Para llegar en un año, reserva {formatMoney(Math.ceil((m.objetivo - dinero.progreso) / 12))} al mes.
+          </p>
         )}
         <div className="goal-money-details">
           <span>

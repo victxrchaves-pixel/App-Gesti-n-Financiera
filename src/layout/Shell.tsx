@@ -1,3 +1,6 @@
+import { Guia } from '../ui/Guia';
+import { Buscar } from '../ui/Buscar';
+import { Atajos } from '../ui/Atajos';
 import { useRef, type ReactNode } from 'react';
 import { useAjustes } from '../db/hooks';
 import { esEscritorio, esMac } from '../lib/platform';
@@ -13,6 +16,7 @@ const MENU: Record<Espacio, Seccion[]> = {
     { ruta: 'inicio', texto: 'Inicio' },
     { ruta: 'movimientos', texto: 'Movimientos' },
     { ruta: 'presupuestos', texto: 'Presupuestos' },
+    { ruta: 'informes', texto: 'Informes' },
     { ruta: 'metas', texto: 'Metas' },
     { ruta: 'recurrentes', texto: 'Recurrentes' },
     { ruta: 'inversion', texto: 'Inversión' },
@@ -24,6 +28,7 @@ const MENU: Record<Espacio, Seccion[]> = {
     { ruta: 'contactos', texto: 'Contactos' },
     { ruta: 'agenda', texto: 'Calendario' },
     { ruta: 'gastos', texto: 'Gastos' },
+    { ruta: 'negocio-informes', texto: 'Informes' },
     { ruta: 'impuestos', texto: 'Impuestos' },
     { ruta: 'negocio-movimientos', texto: 'Movimientos' },
     { ruta: 'suscripciones-negocio', texto: 'Suscripciones' },
@@ -90,8 +95,8 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
   const ajustes = useAjustes();
   const autonomo = ajustes?.autonomo ?? false;
   const menu = useRef<HTMLDialogElement>(null);
-  const dock = DOCK[espacio];
-  const resto = MENU[espacio].filter((e) => !dock.some((d) => d.ruta === e.ruta));
+  const dock = DOCK[espacio].slice(0, 3);
+  const resto = [...MENU[espacio], DOCK[espacio][3]].filter((e) => !dock.some((d) => d.ruta === e.ruta));
   const masActiva = !dock.some((d) => activa(d, ruta));
   return (
     <div className="shell" data-espacio={espacio}>
@@ -114,6 +119,7 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
           <span>Neto</span>
         </div>
         {autonomo && <SelectorEspacio ruta={ruta} espacio={espacio} />}
+        <Buscar menu={MENU[espacio]} negocio={espacio === 'negocio'} />
         {MENU[espacio].map((e) => (
           <Enlace key={e.ruta} {...e} activa={activa(e, ruta)} />
         ))}
@@ -132,12 +138,17 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
             <span className="mobile-context">Tu dinero, en orden.</span>
           )}
         </div>
-        <div className="page">{children}</div>
+        <div className="page">
+          <Guia key={ruta} ruta={ruta} />
+          {children}
+        </div>
       </main>
       <nav className="mobile-dock" aria-label="Navegación principal">
-        {dock.map((e) => (
+        {dock.slice(0, 2).map((e) => (
           <Enlace key={e.ruta} {...e} activa={activa(e, ruta)} />
         ))}
+        <Atajos negocio={espacio === 'negocio'} />
+        <Enlace {...dock[2]} activa={activa(dock[2], ruta)} />
         <button
           type="button"
           className={`nav-link${masActiva ? ' active' : ''}`}

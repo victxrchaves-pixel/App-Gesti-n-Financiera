@@ -1,3 +1,4 @@
+import { Foto } from './Foto';
 import { Icon } from './Icon';
 import { iconoCategoria } from '../lib/iconos';
 import { colorCategoria } from '../config/neto.config';
@@ -126,6 +127,7 @@ export function MovimientoForm({
       ? destinoPreferido
       : (cuentasEspacio.find((c) => c.id !== cuentaId)?.id ?? ''));
   const [categoriaId, setCategoriaId] = useState<string | undefined>(movimiento?.categoriaId);
+  const [ticket, foto] = useState(movimiento?.ticket);
   const [nota, setNota] = useState(movimiento?.nota ?? notaInicial ?? '');
   const [busy, setBusy] = useState(false);
   const [devolver, setDevolver] = useState(false);
@@ -169,24 +171,36 @@ export function MovimientoForm({
     cuentaDestinoId: tipo === 'transferencia' ? destinoId : undefined,
     categoriaId: tipo === 'transferencia' ? undefined : (reparto?.[0]?.categoriaId ?? categoriaValida),
     nota,
+    ticket: tipo === 'gasto' ? ticket : undefined,
     reparto,
   };
 
-  const guardar = async () => {
+  const sugerida =
+    nota.trim().length > 2 && !categoriaValida && !dividir && tipo !== 'transferencia'
+      ? catsTipo.find(
+          (c) =>
+            c.id ===
+            movimientos.find(
+              (m) =>
+                m.tipo === tipo && m.cuentaId === cuentaId && m.nota.trim().toLowerCase() === nota.trim().toLowerCase(),
+            )?.categoriaId,
+        )
+      : undefined;
+  const guardar = async (duplicar = false) => {
     if (busy) return;
     const e =
       importe.cents === null && importe.texto !== '' ? 'Escribe el importe como 12,50.' : validarMovimiento(datos);
     if (e) return setError(e);
     setBusy(true);
     try {
-      if (movimiento) await actualizarMovimiento(movimiento.id, datos);
+      if (movimiento && !duplicar) await actualizarMovimiento(movimiento.id, datos);
       else await crearMovimiento(datos);
       try {
         localStorage.setItem(CLAVE_ULTIMA_CUENTA, datos.cuentaId);
       } catch {
         /* sin almacenamiento local: no pasa nada */
       }
-      avisar(movimiento ? 'Movimiento actualizado' : 'Movimiento guardado');
+      avisar(duplicar ? 'Movimiento duplicado' : movimiento ? 'Movimiento actualizado' : 'Movimiento guardado');
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar.');
@@ -199,7 +213,15 @@ export function MovimientoForm({
     if (!movimiento) return;
     const ok = await confirmar({
       titulo: 'Borrar movimiento',
-      mensaje: 'Se borrará este movimiento. No se puede deshacer.',
+      mensaje:
+        movimiento.metaId ||
+        movimiento.facturaId ||
+        movimiento.gastoNegocioId ||
+        movimiento.devolucionDe ||
+        movimiento.operacionId ||
+        movimiento.origen === 'recurrente'
+          ? 'Este registro vinculado no pasará a la papelera.'
+          : 'Podrás recuperarlo en Ajustes.',
       confirmar: 'Borrar',
       peligro: true,
     });
@@ -456,6 +478,12 @@ export function MovimientoForm({
           />
         </div>
 
+        {sugerida && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCategoriaId(sugerida.id)}>
+            Usar categoría habitual · {sugerida.nombre}
+          </button>
+        )}
+        {tipo === 'gasto' && <Foto ticket valor={ticket} cambiar={foto} />}
         <p className="field-hint">
           Para aportar o gastar dinero de una meta, hazlo desde{' '}
           <a href="#/metas" onClick={onClose}>
@@ -470,6 +498,15 @@ export function MovimientoForm({
         )}
 
         <div className="modal-footer">
+          {movimiento &&
+            !movimiento.facturaId &&
+            !movimiento.gastoNegocioId &&
+            !movimiento.metaId &&
+            !movimiento.operacionId && (
+              <button type="button" disabled={busy} className="btn btn-secondary" onClick={() => void guardar(true)}>
+                Duplicar
+              </button>
+            )}
           {movimiento?.tipo === 'gasto' && (
             <button type="button" className="btn btn-secondary" onClick={() => setDevolver(true)}>
               Registrar devolución

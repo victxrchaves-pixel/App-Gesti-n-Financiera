@@ -1,3 +1,4 @@
+import { pendienteFactura, pendienteTotal } from '../lib/facturas';
 import { useState } from 'react';
 import { useClientes, useFacturas, useAjustes, useGastosNegocio, useHoy } from '../db/hooks';
 import { clave, contacto } from '../db/comercial';
@@ -39,7 +40,8 @@ export function Contactos() {
     .filter((g) => c && (prov ? clave(g.proveedor) === clave(c.nombre) : g.clienteCoste === c.id))
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
   const total = (f: Factura) => totalesFactura(f.lineas, f.retencion);
-  const pendientes = fs.filter((f) => !f.cobradaEn),
+  const pagadas = fs.filter((f) => f.cobradaEn && !f.rectifica).length,
+    pendientes = fs.filter((f) => pendienteFactura(f) > 0),
     tarde = fs.filter((f) => f.cobradaEn && f.cobradaEn > f.vencimiento).length;
   const ventas = fs.reduce((s, f) => s + total(f).base, 0),
     costes = gs.reduce((s, g) => s + g.base, 0);
@@ -125,7 +127,7 @@ export function Contactos() {
                   ]
                 : [
                     ['Facturado', fs.reduce((s, f) => s + total(f).total, 0)],
-                    ['Por cobrar', pendientes.reduce((s, f) => s + total(f).total, 0)],
+                    ['Por cobrar', pendienteTotal(pendientes)],
                     ['Margen directo', ventas - costes],
                   ]
               ).map(([k, v]) => (
@@ -142,8 +144,8 @@ export function Contactos() {
                   gastos generales.
                 </small>
                 <div className="biz-note">
-                  {tarde >= 2 && tarde * 2 >= fs.length - pendientes.length ? 'Retrasos frecuentes · ' : ''}
-                  {tarde} de {fs.length - pendientes.length} cobros fuera de plazo · Vencidas sin cobrar ·{' '}
+                  {tarde >= 2 && tarde * 2 >= pagadas ? 'Retrasos frecuentes · ' : ''}
+                  {tarde} de {pagadas} cobros fuera de plazo · Vencidas sin cobrar ·{' '}
                   {pendientes.filter((f) => f.vencimiento < hoy).length}
                 </div>
                 <h3 className="card-title">Facturas y cobros</h3>
@@ -153,7 +155,16 @@ export function Contactos() {
                       {f.numero} · {shortDate(f.fecha)}
                     </button>
                     <strong>{euros(total(f).total)}</strong>
-                    {f.cobradaEn ? (
+                    {f.parciales?.map((p, i) => (
+                      <small key={i}>
+                        Anticipo {shortDate(p.fecha)} · {euros(p.importe)}
+                      </small>
+                    ))}
+                    {f.rectifica ? (
+                      'Rectificativa'
+                    ) : f.anuladaPor ? (
+                      'Rectificada'
+                    ) : f.cobradaEn ? (
                       <small>Cobrada el {shortDate(f.cobradaEn)}</small>
                     ) : (
                       <>

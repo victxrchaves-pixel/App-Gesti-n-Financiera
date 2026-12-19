@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react';
-import { esColor } from '../lib/colors';
 export function ColorPicker({
   etiqueta,
   valor,
@@ -13,34 +11,23 @@ export function ColorPicker({
   restablecer?: () => void;
   textoRestablecer?: string;
 }) {
-  const [texto, setTexto] = useState(valor);
-  useEffect(() => setTexto(valor), [valor]);
   return (
     <div className="color-setting">
       <span>{etiqueta}</span>
-      <div className="color-controls">
-        <input
-          type="color"
-          aria-label={etiqueta}
-          value={esColor(valor) ? valor : '#707070'}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <input
-          className="input color-hex"
-          aria-label={`Código de ${etiqueta.toLowerCase()}`}
-          value={texto}
-          maxLength={7}
-          onChange={(e) => {
-            setTexto(e.target.value);
-            if (esColor(e.target.value)) onChange(e.target.value);
-          }}
-          onBlur={() => {
-            if (!esColor(texto)) setTexto(valor);
-          }}
-          spellCheck={false}
-        />
+      <div className="biz-actions" role="group" aria-label={etiqueta}>
+        {['#414756', '#2762A8', '#08776C', '#874BB2', '#B44C42', '#AF6B18'].map((col, i) => (
+          <button
+            type="button"
+            className="neto-swatch"
+            key={col}
+            aria-label={['Grafito', 'Azul', 'Petróleo', 'Violeta', 'Coral', 'Ocre'][i]}
+            aria-pressed={valor.toLowerCase() === col.toLowerCase()}
+            style={{ background: col }}
+            onClick={() => onChange(col)}
+          />
+        ))}
         {restablecer && (
-          <button className="btn btn-ghost btn-sm" type="button" onClick={restablecer}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={restablecer}>
             {textoRestablecer}
           </button>
         )}

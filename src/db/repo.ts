@@ -154,6 +154,7 @@ export type DatosMovimiento = Pick<
   'tipo' | 'fecha' | 'importe' | 'cuentaId' | 'cuentaDestinoId' | 'categoriaId' | 'nota'
 > & {
   origen?: Movimiento['origen'];
+  ticket?: string;
   reparto?: Movimiento['reparto'];
 };
 
@@ -204,6 +205,7 @@ export async function actualizarMovimiento(id: string, datos: DatosMovimiento, d
   await d.transaction('rw', d.movimientos, d.categorias, async () => {
     const actual = await d.movimientos.get(id);
     if (!actual) throw new Error('El movimiento ya no existe.');
+    if (actual.facturaId) throw Error('Modifica el cobro desde Facturas.');
     if (actual.devolucionDe) throw new Error('Anula esta devolución y vuelve a registrarla con los datos correctos.');
     if (await d.movimientos.filter((m) => m.devolucionDe === id).count())
       throw new Error('Anula primero las devoluciones vinculadas antes de modificar el gasto original.');
@@ -216,14 +218,31 @@ export async function actualizarMovimiento(id: string, datos: DatosMovimiento, d
 }
 
 export async function borrarMovimiento(id: string, d: NetoDB = db): Promise<void> {
-  await d.transaction('rw', [d.movimientos, d.facturas, d.gastosNegocio], async () => {
+  await d.transaction('rw', [d.movimientos, d.facturas, d.gastosNegocio, d.papelera], async () => {
     if (await d.movimientos.filter((m) => m.devolucionDe === id).count())
       throw new Error('Anula primero las devoluciones vinculadas antes de borrar el gasto original.');
     const m = await d.movimientos.get(id);
+    if (
+      m &&
+      !m.metaId &&
+      !m.facturaId &&
+      !m.gastoNegocioId &&
+      !m.devolucionDe &&
+      !m.operacionId &&
+      m.origen !== 'recurrente'
+    )
+      await d.papelera.put({ id, m, borrado: ahora() });
     await d.movimientos.delete(id);
     // El cobro de una factura o el pago de un gasto del negocio dejan de estar apuntados en la cuenta,
     // pero la factura sigue cobrada y el gasto sigue registrado.
-    if (m?.facturaId) await d.facturas.update(m.facturaId, { movimientoId: null });
+    if (m?.facturaId) {
+      const f = await d.facturas.get(m.facturaId);
+      if (f)
+        await d.facturas.update(f.id, {
+          movimientoId: f.movimientoId === id ? null : f.movimientoId,
+          parciales: f.parciales?.map((c) => (c.movimientoId === id ? { ...c, movimientoId: null } : c)),
+        });
+    }
     if (m?.gastoNegocioId) await d.gastosNegocio.update(m.gastoNegocioId, { movimientoId: null, cuentaId: null });
   });
 }
@@ -298,5 +317,22 @@ export async function borrarCategoria(id: string, destinoId?: string, d: NetoDB 
 export async function borrarTodo(d: NetoDB = db): Promise<void> {
   await d.transaction('rw', d.tables, async () => {
     await Promise.all(d.tables.map((t) => t.clear()));
+  });
+}
+
+export async function recuperar(id: string, d: NetoDB = db) {
+  await d.transaction('rw', [d.papelera, d.movimientos, d.cuentas, d.categorias], async () => {
+    const fila = await d.papelera.get(id);
+    if (!fila) throw Error('Registro no disponible.');
+    const { m } = fila;
+    for (const clave of [m.cuentaId, m.cuentaDestinoId])
+      if (clave) {
+        const c = await d.cuentas.get(clave);
+        if (!c || c.eliminada || c.archivada) throw Error('Falta una cuenta original.');
+      }
+    for (const p of m.reparto ?? [m])
+      if (p.categoriaId && !(await d.categorias.get(p.categoriaId))) throw Error('Falta una categoría original.');
+    await d.movimientos.add({ ...m, actualizadoEn: ahora() });
+    await d.papelera.delete(id);
   });
 }

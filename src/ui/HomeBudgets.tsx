@@ -25,6 +25,8 @@ export function HomeBudgets({ mes }: { mes: string }) {
     () => resumenPresupuestos(presupuestos, gastosPresupuesto(movimientos, cuentas, mes, hoy)),
     [presupuestos, movimientos, cuentas, mes, hoy],
   );
+  const dia = Number(hoy.slice(-2)),
+    dias = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).getDate();
   const filas = [...resumen.filas].sort((a, b) => b.gastado / b.limite - a.gastado / a.limite);
   const superados = filas.filter((f) => f.gastado > f.limite).length;
   const cerca = filas.filter(
@@ -64,6 +66,17 @@ export function HomeBudgets({ mes }: { mes: string }) {
         <a className="btn btn-ghost btn-sm" href="#/presupuestos">
           Ver todos
         </a>
+      </div>
+      <div className="biz-stack" style={{ marginBottom: 16 }}>
+        <Progress valor={resumen.gastado} total={resumen.limite} etiqueta="Presupuesto consumido" />
+        <small>
+          {Math.round((100 * resumen.gastado) / resumen.limite)} % usado ·{' '}
+          {formatMoney(Math.max(0, Math.floor(resumen.restante / (dias - dia + 1))))} al día hasta fin de mes
+        </small>
+        <small>
+          Al ritmo actual gastarías {formatMoney(Math.round((resumen.gastado * dias) / dia))} en las categorías con
+          presupuesto.
+        </small>
       </div>
       {(superados > 0 || cerca > 0) && (
         <div className={`home-budgets-alert${superados ? ' is-over' : ''}`} role="status">

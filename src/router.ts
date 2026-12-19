@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 /** Navegación por "#/ruta": funciona igual en el navegador y en la app de escritorio. */
 export type Ruta =
+  | 'informes'
+  | 'negocio-informes'
   | 'inicio'
   | 'movimientos'
   | 'presupuestos'
@@ -22,6 +24,8 @@ export type Ruta =
   | 'ajustes';
 
 const RUTAS: Ruta[] = [
+  'informes',
+  'negocio-informes',
   'inicio',
   'recurrentes',
   'suscripciones',

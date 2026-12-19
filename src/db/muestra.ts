@@ -1,3 +1,6 @@
+import { cargarEjemplo } from './ejemplo';
+import { guardarPresupuesto } from './budgets';
+import { guardarMeta } from './goals';
 import { db } from './db';
 import { crearCuenta, completarInicio, guardarAjustes } from './repo';
 import { crearFactura, cobrarFactura } from './facturas';
@@ -9,9 +12,33 @@ export async function muestra() {
   await db.transaction('rw', db.tables, async () => {
     if (await db.ajustes.get('ajustes')) return;
     await completarInicio({ nombre: 'Ana', autonomo: true });
+    await cargarEjemplo(db);
     const hoy = todayISO(),
       mes = hoy.slice(0, 8),
       anio = hoy.slice(0, 4);
+    for (const [nombre, limite] of [
+      ['Comida', 55000],
+      ['Ocio', 32000],
+      ['Transporte', 15000],
+    ] as const) {
+      const c = await db.categorias.filter((c) => c.nombre === nombre && c.tipo === 'gasto').first();
+      if (c) await guardarPresupuesto({ categoriaId: c.id, mes: hoy.slice(0, 7), limite });
+    }
+    for (const [nombre, objetivo, inicial, mensual] of [
+      ['Viaje a Japón', 300000, 180000, 20000],
+      ['Coche', 1500000, 500000, 35000],
+      ['Entrada vivienda', 3000000, 1200000, 60000],
+    ] as const)
+      await guardarMeta({
+        nombre,
+        objetivo,
+        inicial,
+        mensual,
+        mesInicio: hoy.slice(0, 7),
+        activa: true,
+        automatica: false,
+        categoriaAhorro: 'otros',
+      });
     const cuentaId = await crearCuenta({
       nombre: 'Estudio Norte',
       tipo: 'banco',

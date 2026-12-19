@@ -7,6 +7,7 @@ export type Espacio = Ambito;
 
 /** Rutas que solo existen en el espacio del negocio. */
 export const RUTAS_NEGOCIO: readonly Ruta[] = [
+  'negocio-informes',
   'negocio',
   'contactos',
   'agenda',
@@ -29,6 +30,7 @@ export function espacioDeRuta(ruta: Ruta, anterior: Espacio): Espacio {
 
 /** Pares de pantallas equivalentes: al cambiar de espacio se va a la misma pantalla del otro lado. */
 const EQUIVALENTES: [Ruta, Ruta][] = [
+  ['informes', 'negocio-informes'],
   ['inicio', 'negocio'],
   ['movimientos', 'negocio-movimientos'],
   ['cuentas', 'negocio-cuentas'],

@@ -1,3 +1,4 @@
+import { Foto } from './Foto';
 import { useMemo, useState } from 'react';
 import { config } from '../config/neto.config';
 import { actualizarGastoNegocio, borrarGastoNegocio, crearGastoNegocio } from '../db/gastosNegocio';
@@ -34,6 +35,7 @@ const pctTexto = (n: number) => String(n).replace('.', ',');
 export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onClose: () => void }) {
   const ajustes = useAjustes();
   const clientes = useClientes();
+  const [ticket, foto] = useState(gasto?.ticket);
   const [coste, asignar] = useState(gasto?.clienteCoste ?? '');
   const perfil = perfilNegocio(ajustes?.negocio);
   const gastos = useGastosNegocio();
@@ -105,6 +107,7 @@ export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onC
     const datos: DatosGastoNegocio = {
       fecha,
       proveedor,
+      ticket,
       clienteCoste: coste || undefined,
       numero,
       concepto,
@@ -426,6 +429,7 @@ export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onC
             ))}
           </select>
         </label>
+        <Foto ticket valor={ticket} cambiar={foto} />
         <details className="invoice-more" open={Boolean(gasto?.numero || gasto?.nota) || undefined}>
           <summary>Número de factura y nota</summary>
           <div className="field-row">

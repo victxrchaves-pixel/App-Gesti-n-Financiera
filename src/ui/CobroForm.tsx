@@ -3,7 +3,8 @@ import { cobrarFactura } from '../db/facturas';
 import { useCuentas } from '../db/hooks';
 import type { Factura } from '../db/types';
 import { todayISO } from '../lib/dates';
-import { totalesFactura } from '../lib/facturas';
+import { AmountInput, useAmountField } from './AmountInput';
+import { pendienteFactura } from '../lib/facturas';
 import { formatMoney } from '../lib/money';
 import { Modal, useToast } from './Modal';
 
@@ -19,12 +20,13 @@ export function CobroForm({ factura, onClose }: { factura: Factura; onClose: () 
   const [elegida, setElegida] = useState<string | null>(null);
   const cuentaId = elegida ?? negocio[0]?.id ?? personales[0]?.id ?? '';
   const [error, setError] = useState<string | null>(null);
-  const total = totalesFactura(factura.lineas, factura.retencion).total;
+  const total = pendienteFactura(factura),
+    importe = useAmountField(total);
 
   const guardar = async () => {
     try {
-      await cobrarFactura(factura.id, { fecha, cuentaId: cuentaId || null });
-      avisar(`Factura ${factura.numero} cobrada`);
+      await cobrarFactura(factura.id, { importe: importe.cents ?? 0, fecha, cuentaId: cuentaId || null });
+      avisar(importe.cents !== total ? 'Cobro parcial registrado' : `Factura ${factura.numero} cobrada`);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo marcar como cobrada.');
@@ -41,9 +43,13 @@ export function CobroForm({ factura, onClose }: { factura: Factura; onClose: () 
         }}
       >
         <div className="collect-amount">
-          <span>{factura.clienteNombre} te paga</span>
+          <span>{factura.clienteNombre} · pendiente</span>
           <strong>{formatMoney(total)}</strong>
         </div>
+        <label className="field">
+          Importe del cobro
+          <AmountInput id="cb-importe" texto={importe.texto} onChange={importe.setTexto} />
+        </label>
         <div className="field">
           <label className="field-label" htmlFor="cb-fecha">
             Fecha del cobro
@@ -103,7 +109,7 @@ export function CobroForm({ factura, onClose }: { factura: Factura; onClose: () 
             Cancelar
           </button>
           <button type="submit" className="btn btn-primary">
-            Marcar como cobrada
+            {importe.cents === total ? 'Marcar como cobrada' : 'Registrar cobro parcial'}
           </button>
         </div>
       </form>

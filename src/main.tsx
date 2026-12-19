@@ -5,6 +5,7 @@ import './styles/global.css';
 import './styles/tema.css';
 import './styles/cristal.css';
 import './styles/comercial.css';
+import './styles/neto.css';
 import { demo } from './db/db';
 
 // Pide al sistema que no borre los datos de Neto si falta espacio (en el navegador).
@@ -25,3 +26,15 @@ if (demo)
       document.body.textContent = 'No se pudo abrir la demo.';
     });
 else montar();
+if (
+  import.meta.env.PROD &&
+  'serviceWorker' in navigator &&
+  /^https?:$/.test(location.protocol) &&
+  !('__TAURI_INTERNALS__' in window)
+) {
+  window.addEventListener(
+    'load',
+    () =>
+      void navigator.serviceWorker.register('./neto-sw.js').catch(() => console.warn('Neto sin instalación local.')),
+  );
+}

@@ -1,3 +1,4 @@
+import { ColorPicker } from './ColorPicker';
 import { useState } from 'react';
 import { config } from '../config/neto.config';
 import { useAjustes } from '../db/hooks';
@@ -26,6 +27,7 @@ export function CuentaForm({
   const ajustes = useAjustes();
   const confirmar = useConfirm();
   const avisar = useToast();
+  const [color, elegir] = useState(cuenta?.color);
   const [nombre, setNombre] = useState(cuenta?.nombre ?? '');
   const [tipo, setTipo] = useState<TipoCuenta>(cuenta?.tipo ?? 'banco');
   const espacio = useEspacio();
@@ -37,7 +39,7 @@ export function CuentaForm({
     if (!nombre.trim()) return setError('Ponle un nombre a la cuenta.');
     if (saldo.texto !== '' && saldo.cents === null) return setError('Escribe el saldo como 1.234,56.');
     try {
-      const datos = { nombre: nombre.trim(), tipo, ambito, saldoInicial: saldo.cents ?? 0 };
+      const datos = { color, nombre: nombre.trim(), tipo, ambito, saldoInicial: saldo.cents ?? 0 };
       if (cuenta) await actualizarCuenta(cuenta.id, datos);
       else await crearCuenta(datos);
       avisar(cuenta ? 'Cuenta actualizada' : 'Cuenta creada');
@@ -139,6 +141,12 @@ export function CuentaForm({
             {error}
           </div>
         )}
+        <ColorPicker
+          etiqueta="Color de cuenta"
+          valor={color ?? ''}
+          onChange={elegir}
+          restablecer={() => elegir(undefined)}
+        />
         <div className="modal-footer">
           {cuenta && (
             <>

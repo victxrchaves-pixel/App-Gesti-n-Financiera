@@ -19,7 +19,7 @@ export const PALETAS_FONDO: readonly { id: string; nombre: string; tonos: TonosF
   { id: 'rosa', nombre: 'Rosa', tonos: ['#fecdd3', '#fb7185', '#be123c'] },
   { id: 'grafito', nombre: 'Grafito', tonos: ['#e5e7eb', '#9ca3af', '#374151'] },
 ];
-export const TONOS_POR_DEFECTO: TonosFondo = PALETAS_FONDO[0].tonos;
+export const TONOS_POR_DEFECTO: TonosFondo = PALETAS_FONDO.find((p) => p.id === 'grafito')!.tonos;
 export const NOMBRES_TONOS = ['Tono claro', 'Tono medio', 'Tono intenso'] as const;
 
 export const esEstiloFondo = (v: unknown): v is EstiloFondo => v === 'animado' || v === 'quieto' || v === 'plano';

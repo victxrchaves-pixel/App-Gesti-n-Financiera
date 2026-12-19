@@ -13,8 +13,9 @@ export function FondoApp() {
   // El color plano también es el del documento: se ve al estirar la página y si no hay WebGL.
   useLayoutEffect(() => {
     document.documentElement.style.setProperty('--bg-app', plano);
+    document.documentElement.style.setProperty('--tono', tonos[1]);
     document.documentElement.dataset.fondo = estilo;
-  }, [plano, estilo]);
+  }, [plano, estilo, tonos]);
 
   if (!ajustes || estilo === 'plano') return null;
   const quieto = estilo === 'quieto';

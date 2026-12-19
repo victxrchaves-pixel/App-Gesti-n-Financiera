@@ -1,0 +1,28 @@
+const key = 'neto-' + self.registration.scope + '-';
+const cacheName = key + VERSION;
+const urls = ASSETS.map((p) => new URL(p, self.registration.scope).href);
+self.addEventListener('install', (e) => e.waitUntil(caches.open(cacheName).then((c) => c.addAll(urls))));
+self.addEventListener('activate', (e) =>
+  e.waitUntil(
+    (async () => {
+      for (const id of await caches.keys()) if (id.startsWith(key) && id !== cacheName) await caches.delete(id);
+      await self.clients.claim();
+    })(),
+  ),
+);
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const page = e.request.mode === 'navigate' && [self.registration.scope, urls[0]].includes(u.origin + u.pathname);
+  if (page)
+    e.respondWith(
+      fetch(e.request, { cache: 'no-cache' })
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r;
+        })
+        .catch(() => caches.open(cacheName).then((c) => c.match(urls[0]))),
+    );
+  else if (urls.includes(u.href))
+    e.respondWith(caches.open(cacheName).then(async (c) => (await c.match(u.href)) || fetch(e.request)));
+});

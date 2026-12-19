@@ -15,7 +15,7 @@ import { validarSuscripcion } from './subscriptions';
 import { validarInversion } from './investments';
 import type { Inversion, Suscripcion, Presupuesto, Factura, PerfilNegocio, GastoNegocio } from '../db/types';
 import { validarGastoNegocio } from './gastosNegocio';
-import { validarFactura, validarPerfilNegocio } from './facturas';
+import { anticipos, totalesFactura, validarFactura, validarPerfilNegocio } from './facturas';
 import { validarPresupuesto } from './budgets';
 
 /** Formato del archivo de copia de seguridad. */
@@ -225,6 +225,12 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
     )
       return { ok: false, error: 'Datos de facturación no válidos.' };
   }
+  for (const t of ['movimientos', 'metas', 'gastosNegocio'] as const)
+    for (const obj of datos[t] as Record<string, unknown>[]) {
+      const foto = obj[t === 'metas' ? 'foto' : 'ticket'];
+      if (foto !== undefined && (typeof foto !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(foto)))
+        return { ok: false, error: 'Imagen no válida.' };
+    }
   const idsClientes = new Set<string>();
   for (const c of datos.clientes as Record<string, unknown>[]) {
     if (!ficha(c)) return { ok: false, error: 'Hay un cliente sin nombre válido.' };
@@ -233,8 +239,46 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
   const numerosFactura = new Set<string>();
   const idsMovimientos = new Set((datos.movimientos as { id: string }[]).map((m) => m.id));
   for (const f of datos.facturas as Factura[]) {
-    const error = validarFactura(f);
+    const original = f.rectifica ? (datos.facturas as Factura[]).find((x) => x.id === f.rectifica) : undefined;
+    if (
+      f.rectifica &&
+      (!original ||
+        original.rectifica ||
+        original.anuladaPor !== f.id ||
+        !Array.isArray(f.lineas) ||
+        !Array.isArray(original.lineas) ||
+        f.lineas.length !== original.lineas.length ||
+        f.retencion !== original.retencion ||
+        f.lineas.some(
+          (l, i) =>
+            !l ||
+            typeof l.concepto !== 'string' ||
+            l.base !== -original.lineas[i]?.base ||
+            l.tipoIVA !== original.lineas[i]?.tipoIVA,
+        ))
+    )
+      return { ok: false, error: 'Rectificativa no válida.' };
+    if (f.anuladaPor && !(datos.facturas as Factura[]).some((x) => x.id === f.anuladaPor && x.rectifica === f.id))
+      return { ok: false, error: 'Falta la rectificativa.' };
+    const error = validarFactura(original ? { ...f, lineas: original.lineas } : f);
     if (error) return { ok: false, error: `Factura ${String(f.numero)} no válida: ${error}` };
+    if (
+      f.parciales !== undefined &&
+      (!Array.isArray(f.parciales) ||
+        f.parciales.some(
+          (c, i) =>
+            !c ||
+            typeof c.fecha !== 'string' ||
+            !isISODate(c.fecha) ||
+            c.fecha < (i ? f.parciales![i - 1].fecha : f.fecha) ||
+            (f.cobradaEn && c.fecha > f.cobradaEn) ||
+            !Number.isSafeInteger(c.importe) ||
+            c.importe <= 0 ||
+            (c.movimientoId !== null && !idsMovimientos.has(c.movimientoId)),
+        ) ||
+        anticipos(f) >= totalesFactura(f.lineas, f.retencion).total)
+    )
+      return { ok: false, error: 'Cobros parciales no válidos.' };
     const n = f.numero.trim().toLocaleLowerCase('es-ES');
     if (numerosFactura.has(n)) return { ok: false, error: `La factura ${f.numero} está repetida.` };
     numerosFactura.add(n);
@@ -358,6 +402,7 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
 /** Sustituye TODOS los datos actuales por los de la copia, en una sola transacción. */
 export async function restaurarCopia(copia: CopiaNeto, d: NetoDB = db): Promise<void> {
   await d.transaction('rw', d.tables, async () => {
+    await d.papelera.clear();
     for (const t of TABLAS) {
       await d.table(t).clear();
       const filas = copia.datos[t] ?? [];

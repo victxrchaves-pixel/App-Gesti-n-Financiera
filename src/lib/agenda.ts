@@ -1,5 +1,5 @@
 import type { Factura, GastoNegocio, Movimiento, Suscripcion, Cuenta, PagoRegistrado } from '../db/types';
-import { totalesFactura } from './facturas';
+import { anticipos, totalesFactura } from './facturas';
 import { siguienteRenovacion } from './subscriptions';
 import { plazoDe } from './plazos';
 import { addMonths, addDays } from './dates';
@@ -28,6 +28,27 @@ export function agenda(
     if (e.fecha.startsWith(mes + '-')) eventos.push(e);
   };
   for (const f of fs) {
+    for (const c of f.parciales ?? [])
+      agregar({
+        fecha: c.fecha,
+        tipo: 'Cobros',
+        texto: f.clienteNombre + ' · ' + f.numero + ' · Anticipo',
+        importe: c.importe,
+        ruta: 'facturas',
+      });
+    if (f.rectifica) {
+      const original = fs.find((x) => x.id === f.rectifica);
+      if (f.movimientoId && original)
+        agregar({
+          fecha: f.fecha,
+          tipo: 'Gastos',
+          texto: 'Abono ' + f.numero,
+          importe: original.cobradaEn ? totalesFactura(original.lineas, original.retencion).total : anticipos(original),
+          ruta: 'facturas',
+        });
+      continue;
+    }
+    if (f.anuladaPor && !f.cobradaEn) continue;
     const fecha = f.cobradaEn || f.vencimiento;
     agregar({
       fecha,
@@ -37,7 +58,7 @@ export function agenda(
         f.numero,
         f.cobradaEn ? 'Cobrado' : fecha < hoy ? 'Vencida' : fecha === hoy ? 'Vence hoy' : 'Previsto',
       ].join(' · '),
-      importe: totalesFactura(f.lineas, f.retencion).total,
+      importe: totalesFactura(f.lineas, f.retencion).total - anticipos(f),
       ruta: 'facturas',
       factura: f,
     });

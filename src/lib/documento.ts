@@ -5,7 +5,7 @@ import { formatMoney } from './money';
 export function documento(f: Factura | Oferta, e?: Emisor, c?: Cliente) {
   const pdf = new jsPDF(),
     color = e?.color || '#252832',
-    titulo = 'estado' in f ? 'Presupuesto' : 'Factura';
+    titulo = 'estado' in f ? 'Presupuesto' : f.rectifica ? 'Factura rectificativa' : 'Factura';
   const dinero = (v: number) => formatMoney(v).replaceAll('\u00a0', ' ');
   const fecha = (s: string) => s.split('-').reverse().join('/');
   let y = 22;

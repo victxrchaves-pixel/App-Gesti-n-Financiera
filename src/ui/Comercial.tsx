@@ -3,7 +3,7 @@ import { useAjustes, useClientes, useFacturas, useHoy } from '../db/hooks';
 import { guardarAjustes } from '../db/repo';
 import { clave, resolver, renovar, siguiente } from '../db/comercial';
 import type { Cliente, Emisor, Factura, Oferta } from '../db/types';
-import { totalesFactura } from '../lib/facturas';
+import { pendienteFactura, totalesFactura } from '../lib/facturas';
 import { formatMoney } from '../lib/money';
 import { shortDate } from '../lib/dates';
 import { Modal, useToast, useConfirm } from './Modal';
@@ -20,7 +20,7 @@ export function Envio({ f, cliente, aviso = false }: { f: Factura | Oferta; clie
     '.\n\n' +
     (aviso ? 'Queda pendiente el pago de la factura ' + f.numero : 'Te envío el documento ' + f.numero) +
     ' por ' +
-    importe(f) +
+    (aviso && 'cobradaEn' in f ? formatMoney(pendienteFactura(f)) : importe(f)) +
     '. ' +
     (tipo === 'Factura' ? 'Vencimiento' : 'Validez') +
     ': ' +
@@ -188,7 +188,7 @@ export function Comercial() {
     [pestana, cambiar] = useState('');
   const ofertas = a?.ofertas ?? [],
     mensuales = fs.filter((f) => f.mensual),
-    vencidas = fs.filter((f) => !f.cobradaEn && f.vencimiento < hoy);
+    vencidas = fs.filter((f) => pendienteFactura(f) > 0 && f.vencimiento < hoy);
   const ejecutar = async (fn: () => Promise<string | undefined>, msg: string) => {
     try {
       const n = await fn();
@@ -292,7 +292,7 @@ export function Comercial() {
           vencidas.map((f) => (
             <div className="biz-line" key={f.id}>
               <span>
-                {f.numero} · {f.clienteNombre} · {importe(f)} · {shortDate(f.vencimiento)}
+                {f.numero} · {f.clienteNombre} · {formatMoney(pendienteFactura(f))} · {shortDate(f.vencimiento)}
               </span>
               <Envio f={f} cliente={cs.find((c) => c.id === f.clienteId)} aviso />
             </div>

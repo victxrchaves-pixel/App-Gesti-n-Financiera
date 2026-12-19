@@ -1,8 +1,14 @@
+import { db } from '../db/db';
+import { newId } from '../lib/id';
+import { iniciarGuia } from '../ui/Guia';
+import { useEspacio } from '../ui/Espacio';
+const revision = db.name + '.revision';
 import { COLORES_UX, colorCategoriaSugerido } from '../lib/colors';
 import { ColorPicker } from '../ui/ColorPicker';
 import { useRef, useState } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
-import { cargarEjemplo } from '../db/ejemplo';
+import { Seguridad } from '../ui/Seguridad';
+import { cifrar, descifrar, esCifrada } from '../lib/seguridad';
 import { useAjustes, useCategorias, useMovimientos } from '../db/hooks';
 import { actualizarCategoria, borrarCategoria, borrarTodo, crearCategoria, guardarAjustes } from '../db/repo';
 import type { Categoria, TipoCategoria } from '../db/types';
@@ -191,11 +197,14 @@ function BloqueCategorias({
 }
 
 export function Ajustes() {
+  const espacio = useEspacio();
   const ajustes = useAjustes();
   const categorias = useCategorias();
   const movimientos = useMovimientos();
   const confirmar = useConfirm();
   const avisar = useToast();
+  const [clave, escribir] = useState(''),
+    [segunda, repetir] = useState('');
   const archivo = useRef<HTMLInputElement>(null);
   const [nombre, setNombre] = useState<string | null>(null);
 
@@ -222,14 +231,23 @@ export function Ajustes() {
 
   const exportar = async () => {
     try {
-      const copia = await crearCopia();
-      const ok = await guardarArchivo(nombreArchivoCopia(), JSON.stringify(copia, null, 2), {
-        descripcion: 'Copia de Neto',
-        extension: 'json',
-        tipoMime: 'application/json',
-      });
+      if (clave && (clave.length < 12 || segunda !== clave))
+        return avisar('Usa al menos 12 caracteres y repite la misma contraseña.');
+      const copia = { ...(await crearCopia()), revision: newId(), anterior: localStorage.getItem(revision) };
+      const ok = await guardarArchivo(
+        nombreArchivoCopia(),
+        JSON.stringify(clave ? await cifrar(copia, clave) : copia, null, 2),
+        {
+          descripcion: 'Copia de Neto',
+          extension: 'json',
+          tipoMime: 'application/json',
+        },
+      );
       if (ok) {
+        localStorage.setItem(revision, copia.revision);
         await guardarAjustes({ ultimaCopiaEn: copia.exportadaEn });
+        escribir('');
+        repetir('');
         avisar('Copia de seguridad guardada');
       }
     } catch (e) {
@@ -244,11 +262,24 @@ export function Ajustes() {
     } catch {
       return avisar('El archivo no se puede leer. ¿Es una copia de Neto?');
     }
+    if (esCifrada(json)) {
+      if (!clave) return avisar('Escribe la contraseña y vuelve a elegir la copia.');
+      try {
+        json = await descifrar(json, clave);
+        escribir('');
+        repetir('');
+      } catch {
+        return avisar('Contraseña incorrecta o copia dañada.');
+      }
+    }
     const r = validarCopia(json);
     if (!r.ok) {
       await confirmar({ titulo: 'No se puede restaurar', mensaje: r.error, confirmar: 'Entendido' });
       return;
     }
+    const local = localStorage.getItem(revision);
+    const meta = json as { revision?: string; anterior?: string };
+    const distinta = local && meta.revision && meta.revision !== local && meta.anterior !== local;
     const fecha = r.copia.exportadaEn
       ? new Date(r.copia.exportadaEn).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })
       : 'fecha desconocida';
@@ -256,6 +287,9 @@ export function Ajustes() {
       titulo: 'Restaurar copia',
       mensaje: (
         <>
+          {distinta && (
+            <p>Esta copia no continúa la última versión de este dispositivo. Los cambios no se combinarán.</p>
+          )}
           Copia del {fecha} con {resumenCopia(r.copia)}.<br />
           <br />
           <strong>Se sustituirán todos los datos actuales.</strong> Si quieres conservarlos, haz antes una copia.
@@ -266,6 +300,8 @@ export function Ajustes() {
     });
     if (!ok) return;
     await restaurarCopia(r.copia);
+    if (typeof meta.revision === 'string' && meta.revision.length === 36) localStorage.setItem(revision, meta.revision);
+    else localStorage.removeItem(revision);
     if (Number.isFinite(Date.parse(r.copia.exportadaEn))) await guardarAjustes({ ultimaCopiaEn: r.copia.exportadaEn });
     avisar('Copia restaurada');
   };
@@ -283,22 +319,16 @@ export function Ajustes() {
     ir('inicio');
   };
 
-  const ejemplo = async () => {
-    const ok = await confirmar({
-      titulo: 'Cargar datos de ejemplo',
-      mensaje:
-        'Se añadirán tres cuentas de ejemplo y seis meses de movimientos inventados, para que veas cómo funciona Neto. Podrás borrarlos después con «Borrar todos los datos».',
-      confirmar: 'Cargar ejemplo',
-    });
-    if (!ok) return;
-    await cargarEjemplo();
-    avisar('Datos de ejemplo cargados');
-    ir('inicio');
-  };
-
   return (
     <>
-      <PageHeader titulo="Ajustes" />
+      <PageHeader
+        titulo="Ajustes"
+        acciones={
+          <button className="btn btn-secondary" onClick={() => iniciarGuia(espacio)}>
+            Ver guía
+          </button>
+        }
+      />
       <div className="stack">
         <section className="card">
           <div className="field" style={{ maxWidth: 360 }}>
@@ -338,6 +368,7 @@ export function Ajustes() {
         {ajustes.autonomo && <PerfilNegocioCard perfil={ajustes.negocio} />}
 
         <FondoAjustes ajustes={ajustes} />
+        <Seguridad />
 
         <section className="card">
           <div className="card-header">
@@ -413,6 +444,34 @@ export function Ajustes() {
             Tus datos solo están en este ordenador. Guarda una copia de vez en cuando (por ejemplo, en un disco externo
             o en tu nube) para no perderlos si cambias de ordenador.
           </p>
+          <div className="biz-stack">
+            <label className="field">
+              Contraseña de la copia · opcional
+              <input
+                className="input"
+                type="password"
+                autoComplete="new-password"
+                value={clave}
+                onChange={(e) => escribir(e.target.value)}
+              />
+            </label>
+            {clave && (
+              <label className="field">
+                Repetir para guardar
+                <input
+                  className="input"
+                  type="password"
+                  autoComplete="new-password"
+                  value={segunda}
+                  onChange={(e) => repetir(e.target.value)}
+                />
+              </label>
+            )}
+            <small>
+              Para cifrar usa 12 caracteres o más. Para restaurar, escribe la contraseña antes de elegir el archivo. No
+              se puede recuperar.
+            </small>
+          </div>
           <p className="backup-last">
             Última copia:{' '}
             {ajustes.ultimaCopiaEn
@@ -422,7 +481,7 @@ export function Ajustes() {
           <div className="page-actions">
             <button className="btn btn-primary" onClick={() => void exportar()}>
               <Icon name="descargar" size={16} stroke={2} />
-              Guardar copia
+              {clave ? 'Guardar copia cifrada' : 'Guardar copia sin cifrar'}
             </button>
             <button className="btn btn-secondary" onClick={() => archivo.current?.click()}>
               <Icon name="subir" size={16} stroke={2} />
@@ -450,11 +509,14 @@ export function Ajustes() {
             <div className="setting-row">
               <div className="setting-text">
                 <div className="setting-title">Datos de ejemplo</div>
-                <div className="setting-desc">Añade cuentas y movimientos inventados para probar Neto.</div>
+                <div className="setting-desc">Abre una demo independiente de tus cuentas.</div>
               </div>
-              <button className="btn btn-secondary" onClick={() => void ejemplo()}>
-                Cargar ejemplo
-              </button>
+              <a href="?demo=negocio#/inicio" className="btn btn-secondary">
+                Probar Personal
+              </a>
+              <a href="?demo=negocio#/negocio" className="btn btn-secondary">
+                Probar Negocio
+              </a>
             </div>
             <div className="setting-row">
               <div className="setting-text">

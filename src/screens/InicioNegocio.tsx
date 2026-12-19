@@ -1,3 +1,6 @@
+import { Modal } from '../ui/Modal';
+import { pendienteTotal, pendienteFactura } from '../lib/facturas';
+import { facturasDelTrimestre } from '../lib/impuestos';
 import { useMemo, useState } from 'react';
 import { useAjustes, useCuentas, useFacturas, useGastosNegocio, useMapaCategorias, useMovimientos } from '../db/hooks';
 import { gastoIRPFPeriodo, resumirGastos } from '../lib/gastosNegocio';
@@ -47,6 +50,7 @@ export function InicioNegocio() {
     nota?: string;
   } | null>(null);
   const [factura, setFactura] = useState(false);
+  const [elegir, verCobros] = useState(false);
   const [cobro, setCobro] = useState<Factura | null>(null);
   const [nuevaCuenta, setNuevaCuenta] = useState(false);
   const [gasto, setGasto] = useState(false);
@@ -59,21 +63,23 @@ export function InicioNegocio() {
   const personales = todasCuentas.filter(
     (c) => c.ambito === 'personal' && !c.eliminada && !c.archivada && !c.cuentaPadreId && !c.ahorroGeneral,
   );
+  const ventas = facturas
+    .filter((f) => f.fecha.startsWith(hoy.slice(0, 7)))
+    .reduce((n, f) => n + totalesFactura(f.lineas, f.retencion).base, 0);
+  const costes = gastos.filter((g) => g.fecha.startsWith(hoy.slice(0, 7))).reduce((n, g) => n + g.base, 0);
   const total = patrimonio(todasCuentas, movimientos, 'negocio');
 
   const trimestre = trimestreDe(hoy);
   const delTrimestre = facturas.filter((f) => enTrimestre(f.fecha, trimestre));
   const resumen = resumirFacturas(delTrimestre);
   const ivaTrimestre =
-    perfil.regimenIVA === 'caja'
-      ? resumirFacturas(facturas.filter((f) => f.cobradaEn && enTrimestre(f.cobradaEn, trimestre))).iva
-      : resumen.iva;
+    perfil.regimenIVA === 'caja' ? resumirFacturas(facturasDelTrimestre(facturas, trimestre, perfil)).iva : resumen.iva;
   const gastosTrimestre = {
     ...resumirGastos(gastos.filter((g) => enTrimestre(g.fecha, trimestre))),
     // El equipo caro cuenta repartido: lo que toca a este trimestre.
     gastoIRPF: gastoIRPFPeriodo(gastos, inicioTrimestre(trimestre), finTrimestre(trimestre)),
   };
-  const pendientes = [...facturas.filter((f) => !f.cobradaEn)].sort((a, b) =>
+  const pendientes = [...facturas.filter((f) => pendienteFactura(f) > 0)].sort((a, b) =>
     a.vencimiento.localeCompare(b.vencimiento),
   );
   const porCobrar = resumirFacturas(pendientes);
@@ -124,11 +130,13 @@ export function InicioNegocio() {
         </div>
       )}
 
-      <section className="home-hero" aria-label="Dinero del negocio">
-        <span className="home-hero-label">
-          {fechaTexto.charAt(0).toUpperCase() + fechaTexto.slice(1)} · Dinero del negocio
-        </span>
-        <ImporteGrande cents={total} />
+      <section className="card home-hero" aria-label="Dinero del negocio">
+        <div className="neto-balance">
+          <span className="home-hero-label">
+            {fechaTexto.charAt(0).toUpperCase() + fechaTexto.slice(1)} · Dinero del negocio
+          </span>
+          <ImporteGrande cents={total} ocultable />
+        </div>
         <a className="pill-link" href="#/negocio-cuentas">
           {cuentas.length === 0
             ? 'Sin cuentas del negocio'
@@ -141,9 +149,10 @@ export function InicioNegocio() {
           acciones={[
             { icono: 'facturas', texto: 'Factura', onClick: () => setFactura(true) },
             { icono: 'gasto', texto: 'Gasto', onClick: () => setGasto(true) },
+            { icono: 'ingreso', texto: 'Cobrar', disabled: !pendientes.length, onClick: () => verCobros(true) },
             {
               icono: 'transferencia',
-              texto: 'Me pago a mí',
+              texto: 'Pagarme',
               disabled: !cuentas.length || !personales.length,
               onClick: () =>
                 setForm({
@@ -153,20 +162,35 @@ export function InicioNegocio() {
                   nota: 'Me pago a mí',
                 }),
             },
-            { icono: 'impuestos', texto: 'Impuestos', href: '#/impuestos' },
           ]}
         />
-        <p className="home-hero-note">
-          <Icon name="check" size={14} />
-          Solo el negocio. Lo personal está en su propio espacio.
-        </p>
       </section>
 
       <div className="stack">
+        <div className="widget-grid neto-kpis">
+          {(
+            [
+              ['Facturado este mes', ventas, 'facturas'],
+              ['Gastos del mes', costes, 'gastos'],
+              ['Beneficio del mes', ventas - costes, 'negocio-informes'],
+              ['Próximos impuestos', aPagar, 'impuestos'],
+              ['Pendiente de cobro', pendienteTotal(pendientes), 'facturas'],
+              ['Disponible para mí', real.puedesPasarte, 'negocio-informes'],
+            ] as const
+          ).map(([label, v, r]) => (
+            <a key={label} href={'#/' + r} className="widget">
+              <span className="widget-label">{label}</span>
+              <strong>{formatMoney(v)}</strong>
+            </a>
+          ))}
+        </div>
+        <small className="muted">
+          Facturación y gastos sin IVA. Beneficio antes de cuota e IRPF. <a href="#/negocio-informes">Ver informes</a>
+        </small>
         <div className="business-top">
           <a className="card business-receivable" href="#/facturas">
             <span className="eyebrow">Pendiente de cobro</span>
-            <strong>{formatMoney(porCobrar.total)}</strong>
+            <strong>{formatMoney(pendienteTotal(pendientes))}</strong>
             <small className={vencidas ? 'expense-text' : undefined}>
               {porCobrar.facturas === 0
                 ? 'Todas tus facturas están cobradas.'
@@ -373,7 +397,7 @@ export function InicioNegocio() {
                           </span>
                         </span>
                         <span className="invoice-row-amount">
-                          <strong>{formatMoney(totalesFactura(f.lineas, f.retencion).total)}</strong>
+                          <strong>{formatMoney(pendienteFactura(f))}</strong>
                         </span>
                       </a>
                       <button
@@ -382,7 +406,7 @@ export function InicioNegocio() {
                         onClick={() => setCobro(f)}
                       >
                         <Icon name="check" size={16} />
-                        Cobrada
+                        Cobrar
                       </button>
                     </li>
                   );
@@ -426,6 +450,28 @@ export function InicioNegocio() {
       )}
       {factura && <FacturaForm onClose={() => setFactura(false)} />}
       {gasto && <GastoNegocioForm onClose={() => setGasto(false)} />}
+      {elegir && (
+        <Modal titulo="Facturas por cobrar" onClose={() => verCobros(false)}>
+          <div className="modal-body">
+            {pendientes.map((f) => (
+              <button
+                type="button"
+                className="btn btn-secondary biz-line"
+                key={f.id}
+                onClick={() => {
+                  verCobros(false);
+                  setCobro(f);
+                }}
+              >
+                <span>
+                  {f.numero} · {f.clienteNombre}
+                </span>
+                <b>{formatMoney(pendienteFactura(f))}</b>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       {cobro && <CobroForm factura={cobro} onClose={() => setCobro(null)} />}
       {nuevaCuenta && <CuentaForm ambitoInicial="negocio" onClose={() => setNuevaCuenta(false)} />}
     </>

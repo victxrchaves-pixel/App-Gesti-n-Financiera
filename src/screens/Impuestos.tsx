@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { config } from '../config/neto.config';
 import { PageHeader } from '../layout/Shell';
-import { useAjustes, useFacturas, useGastosNegocio } from '../db/hooks';
+import { csvCobros, csvFacturas, csvGastos, importeCSV } from '../lib/exportar';
+import { guardarArchivo } from '../lib/platform';
+import { useToast } from '../ui/Modal';
+import { useClientes, useCuentas, useAjustes, useFacturas, useGastosNegocio } from '../db/hooks';
 import { longDate, todayISO } from '../lib/dates';
 import { moverTrimestre, nombreTrimestre, perfilNegocio, type Trimestre } from '../lib/facturas';
 import {
@@ -37,6 +40,9 @@ function Fila({ texto, valor, nota, signo }: { texto: string; valor: number; not
 }
 
 export function Impuestos() {
+  const clientes = useClientes(),
+    cuentas = useCuentas(),
+    avisar = useToast();
   const ajustes = useAjustes();
   const facturas = useFacturas();
   const gastos = useGastosNegocio();
@@ -56,11 +62,58 @@ export function Impuestos() {
   const exento = exentoDel130(facturas, q.anio);
   const pctRetenido = porcentajeConRetencion(facturas, q.anio - 1);
   const apartar = Math.max(0, iva.resultado) + (exento ? 0 : irpf.resultado);
+  const exportar = async () => {
+    const desde = inicioTrimestre(q),
+      hasta = finTrimestre(q),
+      dentro = (s: string) => s >= desde && s <= hasta;
+    const periodo = q.anio + '-T' + q.t;
+    const secciones = [
+      'Neto · Estimaciones · ' + periodo,
+      'Modelo 303;' + importeCSV(iva.resultado),
+      'Modelo 130;' + (exento ? 'Posible exención' : importeCSV(irpf.resultado)),
+      'Reserva;' + importeCSV(apartar),
+      '',
+      'Facturas emitidas',
+      csvFacturas(
+        facturas.filter((f) => dentro(f.fecha)),
+        new Map(clientes.map((c) => [c.id, c.nif])),
+      ).replace(/^\uFEFF/, ''),
+      'Gastos',
+      csvGastos(
+        gastos.filter((g) => dentro(g.fecha) || (!!g.amortizacion && g.fecha <= hasta)),
+        new Map(cuentas.map((c) => [c.id, c])),
+        desde,
+        hasta,
+      ).replace(/^\uFEFF/, ''),
+      'Cobros y devoluciones',
+      csvCobros(facturas, desde, hasta),
+    ];
+    try {
+      if (
+        await guardarArchivo('neto-gestoria-' + periodo + '.csv', '\uFEFF' + secciones.join('\r\n'), {
+          descripcion: 'Informe trimestral',
+          extension: 'csv',
+          tipoMime: 'text/csv;charset=utf-8',
+        })
+      )
+        avisar('Informe exportado');
+    } catch {
+      avisar('No se pudo exportar el informe.');
+    }
+  };
   const meses = mesesDeCuota(q, perfil.fechaAlta);
 
   return (
     <>
-      <PageHeader titulo="Impuestos" subtitulo="El IVA y el pago de IRPF de cada trimestre, paso a paso." />
+      <PageHeader
+        acciones={
+          <button className="btn btn-secondary" onClick={() => void exportar()}>
+            Exportar para gestoría
+          </button>
+        }
+        titulo="Impuestos"
+        subtitulo="El IVA y el pago de IRPF de cada trimestre, paso a paso."
+      />
 
       <div className="finance-notice tax-disclaimer" role="note">
         <Icon name="aviso" size={18} />

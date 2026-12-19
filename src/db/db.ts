@@ -22,6 +22,7 @@ import type {
 
 /** Base de datos local (IndexedDB). Los datos nunca salen del ordenador. */
 export class NetoDB extends Dexie {
+  papelera!: EntityTable<{ id: string; m: Movimiento; borrado: string }, 'id'>;
   cuentas!: EntityTable<Cuenta, 'id'>;
   movimientos!: EntityTable<Movimiento, 'id'>;
   categorias!: EntityTable<Categoria, 'id'>;
@@ -107,6 +108,7 @@ export class NetoDB extends Dexie {
     this.version(9).stores({ planesMes: 'id' });
     this.version(10).stores({ clientes: 'id, nombre', facturas: 'id, fecha, clienteId, &numero' });
     this.version(11).stores({ gastosNegocio: 'id, fecha, categoria' });
+    this.version(12).stores({ papelera: 'id,borrado' });
   }
 }
 

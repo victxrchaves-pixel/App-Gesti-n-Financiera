@@ -57,3 +57,37 @@ it('conserva los gastos al renombrar un proveedor y evita duplicarlos en la agen
   expect(lista.filter((x) => x.tipo === 'Suscripciones')).toHaveLength(1);
   expect(agenda('2027-01', hoy, [], [], [], [], [], []).some((e) => e.tipo === 'Impuestos')).toBe(true);
 });
+import { crearFactura, cobrarFactura, abonar } from './facturas';
+import { perfilNegocio, pendienteFactura } from '../lib/facturas';
+import { modelo303 } from '../lib/impuestos';
+import { borrarMovimiento, recuperar } from './repo';
+it('distribuye el IVA de anticipos sin duplicar la liquidación', async () => {
+  const id = await crearFactura({
+    fecha: '2024-01-02',
+    vencimiento: '2024-04-04',
+    numero: 'Test',
+    clienteNombre: 'Cliente',
+    lineas: [{ base: 10000, tipoIVA: 21, concepto: 'Web' }],
+    nota: '',
+    retencion: 15,
+  });
+  const cuentaId = (await db.cuentas.filter((c) => c.ambito === 'negocio').first())!.id;
+  await cobrarFactura(id, { cuentaId, fecha: '2024-02-02', importe: 2650 });
+  expect(pendienteFactura((await db.facturas.get(id))!)).toBe(7950);
+  await expect(cobrarFactura(id, { cuentaId, fecha: '2024-04-01', importe: 7951 })).rejects.toThrow();
+  await cobrarFactura(id, { cuentaId, fecha: '2024-04-01' });
+  const fs = [(await db.facturas.get(id))!],
+    perfil = perfilNegocio({ regimenIVA: 'caja' });
+  expect(modelo303(fs, [], { anio: 2024, t: 1 }, perfil).ivaDevengado).toBe(525);
+  expect(modelo303(fs, [], { anio: 2024, t: 2 }, perfil).ivaDevengado).toBe(1575);
+  await abonar(id, 'Cancelación', cuentaId);
+  await expect(abonar(id, 'Otra vez', cuentaId)).rejects.toThrow();
+  expect(validarCopia(await crearCopia())).toMatchObject({ ok: true });
+});
+it('recupera un movimiento independiente una sola vez', async () => {
+  const m = (await db.movimientos.filter((m) => m.origen === 'ejemplo').first())!;
+  await borrarMovimiento(m.id);
+  await recuperar(m.id);
+  expect((await db.movimientos.get(m.id))?.importe).toBe(m.importe);
+  await expect(recuperar(m.id)).rejects.toThrow();
+});

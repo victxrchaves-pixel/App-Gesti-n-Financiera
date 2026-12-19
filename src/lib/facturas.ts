@@ -217,3 +217,13 @@ export function validarPerfilNegocio(p: PerfilNegocio): string | null {
     return 'La zona de trabajo no puede ser más grande que la vivienda.';
   return null;
 }
+
+export function anticipos(f: Pick<Factura, 'parciales'>) {
+  return (f.parciales ?? []).reduce((s, c) => s + c.importe, 0);
+}
+export function pendienteFactura(f: Factura) {
+  return f.rectifica || f.anuladaPor || f.cobradaEn ? 0 : totalesFactura(f.lineas, f.retencion).total - anticipos(f);
+}
+export function pendienteTotal(fs: Factura[]) {
+  return fs.reduce((s, f) => s + pendienteFactura(f), 0);
+}
