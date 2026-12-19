@@ -595,3 +595,47 @@ html[data-tema='oscuro'] body {
     white-space: normal;
   }
 }
+
+/* Inicio personal: los avisos y el desglose pertenecen al panel completo. */
+.scene-inicio .home-columns > :is(.home-reminders, .budget-review-notice, .category-card, .backup-reminder) {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.scene-inicio .home-columns > :is(.category-card, .backup-reminder) {
+  order: 5;
+}
+@media (min-width: 1081px) {
+  .scene-inicio .home-columns {
+    align-items: stretch;
+  }
+  .scene-inicio :is(.home-main, .home-side) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .scene-inicio .home-main .list-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .scene-inicio .home-main :is(.list, .account-rows) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1;
+    align-items: center;
+  }
+  .scene-inicio .home-main .empty {
+    margin-block: auto;
+  }
+  .scene-inicio .home-side .widget-grid {
+    align-content: stretch;
+  }
+}
+@media (min-width: 740px) {
+  .scene-inicio .category-card .donut-wrap {
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 1.7fr);
+    justify-items: center;
+    gap: clamp(24px, 4vw, 60px);
+  }
+  .scene-inicio .category-card .legend {
+    max-width: 560px;
+  }
+}

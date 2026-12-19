@@ -119,10 +119,9 @@ export function Inicio() {
       </section>
 
       <div className="home-columns">
+        <HomeRecurring />
+        <BudgetReview mes={mes} />
         <div className="home-main">
-          <HomeRecurring />
-          <BudgetReview mes={mes} />
-
           <TarjetaLista
             className="home-movements"
             titulo="Movimientos"
@@ -199,42 +198,42 @@ export function Inicio() {
           </div>
 
           <HomeBudgets mes={mes} />
-
-          <section className="card category-card">
-            <div className="card-header">
-              <div>
-                <h2 className="card-title">Dónde va tu dinero</h2>
-                <div className="card-sub">Gastos de {monthLabel(mes, false)}</div>
-              </div>
-            </div>
-            {porciones.length === 0 ? (
-              <div className="empty">
-                <div>Todavía no hay gastos este mes.</div>
-              </div>
-            ) : (
-              <Donut porciones={porciones} titulo={`Gasto por categoría en ${monthLabel(mes)}`} />
-            )}
-            {creditos.length > 0 && (
-              <div className="category-refunds">
-                <p>Devoluciones que superan los gastos de su categoría este mes:</p>
-                <dl className="finance-breakdown">
-                  {creditos.map((p) => (
-                    <div key={p.categoriaId}>
-                      <dt>{categorias.get(p.categoriaId ?? '')?.nombre ?? 'Sin categoría'}</dt>
-                      <dd>{formatMoney(-p.importe)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <small>
-                  El anillo muestra las categorías con gasto neto positivo. Estas devoluciones se restan del gasto total
-                  del mes.
-                </small>
-              </div>
-            )}
-          </section>
-
-          <BackupReminder />
         </aside>
+
+        <section className="card category-card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Dónde va tu dinero</h2>
+              <div className="card-sub">Gastos de {monthLabel(mes, false)}</div>
+            </div>
+          </div>
+          {porciones.length === 0 ? (
+            <div className="empty">
+              <div>Todavía no hay gastos este mes.</div>
+            </div>
+          ) : (
+            <Donut porciones={porciones} titulo={`Gasto por categoría en ${monthLabel(mes)}`} />
+          )}
+          {creditos.length > 0 && (
+            <div className="category-refunds">
+              <p>Devoluciones que superan los gastos de su categoría este mes:</p>
+              <dl className="finance-breakdown">
+                {creditos.map((p) => (
+                  <div key={p.categoriaId}>
+                    <dt>{categorias.get(p.categoriaId ?? '')?.nombre ?? 'Sin categoría'}</dt>
+                    <dd>{formatMoney(-p.importe)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <small>
+                El anillo muestra las categorías con gasto neto positivo. Estas devoluciones se restan del gasto total
+                del mes.
+              </small>
+            </div>
+          )}
+        </section>
+
+        <BackupReminder />
       </div>
 
       {verDisponible && <AvailableDetails cerrar={() => setVerDisponible(false)} />}
