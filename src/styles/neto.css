@@ -376,24 +376,18 @@ html[data-tema='oscuro'] body {
     .goal-preview,
     .goal-tile,
     .goal-preview-card,
-    .goal-deck-card,
-    .wallet-main,
-    .wallet-footer,
     .category-option,
     .category-pill,
     .budget-row,
     .budget-card,
     .budget-summary,
     .goal-mark,
-    .account-type,
-    .tax-row,
     .invoice-row-icon,
     .invoice-paid-note,
     .category-icon,
     .category-choice,
     .plan-card,
     .finance-notice,
-    .month-nav,
     .form-section
   ) {
   background-color: var(--card-sunken);
@@ -475,7 +469,6 @@ html[data-tema='oscuro'] body {
     .service-catalog .input,
     .budget-picks button,
     .category-option,
-    .tax-steps > div,
     .category-item,
     .category-swatch,
     .goal-preview-track,
@@ -652,4 +645,81 @@ html[data-tema='oscuro'] body {
     --glass-strong: #212228;
     --glass-soft: #1b1c21;
   }
+}
+
+/* ── Modo oscuro: piezas que conservaban colores claros ─────────────────── */
+[data-tema='oscuro'] .wallet-stack::before {
+  background: #1b1c20;
+  border-color: var(--line);
+}
+[data-tema='oscuro'] .wallet-stack::after {
+  background: #232429;
+  border-color: var(--line);
+}
+[data-tema='oscuro'] .wallet-stack > .card {
+  background: #17181b;
+}
+[data-tema='oscuro'] :is(.account-type svg, .section-symbol) {
+  background: var(--fill);
+  color: var(--text);
+}
+[data-tema='oscuro'] .cat-icon {
+  background: color-mix(in srgb, var(--cat-color) 22%, #141518);
+  color: color-mix(in srgb, var(--cat-color) 70%, white);
+}
+[data-tema='oscuro'] .service-icon {
+  background: var(--fill);
+}
+[data-tema='oscuro'] .envelope-grid .budget-card .finance-avatar {
+  background: conic-gradient(var(--budget-color) var(--category-progress), #ffffff1f 0);
+}
+[data-tema='oscuro'] .envelope-grid .budget-card .finance-avatar::before {
+  background: #17181b;
+}
+[data-tema='oscuro'] .chart-floating-value {
+  background: color-mix(in srgb, var(--chart-income) 12%, #141518);
+  border-color: color-mix(in srgb, var(--chart-income) 32%, #141518);
+}
+[data-tema='oscuro'] .investment-floating-value {
+  background: color-mix(in srgb, var(--chart-investment) 12%, #141518);
+  border-color: color-mix(in srgb, var(--chart-investment) 32%, #141518);
+}
+[data-tema='oscuro'] .tax-calendar button {
+  background: transparent;
+}
+[data-tema='oscuro'] .tax-calendar .is-current button {
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-tema='oscuro'] .switch {
+  background: #ffffff2e;
+}
+[data-tema='oscuro'] .switch[aria-checked='true'] {
+  background: #f4f4f6;
+}
+[data-tema='oscuro'] .switch[aria-checked='true']::after {
+  background: #0b0b0c;
+  box-shadow: none;
+}
+[data-tema='oscuro'] .recurring-tabs {
+  background: var(--card-sunken);
+}
+[data-tema='oscuro'] .page .recurring-tabs > .btn.btn-secondary {
+  background: transparent;
+  color: var(--text-2);
+}
+[data-tema='oscuro'] .page .recurring-tabs > .btn.btn-secondary[aria-pressed='true'] {
+  background: #ffffff2e;
+  color: var(--text);
+}
+[data-tema='oscuro'] .goal-deck-card {
+  background: color-mix(in srgb, var(--goal-color) 16%, #141518);
+  border-color: var(--line);
+  box-shadow: 0 -2px 10px #0006;
+}
+[data-tema='oscuro'] .goal-deck-card .goal-mark {
+  background: #ffffff14;
+}
+[data-tema='oscuro'] .goal-deck-progress .goal-preview-track {
+  background: #ffffff1f;
 }
