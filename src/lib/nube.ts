@@ -164,6 +164,7 @@ export function traducir(e: unknown): string {
     return 'Revisa el email: no parece válido.';
   if (m.includes('code verifier') || code === 'bad_code_verifier' || code === 'flow_state_not_found')
     return 'Abre el enlace en el mismo navegador donde pediste el código, o escribe el código de 6 cifras.';
+  if (m.includes('error sending')) return 'No hemos podido enviar el email. Inténtalo de nuevo en unos minutos.';
   if (m.includes('frase incorrecta')) return 'La frase no es correcta.';
   if (err?.name === 'TypeError' || m.includes('failed to fetch') || m.includes('network'))
     return 'No hay conexión con el servidor. Comprueba tu conexión e inténtalo de nuevo.';

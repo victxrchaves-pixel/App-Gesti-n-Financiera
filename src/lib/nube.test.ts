@@ -122,6 +122,7 @@ describe('ayudas', () => {
     expect(emailValido('ana@ejemplo')).toBe(false);
     expect(traducir({ status: 429, message: 'x' })).toContain('demasiados códigos');
     expect(traducir(new TypeError('Failed to fetch'))).toContain('conexión');
+    expect(traducir({ status: 500, message: 'Error sending magic link email' })).toContain('enviar el email');
     expect(traducir({ code: 'flow_state_not_found' })).toContain('mismo navegador');
   });
 });
