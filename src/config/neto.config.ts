@@ -14,6 +14,10 @@ export const config = {
   nube: {
     url: 'https://tsdruailsjlslsvzpwnk.supabase.co',
     clavePublica: 'sb_publishable_N-Rgal3RcvQoT8PBdVbbbA_9CgMR3RV',
+    /** Entrar con Google (solo en el navegador: en el escritorio no hay dirección a la que volver). */
+    entrarConGoogle: true,
+    /** Entrar con un código por email. Necesita un SMTP que funcione en Supabase. */
+    entrarConEmail: false,
     /** Segundos antes de poder pedir otro código por email. */
     reenviarSegundos: 60,
     /** Cifras del código que llega por email (Supabase envía 6 u 8). */

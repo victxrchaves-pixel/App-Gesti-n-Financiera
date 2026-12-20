@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   borrarCuenta,
@@ -10,6 +10,7 @@ import {
   cuentaTieneFrase,
   desbloquear,
   emailValido,
+  entrarConGoogle,
   leerEstado,
   prepararClaves,
   recuperarConCodigo,
@@ -22,12 +23,16 @@ type Fila = Record<string, string>;
 
 /** Supabase simulado: una sola cuenta y la tabla de claves en memoria. */
 function servidor() {
-  const s = { fila: null as Fila | null, sesion: true as boolean, borrada: false };
+  const s = { fila: null as Fila | null, sesion: true as boolean, borrada: false, oauth: null as unknown };
   const sesion = () => (s.sesion ? { user: { id: 'u1', email: 'ana@ejemplo.es' } } : null);
   const c = {
     auth: {
       getSession: async () => ({ data: { session: sesion() } }),
       initialize: async () => ({ error: null }),
+      signInWithOAuth: async (opciones: unknown) => {
+        s.oauth = opciones;
+        return { data: { provider: 'google', url: 'https://accounts.google.com/x' }, error: null };
+      },
       signOut: async () => {
         s.sesion = false;
         return { error: null };
@@ -116,6 +121,25 @@ describe('cuenta', () => {
   });
 });
 
+describe('Google', () => {
+  it('sale a Google y pide volver a la misma dirección', async () => {
+    const s = servidor();
+    vi.stubGlobal('location', { origin: 'https://neto.test', pathname: '/App-Gesti-n-Financiera/', search: '' });
+    try {
+      await entrarConGoogle();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(s.oauth).toEqual({
+      provider: 'google',
+      options: {
+        redirectTo: 'https://neto.test/App-Gesti-n-Financiera/',
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+  });
+});
+
 describe('ayudas', () => {
   it('valida emails y traduce errores', () => {
     expect(emailValido('ana@ejemplo.es')).toBe(true);
@@ -124,5 +148,8 @@ describe('ayudas', () => {
     expect(traducir(new TypeError('Failed to fetch'))).toContain('conexión');
     expect(traducir({ status: 500, message: 'Error sending magic link email' })).toContain('enviar el email');
     expect(traducir({ code: 'flow_state_not_found' })).toContain('mismo navegador');
+    expect(traducir({ message: 'Unsupported provider: provider is not enabled' })).toContain('no está activado');
+    expect(traducir({ message: 'access_denied' })).toContain('cancelado');
+    expect(traducir({ message: 'permission denied for table claves' })).not.toContain('cancelado');
   });
 });

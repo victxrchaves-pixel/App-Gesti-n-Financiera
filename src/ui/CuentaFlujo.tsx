@@ -2,10 +2,13 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { createPortal } from 'react-dom';
 import { config } from '../config/neto.config';
 import {
+  conEmail,
+  conGoogle,
   confirmarClaves,
   cuentaTieneFrase,
   desbloquear,
   emailValido,
+  entrarConGoogle,
   enviarCodigo,
   leerEstado,
   prepararClaves,
@@ -18,8 +21,10 @@ import { Icon } from './Icon';
 
 type Paso = 'email' | 'codigo' | 'comprobando' | 'frase-nueva' | 'recuperacion' | 'frase' | 'olvido' | 'lista';
 
-const ORDEN_ALTA: Paso[] = ['email', 'codigo', 'frase-nueva', 'recuperacion'];
-const ORDEN_ENTRAR: Paso[] = ['email', 'codigo', 'frase'];
+// Con Google no hay paso de código: vuelve ya con la sesión abierta.
+const sinCodigo = (pasos: Paso[]) => (conEmail ? pasos : pasos.filter((p) => p !== 'codigo'));
+const ORDEN_ALTA = sinCodigo(['email', 'codigo', 'frase-nueva', 'recuperacion']);
+const ORDEN_ENTRAR = sinCodigo(['email', 'codigo', 'frase']);
 
 /**
  * Crear cuenta o entrar, a pantalla completa: un paso por pantalla, título grande,
@@ -38,6 +43,8 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
   const [preparadas, setPreparadas] = useState<ClavesPreparadas | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // Camino de Google: la página se va; el botón se queda esperando.
+  const [saliendo, setSaliendo] = useState(false);
   const [enviadoEn, setEnviadoEn] = useState(0);
   const [ahora, setAhora] = useState(Date.now());
 
@@ -115,14 +122,41 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
   };
 
   let contenido: ReactNode = null;
-  if (paso === 'email')
+  const irAGoogle = () =>
+    hacer(async () => {
+      await entrarConGoogle();
+      setSaliendo(true);
+    });
+  const esperandoGoogle = saliendo || (ocupado && !conEmail);
+
+  if (paso === 'email' && !conEmail)
     contenido = (
       <Pantalla
         titulo="Tu cuenta de Neto"
-        texto="Escribe tu email y te enviaremos un código para entrar. Sin contraseñas. Si todavía no tienes cuenta, la creamos."
+        texto="Entra con tu cuenta de Google. Si todavía no tienes cuenta en Neto, la creamos. Tus datos se cifran con una frase que solo tú conoces."
         error={error}
-        accion={ocupado ? 'Enviando…' : 'Continuar'}
-        deshabilitada={!emailValido(email) || ocupado}
+        accion={
+          <>
+            <LogoGoogle />
+            {esperandoGoogle ? 'Abriendo Google…' : 'Continuar con Google'}
+          </>
+        }
+        deshabilitada={esperandoGoogle}
+        onSubmit={irAGoogle}
+      />
+    );
+  else if (paso === 'email')
+    contenido = (
+      <Pantalla
+        titulo="Tu cuenta de Neto"
+        texto={
+          conGoogle
+            ? 'Entra con Google o escribe tu email y te enviaremos un código. Sin contraseñas. Si todavía no tienes cuenta, la creamos.'
+            : 'Escribe tu email y te enviaremos un código para entrar. Sin contraseñas. Si todavía no tienes cuenta, la creamos.'
+        }
+        error={error}
+        accion={ocupado && !saliendo ? 'Enviando…' : 'Continuar'}
+        deshabilitada={!emailValido(email) || ocupado || saliendo}
         onSubmit={() =>
           hacer(async () => {
             await enviarCodigo(email);
@@ -133,6 +167,22 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
           })
         }
       >
+        {conGoogle && (
+          <>
+            <button
+              type="button"
+              className="btn auth-google"
+              onClick={() => void irAGoogle()}
+              disabled={ocupado || saliendo}
+            >
+              <LogoGoogle />
+              {saliendo ? 'Abriendo Google…' : 'Continuar con Google'}
+            </button>
+            <p className="auth-o" aria-hidden="true">
+              o con tu email
+            </p>
+          </>
+        )}
         <label className="auth-field">
           <span className="sr-only">Email</span>
           <input
@@ -385,7 +435,7 @@ function Pantalla({
   texto: ReactNode;
   children?: ReactNode;
   error?: string | null;
-  accion: string;
+  accion: ReactNode;
   deshabilitada?: boolean;
   onSubmit: () => void | Promise<void>;
   pie?: ReactNode;
@@ -504,4 +554,30 @@ function descargar(codigo: string) {
   a.download = 'neto-codigo-recuperacion.txt';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** La «G» de Google, con sus colores, como piden sus normas para el botón de entrar. */
+function LogoGoogle() {
+  return (
+    <span className="auth-g" aria-hidden="true">
+      <svg viewBox="0 0 48 48">
+        <path
+          fill="#EA4335"
+          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+        />
+        <path
+          fill="#4285F4"
+          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+        />
+        <path
+          fill="#34A853"
+          d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+        />
+      </svg>
+    </span>
+  );
 }

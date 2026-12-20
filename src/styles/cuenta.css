@@ -504,3 +504,53 @@
 .account-settings .form-error {
   margin: 12px 0 0;
 }
+
+/* ── Entrar con Google ─────────────────────────────────────────────────────── */
+
+.auth-cta,
+.auth-google {
+  gap: 10px;
+}
+
+.auth-g {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+}
+.auth-g svg {
+  width: 15px;
+  height: 15px;
+}
+
+.auth-google {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--fill);
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+.auth-google:hover:not(:disabled) {
+  background: var(--fill-hover, var(--fill));
+}
+
+.auth-o {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.auth-o::before,
+.auth-o::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

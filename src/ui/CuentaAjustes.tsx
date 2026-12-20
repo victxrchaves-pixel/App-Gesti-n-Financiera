@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { borrarCuenta, cerrarSesion, nubeDisponible, olvidarAvisoDelEnlace } from '../lib/nube';
+import {
+  borrarCuenta,
+  cerrarSesion,
+  conEmail,
+  conGoogle,
+  nubeDisponible,
+  olvidarAvisoDelEnlace,
+  puedeEntrar,
+} from '../lib/nube';
 import { CuentaFlujo } from './CuentaFlujo';
 import { useConfirm, useToast } from './Modal';
 import { useCuenta } from './useCuenta';
@@ -22,12 +30,13 @@ export function CuentaAjustes() {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Al volver del enlace del email, sigue el alta donde se quedó.
+  // Al volver de Google o del enlace del email, sigue el alta donde se quedó.
   useEffect(() => {
     if (cuenta.vieneDelEnlace && cuenta.userId && !cuenta.desbloqueada) setAbierto(true);
   }, [cuenta.vieneDelEnlace, cuenta.userId, cuenta.desbloqueada]);
 
-  if (!nubeDisponible) return null;
+  // Sin forma de entrar aquí (p. ej., en el escritorio solo con Google) no se ofrece la cuenta.
+  if (!nubeDisponible || (!puedeEntrar && !cuenta.userId)) return null;
 
   const cerrarFlujo = () => {
     setAbierto(false);
@@ -37,7 +46,8 @@ export function CuentaAjustes() {
   const salir = async () => {
     const ok = await confirmar({
       titulo: 'Cerrar sesión',
-      mensaje: 'Tus datos se quedan en este dispositivo. Para volver a entrar te pediremos el email y tu frase.',
+      mensaje:
+        'Tus datos se quedan en este dispositivo. Para volver a entrar tendrás que identificarte otra vez y escribir tu frase.',
       confirmar: 'Cerrar sesión',
     });
     if (!ok) return;
@@ -84,8 +94,12 @@ export function CuentaAjustes() {
           <div className="setting-text">
             <div className="setting-title">Usa Neto en varios dispositivos</div>
             <div className="setting-desc">
-              Entra con tu email, sin contraseñas. Tus datos se cifran en este dispositivo con una frase que solo tú
-              conoces.
+              {conGoogle && !conEmail
+                ? 'Entra con tu cuenta de Google.'
+                : conGoogle
+                  ? 'Entra con Google o con tu email, sin contraseñas.'
+                  : 'Entra con tu email, sin contraseñas.'}{' '}
+              Tus datos se cifran en este dispositivo con una frase que solo tú conoces.
             </div>
           </div>
           <button className="btn btn-primary" onClick={() => setAbierto(true)}>

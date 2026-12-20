@@ -1,5 +1,5 @@
 /**
- * Cuenta de Neto en Supabase: sesión por código de email y clave de cifrado del usuario.
+ * Cuenta de Neto en Supabase: sesión con Google o por código de email, y clave de cifrado del usuario.
  *
  * El cliente de Supabase se carga solo cuando hace falta, para que quien no usa cuenta no lo descargue.
  * La clave de datos se guarda en este dispositivo como CryptoKey no exportable (IndexedDB «neto-cuenta»).
@@ -15,11 +15,17 @@ import {
   generarCodigoRecuperacion,
   normalizarCodigo,
 } from './claves';
+import { esEscritorio } from './platform';
 
 const demo = typeof window !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'negocio';
 /** Sin cuenta en la demo ni fuera del navegador. */
 export const nubeDisponible = typeof window !== 'undefined' && !demo && !!config.nube.url;
 const CLAVE_SESION = 'neto-cuenta';
+/** Google vuelve a la misma dirección de la web; la app de escritorio no tiene una. */
+export const conGoogle: boolean = nubeDisponible && config.nube.entrarConGoogle && !esEscritorio();
+export const conEmail: boolean = nubeDisponible && config.nube.entrarConEmail;
+/** Hay al menos una forma de entrar en este dispositivo. */
+export const puedeEntrar = conGoogle || conEmail;
 
 class CuentaDB extends Dexie {
   clave!: Table<{ id: 'datos'; userId: string; clave: CryptoKey }, string>;
@@ -63,12 +69,17 @@ export function cliente(): Promise<SupabaseClient> {
   return promesa;
 }
 
-const codigoEnUrl = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('code');
+/** Volvemos de Google o del enlace del email: con «?code=…» o con el error del intento. */
+const vueltaEnUrl = () => {
+  if (typeof location === 'undefined') return false;
+  const q = new URLSearchParams(location.search);
+  return q.has('code') || q.has('error_description');
+};
 
-/** ¿Hay una sesión guardada o volvemos del enlace del email? Si no, no hace falta cargar Supabase. */
+/** ¿Hay una sesión guardada o volvemos de Google o del enlace del email? Si no, no hace falta cargar Supabase. */
 export function hayRastroDeSesion(): boolean {
   try {
-    return !!localStorage.getItem(CLAVE_SESION) || codigoEnUrl();
+    return !!localStorage.getItem(CLAVE_SESION) || vueltaEnUrl();
   } catch {
     return false;
   }
@@ -83,9 +94,9 @@ export interface EstadoCuenta {
   userId: string | null;
   /** La clave de datos está en este dispositivo. */
   desbloqueada: boolean;
-  /** Error al volver del enlace del email (p. ej., abierto en otro navegador). */
+  /** Error al volver de Google o del enlace del email (p. ej., abierto en otro navegador). */
   errorEnlace: string | null;
-  /** Se acaba de entrar con el enlace del email: hay que seguir con la frase. */
+  /** Se acaba de entrar con Google o con el enlace del email: hay que seguir con la frase. */
   vieneDelEnlace: boolean;
 }
 
@@ -119,20 +130,20 @@ async function actualizar(sesion: Session | null) {
 }
 
 let iniciado: Promise<void> | null = null;
-/** Recupera la sesión guardada o la del enlace del email. Se puede llamar varias veces. */
+/** Recupera la sesión guardada o la de la vuelta desde Google o el email. Se puede llamar varias veces. */
 export function iniciar(): Promise<void> {
   if (!nubeDisponible || !hayRastroDeSesion()) {
     if (!estado.listo) fijar({ listo: true });
     return Promise.resolve();
   }
   return (iniciado ??= (async () => {
-    const venia = codigoEnUrl();
+    const venia = vueltaEnUrl();
     try {
       const c = await cliente();
       const { error } = await c.auth.initialize();
       const { data } = await c.auth.getSession();
       if (venia) {
-        // Quita «?code=…» de la dirección y lleva a Ajustes, donde sigue el alta.
+        // Quita «?code=…» (o el error) de la dirección y lleva a Ajustes, donde sigue el alta.
         history.replaceState(null, '', location.pathname + location.hash);
         location.hash = '#/ajustes';
         fijar({ errorEnlace: error ? traducir(error) : null, vieneDelEnlace: !error && !!data.session });
@@ -164,6 +175,10 @@ export function traducir(e: unknown): string {
     return 'Revisa el email: no parece válido.';
   if (m.includes('code verifier') || code === 'bad_code_verifier' || code === 'flow_state_not_found')
     return 'Abre el enlace en el mismo navegador donde pediste el código, o escribe el código de 6 cifras.';
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider'))
+    return 'Entrar con Google no está activado todavía.';
+  if (code === 'access_denied' || m.includes('access_denied') || m.includes('access denied'))
+    return 'Has cancelado la entrada con Google.';
   if (m.includes('error sending')) return 'No hemos podido enviar el email. Inténtalo de nuevo en unos minutos.';
   if (m.includes('frase incorrecta')) return 'La frase no es correcta.';
   if (err?.name === 'TypeError' || m.includes('failed to fetch') || m.includes('network'))
@@ -181,6 +196,16 @@ async function comprobar<T>(p: PromiseLike<{ data: T; error: unknown }>): Promis
 
 export function emailValido(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+}
+
+/** Sale a Google y vuelve a esta misma dirección con «?code=…», que recoge iniciar(). Si la cuenta no existe, se crea. */
+export async function entrarConGoogle() {
+  const c = await cliente();
+  const { error } = await c.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) throw new Error(traducir(error));
 }
 
 /** Envía el código (y el enlace) al email. Si la cuenta no existe, se crea. */
