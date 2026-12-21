@@ -30,7 +30,7 @@ const ORDEN_ENTRAR = sinCodigo(['email', 'codigo', 'frase']);
  * Crear cuenta o entrar, a pantalla completa: un paso por pantalla, título grande,
  * un solo campo y la acción principal abajo.
  */
-export function CuentaFlujo({ onClose }: { onClose: () => void }) {
+export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => void; errorInicial?: string | null }) {
   const inicial = leerEstado();
   const [paso, setPaso] = useState<Paso>(inicial.userId ? 'comprobando' : 'email');
   const [alta, setAlta] = useState(true);
@@ -41,7 +41,7 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
   const [recuperacion, setRecuperacion] = useState('');
   const [guardado, setGuardado] = useState(false);
   const [preparadas, setPreparadas] = useState<ClavesPreparadas | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(errorInicial);
   const [ocupado, setOcupado] = useState(false);
   // Camino de Google: la página se va; el botón se queda esperando.
   const [saliendo, setSaliendo] = useState(false);
@@ -382,8 +382,8 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
         titulo={alta ? 'Tu cuenta está lista' : 'Ya estás dentro'}
         texto={
           alta
-            ? 'Tus datos se cifran en este dispositivo con tu contraseña. Siguen guardados aquí como hasta ahora.'
-            : 'Tu clave está en este dispositivo. Tus datos se descifran solo aquí.'
+            ? 'Tus datos se cifran en este dispositivo con tu contraseña y se guardan en tu cuenta para tus otros dispositivos.'
+            : 'Tu clave está en este dispositivo. Tus datos se descifran solo aquí y se mantienen al día en todos tus dispositivos.'
         }
         accion="Empezar"
         onSubmit={onClose}
@@ -556,7 +556,7 @@ function descargar(codigo: string) {
 }
 
 /** La «G» de Google, con sus colores, como piden sus normas para el botón de entrar. */
-function LogoGoogle() {
+export function LogoGoogle() {
   return (
     <span className="auth-g" aria-hidden="true">
       <svg viewBox="0 0 48 48">

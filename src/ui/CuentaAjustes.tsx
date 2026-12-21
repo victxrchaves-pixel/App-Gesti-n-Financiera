@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   borrarCuenta,
   cerrarSesion,
@@ -11,6 +11,9 @@ import {
 import { CuentaFlujo } from './CuentaFlujo';
 import { useConfirm, useToast } from './Modal';
 import { useCuenta } from './useCuenta';
+import { useSync } from './useSync';
+import { sincronizarAhora, type EstadoSincronizacion } from '../lib/sincronizacion';
+import { EVENTO_ELEGIR } from './CuentaGlobal';
 
 function iniciales(email: string) {
   const nombre = email
@@ -24,16 +27,12 @@ function iniciales(email: string) {
 /** Tarjeta «Tu cuenta» de Ajustes: crear cuenta o entrar, desbloquear, cerrar sesión y borrar la cuenta. */
 export function CuentaAjustes() {
   const cuenta = useCuenta();
+  const sync = useSync();
   const confirmar = useConfirm();
   const toast = useToast();
   const [abierto, setAbierto] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Al volver de Google o del enlace del email, sigue el alta donde se quedó.
-  useEffect(() => {
-    if (cuenta.vieneDelEnlace && cuenta.userId && !cuenta.desbloqueada) setAbierto(true);
-  }, [cuenta.vieneDelEnlace, cuenta.userId, cuenta.desbloqueada]);
 
   // Sin forma de entrar aquí (p. ej., en el escritorio solo con Google) no se ofrece la cuenta.
   if (!nubeDisponible || (!puedeEntrar && !cuenta.userId)) return null;
@@ -115,11 +114,21 @@ export function CuentaAjustes() {
             <div className="setting-title">{cuenta.email}</div>
             <div className="setting-desc">
               {cuenta.desbloqueada
-                ? 'Cifrado activado en este dispositivo.'
+                ? textoSync(sync)
                 : 'Falta tu contraseña para terminar de entrar en este dispositivo.'}
             </div>
           </div>
           <div className="account-actions">
+            {cuenta.desbloqueada && sync.fase === 'elegir' && (
+              <button className="btn btn-primary btn-sm" onClick={() => window.dispatchEvent(new Event(EVENTO_ELEGIR))}>
+                Elegir datos
+              </button>
+            )}
+            {cuenta.desbloqueada && (sync.fase === 'al-dia' || sync.fase === 'error') && (
+              <button className="btn btn-secondary btn-sm" onClick={() => void sincronizarAhora()}>
+                Sincronizar ahora
+              </button>
+            )}
             {!cuenta.desbloqueada && (
               <button className="btn btn-primary btn-sm" onClick={() => setAbierto(true)}>
                 {cuenta.vieneDelEnlace ? 'Continuar' : 'Escribir contraseña'}
@@ -134,12 +143,24 @@ export function CuentaAjustes() {
           </div>
         </div>
       )}
-      {(error || cuenta.errorEnlace) && (
+      {cuenta.desbloqueada && sync.avisos.length > 0 && <p className="muted sync-avisos">{sync.avisos.join(' ')}</p>}
+      {error && (
         <p className="form-error" role="alert">
-          {error ?? cuenta.errorEnlace}
+          {error}
         </p>
       )}
       {abierto && <CuentaFlujo onClose={cerrarFlujo} />}
     </section>
   );
+}
+
+const hora = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+/** Una línea con el estado de la sincronización. */
+function textoSync(s: EstadoSincronizacion): string {
+  if (s.fase === 'sincronizando') return 'Cifrado activado · Sincronizando…';
+  if (s.fase === 'elegir') return 'Falta elegir qué datos usar: los de tu cuenta o los de este dispositivo.';
+  if (s.fase === 'error') return s.error ?? 'No se ha podido sincronizar.';
+  if (s.fase === 'al-dia' && s.ultima) return `Cifrado activado · Al día (${hora.format(new Date(s.ultima))})`;
+  return 'Cifrado activado en este dispositivo.';
 }

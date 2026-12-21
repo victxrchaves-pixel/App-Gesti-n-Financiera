@@ -91,6 +91,8 @@ export interface EstadoCuenta {
   /** Ya sabemos si hay sesión. */
   listo: boolean;
   email: string | null;
+  /** Nombre de la cuenta de Google, si lo hay (para no volver a preguntarlo). */
+  nombre: string | null;
   userId: string | null;
   /** La clave de datos está en este dispositivo. */
   desbloqueada: boolean;
@@ -103,6 +105,7 @@ export interface EstadoCuenta {
 let estado: EstadoCuenta = {
   listo: !nubeDisponible || !hayRastroDeSesion(),
   email: null,
+  nombre: null,
   userId: null,
   desbloqueada: false,
   errorEnlace: null,
@@ -126,7 +129,9 @@ async function actualizar(sesion: Session | null) {
     const guardada = await local().clave.get('datos');
     desbloqueada = guardada?.userId === userId;
   }
-  fijar({ listo: true, email: sesion?.user.email ?? null, userId, desbloqueada });
+  const meta = (sesion?.user.user_metadata ?? {}) as Record<string, unknown>;
+  const nombre = [meta.full_name, meta.name].find((n): n is string => typeof n === 'string' && !!n.trim()) ?? null;
+  fijar({ listo: true, email: sesion?.user.email ?? null, nombre, userId, desbloqueada });
 }
 
 let iniciado: Promise<void> | null = null;
@@ -143,9 +148,8 @@ export function iniciar(): Promise<void> {
       const { error } = await c.auth.initialize();
       const { data } = await c.auth.getSession();
       if (venia) {
-        // Quita «?code=…» (o el error) de la dirección y lleva a Ajustes, donde sigue el alta.
+        // Quita «?code=…» (o el error) de la dirección. El alta sigue donde esté la persona.
         history.replaceState(null, '', location.pathname + location.hash);
-        location.hash = '#/ajustes';
         fijar({ errorEnlace: error ? traducir(error) : null, vieneDelEnlace: !error && !!data.session });
       }
       await actualizar(data.session);
@@ -349,7 +353,7 @@ export async function cerrarSesion() {
   const c = await cliente();
   await c.auth.signOut({ scope: 'local' });
   await local().clave.clear();
-  fijar({ email: null, userId: null, desbloqueada: false });
+  fijar({ email: null, nombre: null, userId: null, desbloqueada: false });
 }
 
 /** Borra la cuenta y todo lo guardado en el servidor. Los datos de este dispositivo se quedan. */
@@ -358,5 +362,5 @@ export async function borrarCuenta() {
   await comprobar(c.rpc('borrar_mi_cuenta'));
   await c.auth.signOut({ scope: 'local' });
   await local().clave.clear();
-  fijar({ email: null, userId: null, desbloqueada: false });
+  fijar({ email: null, nombre: null, userId: null, desbloqueada: false });
 }

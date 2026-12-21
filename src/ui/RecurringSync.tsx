@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useAjustes, useHoy, usePagosFijos, useSuscripciones } from '../db/hooks';
 import { registrarAutomaticos } from '../db/recurring';
 import { useToast } from './Modal';
+import { useSync } from './useSync';
 
 /**
  * Apunta solos los recurrentes marcados como automáticos: al abrir Neto, al volver a la
@@ -14,8 +15,10 @@ export function RecurringSync() {
   const subs = useSuscripciones();
   const avisar = useToast();
   const enCurso = useRef(false);
+  // Espera a tener los datos de la cuenta para no apuntar dos veces lo que ya apuntó otro dispositivo.
+  const lista = useSync().lista;
   useEffect(() => {
-    if (!ajustes?.inicioCompletado || enCurso.current) return;
+    if (!ajustes?.inicioCompletado || !lista || enCurso.current) return;
     enCurso.current = true;
     void registrarAutomaticos(hoy)
       .then((n) => {
@@ -25,6 +28,6 @@ export function RecurringSync() {
       .finally(() => {
         enCurso.current = false;
       });
-  }, [ajustes?.inicioCompletado, hoy, fijos, subs, avisar]);
+  }, [ajustes?.inicioCompletado, lista, hoy, fijos, subs, avisar]);
   return null;
 }

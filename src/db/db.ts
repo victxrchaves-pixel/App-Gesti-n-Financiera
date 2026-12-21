@@ -1,6 +1,6 @@
 import { agruparAhorro } from './savings';
 import { neutralizarInicial, colorSemanticoInicial } from '../lib/colors';
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type DBCore, type EntityTable, type Middleware } from 'dexie';
 import type {
   Cliente,
   Factura,
@@ -112,9 +112,6 @@ export class NetoDB extends Dexie {
   }
 }
 
-export const demo = typeof window !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'negocio';
-export const db = new NetoDB(demo ? 'neto-demo-agenda' : undefined);
-
 /** Tablas incluidas en la copia de seguridad. Añade aquí las nuevas tablas. */
 export const TABLAS = [
   'cuentas',
@@ -135,3 +132,78 @@ export const TABLAS = [
   'gastosNegocio',
 ] as const;
 export type NombreTabla = (typeof TABLAS)[number];
+
+// ── Cambios para sincronizar ─────────────────────────────────────────────────
+
+/** Tabla y claves que han cambiado en una transacción terminada; «*» si se vació la tabla entera. */
+export type Cambio = { tabla: NombreTabla; ids: string[] | '*' };
+type Oyente = (cambios: Cambio[]) => void;
+let oyente: Oyente | null = null;
+/** La sincronización escucha aquí los cambios locales (no los que ella misma aplica). */
+export function escucharCambios(f: Oyente | null) {
+  oyente = f;
+}
+
+/** Marca una transacción como «viene del servidor» para no volver a subir lo que se acaba de bajar. */
+const MARCA_REMOTA = '__netoRemoto';
+export function marcarRemota(tx: unknown) {
+  const idb = (tx as { idbtrans?: object } | null)?.idbtrans;
+  if (idb) (idb as Record<string, boolean>)[MARCA_REMOTA] = true;
+}
+
+const sincronizables = new Set<string>(TABLAS);
+const porTransaccion = new WeakMap<object, Map<NombreTabla, Set<string> | '*'>>();
+
+function anotar(trans: object, tabla: NombreTabla, ids: string[] | '*') {
+  let mapa = porTransaccion.get(trans);
+  if (!mapa) {
+    mapa = new Map();
+    porTransaccion.set(trans, mapa);
+    // Solo se avisa cuando la transacción se confirma: si se deshace, no ha cambiado nada.
+    const t = trans as IDBTransaction;
+    t.addEventListener?.('complete', () => {
+      const m = porTransaccion.get(trans);
+      if (m && oyente) oyente([...m].map(([tabla, v]) => ({ tabla, ids: v === '*' ? '*' : [...v] })));
+    });
+  }
+  const previo = mapa.get(tabla);
+  if (ids === '*' || previo === '*') mapa.set(tabla, '*');
+  else mapa.set(tabla, new Set([...(previo ?? []), ...ids]));
+}
+
+const captura: Middleware<DBCore> = {
+  stack: 'dbcore',
+  name: 'neto-captura',
+  create(abajo) {
+    return {
+      ...abajo,
+      table(nombre) {
+        const t = abajo.table(nombre);
+        if (!sincronizables.has(nombre)) return t;
+        return {
+          ...t,
+          async mutate(req) {
+            const res = await t.mutate(req);
+            const trans = req.trans as unknown as Record<string, unknown>;
+            if (oyente && !trans[MARCA_REMOTA]) {
+              const tabla = nombre as NombreTabla;
+              if (req.type === 'deleteRange') anotar(trans, tabla, '*');
+              else if (req.type === 'delete') anotar(trans, tabla, req.keys.map(String));
+              else {
+                const claves = (res.results ??
+                  req.keys ??
+                  req.values.map((v) => (v as { id: string }).id)) as unknown[];
+                anotar(trans, tabla, claves.filter((k) => k != null).map(String));
+              }
+            }
+            return res;
+          },
+        };
+      },
+    };
+  },
+};
+
+export const demo = typeof window !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'negocio';
+export const db = new NetoDB(demo ? 'neto-demo-agenda' : undefined);
+db.use(captura);

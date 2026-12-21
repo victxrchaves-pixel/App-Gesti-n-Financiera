@@ -1,5 +1,5 @@
 import { guardarMeta } from '../db/goals';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { aplicarPlanPorcentajes } from '../db/budgets';
 import { db } from '../db/db';
@@ -14,6 +14,10 @@ import { AmountInput, useAmountField } from '../ui/AmountInput';
 import { CategoryIcon } from '../ui/CategoryIcon';
 import { BrandMark } from '../ui/Icon';
 import { Segmented } from '../ui/Segmented';
+import { conGoogle, entrarConGoogle } from '../lib/nube';
+import { LogoGoogle } from '../ui/CuentaFlujo';
+import { useCuenta } from '../ui/useCuenta';
+import { useSync } from '../ui/useSync';
 
 // Categorías con las que empieza la app, para enseñar el reparto antes de crearlas.
 const CATEGORIAS_INICIALES: Categoria[] = config.categoriasIniciales.gasto.map((c, i) => ({
@@ -37,6 +41,29 @@ export function Onboarding() {
   const ingreso = useAmountField();
   const [plantilla, setPlantilla] = useState<string>(config.presupuestos.plantillas[0].id);
   const [error, setError] = useState<string | null>(null);
+  const cuentaNube = useCuenta();
+  const sync = useSync();
+  const conCuentaNube = !!cuentaNube.userId && cuentaNube.desbloqueada;
+  // Sin cuenta: la bienvenida ofrece primero entrar con Google; «Usar sin cuenta» sigue como siempre.
+  const [sinCuenta, setSinCuenta] = useState(!conGoogle);
+  const [abriendoGoogle, setAbriendoGoogle] = useState(false);
+
+  // El nombre de Google, para no volver a preguntarlo.
+  const nombreGoogle = cuentaNube.nombre?.trim().split(/\s+/)[0] ?? '';
+  useEffect(() => {
+    if (nombreGoogle) setNombre((n) => n || nombreGoogle);
+  }, [nombreGoogle]);
+
+  const irAGoogle = async () => {
+    setError(null);
+    setAbriendoGoogle(true);
+    try {
+      await entrarConGoogle();
+    } catch (e) {
+      setError((e as Error).message);
+      setAbriendoGoogle(false);
+    }
+  };
 
   const porcentajes = porcentajesIniciales(plantillaPorId(plantilla), CATEGORIAS_INICIALES);
   const resumen = resumenPlan(ingreso.cents ?? 0, porcentajes);
@@ -90,6 +117,60 @@ export function Onboarding() {
     }
   };
 
+  // Recién entrado en una cuenta con datos: se bajan y la app se abre sola al terminar.
+  if (conCuentaNube && !sync.lista)
+    return (
+      <div className="onboarding">
+        <div className="card onboarding-card onboarding-cargando" aria-live="polite">
+          <span className="auth-spinner" aria-hidden="true" />
+          <h1 className="onboarding-title">Trayendo tus datos…</h1>
+          <p className="onboarding-text">Se descifran en este dispositivo. Tarda solo unos segundos.</p>
+        </div>
+      </div>
+    );
+
+  if (paso === 0 && !sinCuenta && !conCuentaNube)
+    return (
+      <div className="onboarding">
+        <div className="card onboarding-card onboarding-bienvenida">
+          <div className="brand-mark" style={{ width: 52, height: 52, borderRadius: 14, marginTop: 28 }}>
+            <BrandMark size={26} />
+          </div>
+          <h1 className="onboarding-title">Te damos la bienvenida a Neto</h1>
+          <p className="onboarding-text">
+            Tus cuentas, tus gastos y tus ahorros, claros y en un solo sitio. Entra con Google y tenlos al día en el
+            móvil y en el ordenador.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-lg onboarding-google"
+            disabled={abriendoGoogle}
+            onClick={() => void irAGoogle()}
+          >
+            <LogoGoogle />
+            {abriendoGoogle ? 'Abriendo Google…' : 'Continuar con Google'}
+          </button>
+          <p className="onboarding-nota">
+            Tus datos se cifran en tu dispositivo con una contraseña que solo tú conoces.
+          </p>
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="onboarding-otras">
+            <button type="button" className="auth-link" onClick={() => setSinCuenta(true)}>
+              Usar sin cuenta en este dispositivo
+            </button>
+            <span className="onboarding-demos">
+              <a href="?demo=negocio#/inicio">Probar Personal</a>
+              <a href="?demo=negocio#/negocio">Probar Negocio</a>
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+
   return (
     <div className="onboarding">
       <div className="card onboarding-card">
@@ -111,7 +192,9 @@ export function Onboarding() {
             </div>
             <h1 className="onboarding-title">Te damos la bienvenida a Neto</h1>
             <p className="onboarding-text">
-              Tus cuentas, tus gastos y tus ahorros, claros y en un solo sitio. Todo se guarda en este ordenador.
+              {conCuentaNube
+                ? 'Tu cuenta está lista. Ahora cuéntanos un poco de ti para preparar tu Neto.'
+                : 'Tus cuentas, tus gastos y tus ahorros, claros y en un solo sitio. Todo se guarda en este dispositivo.'}
             </p>
             <div className="biz-actions">
               <a className="btn btn-secondary btn-sm" href="?demo=negocio#/inicio">

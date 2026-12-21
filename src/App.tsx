@@ -29,6 +29,7 @@ import { Facturas } from './screens/Facturas';
 import { GastosNegocio } from './screens/GastosNegocio';
 import { Impuestos } from './screens/Impuestos';
 import { ConfirmProvider, ToastProvider } from './ui/Modal';
+import { CuentaGlobal } from './ui/CuentaGlobal';
 
 if (esEscritorio() && esMac()) document.documentElement.classList.add('is-mac');
 
@@ -106,6 +107,7 @@ export function App() {
       <ConfirmProvider>
         <Bloqueo>
           <Pantalla />
+          <CuentaGlobal />
         </Bloqueo>
       </ConfirmProvider>
     </ToastProvider>

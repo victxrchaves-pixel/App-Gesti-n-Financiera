@@ -9,9 +9,12 @@ import './styles/neto.css';
 import './styles/cuenta.css';
 import { demo } from './db/db';
 import { hayRastroDeSesion, iniciar } from './lib/nube';
+import { iniciarSincronizacion } from './lib/sincronizacion';
 
 // Si volvemos del enlace del email, canjea el código cuanto antes (y recupera la sesión guardada).
 if (!demo && hayRastroDeSesion()) void iniciar();
+// Anota los cambios locales y sincroniza en cuanto la cuenta esté desbloqueada.
+iniciarSincronizacion();
 
 // Pide al sistema que no borre los datos de Neto si falta espacio (en el navegador).
 void navigator.storage?.persist?.();
