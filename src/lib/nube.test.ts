@@ -86,7 +86,7 @@ describe('cuenta', () => {
     expect(await cuentaTieneFrase()).toBe(true);
     expect(leerEstado().desbloqueada).toBe(true);
     expect(JSON.stringify(s.fila)).not.toContain('mi frase');
-    await expect(confirmarClaves(await prepararClaves('otra frase larga'))).rejects.toThrow('ya tiene una frase');
+    await expect(confirmarClaves(await prepararClaves('otra frase larga'))).rejects.toThrow('ya tiene contraseña');
   });
 
   it('otro dispositivo abre la misma clave con la frase, y el código pone una frase nueva', async () => {

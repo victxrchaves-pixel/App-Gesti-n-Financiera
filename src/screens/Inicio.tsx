@@ -1,7 +1,7 @@
 import { AvailableDetails, HomeRecurring, BackupReminder } from '../ui/HomeFinance';
 import { BudgetReview } from '../ui/BudgetReview';
 import { HomeBudgets } from '../ui/HomeBudgets';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { useAjustes, useCuentas, useMapaCategorias, useMovimientos, useHoy } from '../db/hooks';
 import { patrimonio, dineroDisponible, esRepartoInterno, saldosPorCuenta } from '../lib/balances';
@@ -147,29 +147,56 @@ export function Inicio() {
           </TarjetaLista>
 
           <TarjetaLista className="home-accounts" titulo="Cuentas" enlace={{ texto: 'Ver todas', href: '#/cuentas' }}>
-            <ul className="account-rows">
-              {cuentasOrdenadas.map((c) => (
-                <li key={c.id}>
-                  <a href="#/cuentas">
-                    <span className="account-row-icon" aria-hidden="true">
-                      <Icon name={c.ahorroGeneral ? 'ahorro' : c.tipo} size={20} />
-                    </span>
-                    <span className="account-row-text">
-                      <strong>{c.nombre}</strong>
-                      <small>
-                        {c.ahorroGeneral ? 'Ahorro y metas' : nombreCuenta(c.tipo)}
-                        {positivo > 0 && (saldos.get(c.id) ?? 0) > 0
-                          ? ` · ${Math.round(((saldos.get(c.id) ?? 0) / positivo) * 100)} %`
-                          : ''}
-                      </small>
-                    </span>
-                    <span className={`account-row-amount${(saldos.get(c.id) ?? 0) < 0 ? ' expense-text' : ''}`}>
-                      {formatMoney(saldos.get(c.id) ?? 0)}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {cuentasOrdenadas.length <= config.inicio.cuentasEnTarjetas ? (
+              <div className="account-cards" style={{ '--n': cuentasOrdenadas.length } as CSSProperties}>
+                {cuentasOrdenadas.map((c) => {
+                  const saldo = saldos.get(c.id) ?? 0;
+                  return (
+                    <a key={c.id} className="account-card" href="#/cuentas">
+                      <span className="account-row-icon" aria-hidden="true">
+                        <Icon name={c.ahorroGeneral ? 'ahorro' : c.tipo} size={20} />
+                      </span>
+                      <span className="account-card-text">
+                        <strong>{c.nombre}</strong>
+                        <small>
+                          {c.ahorroGeneral ? 'Ahorro y metas' : nombreCuenta(c.tipo)}
+                          {cuentasOrdenadas.length > 1 && positivo > 0 && saldo > 0
+                            ? ` · ${Math.round((saldo / positivo) * 100)} %`
+                            : ''}
+                        </small>
+                      </span>
+                      <span className={`account-card-amount${saldo < 0 ? ' expense-text' : ''}`}>
+                        {formatMoney(saldo)}
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            ) : (
+              <ul className="account-rows">
+                {cuentasOrdenadas.map((c) => (
+                  <li key={c.id}>
+                    <a href="#/cuentas">
+                      <span className="account-row-icon" aria-hidden="true">
+                        <Icon name={c.ahorroGeneral ? 'ahorro' : c.tipo} size={20} />
+                      </span>
+                      <span className="account-row-text">
+                        <strong>{c.nombre}</strong>
+                        <small>
+                          {c.ahorroGeneral ? 'Ahorro y metas' : nombreCuenta(c.tipo)}
+                          {positivo > 0 && (saldos.get(c.id) ?? 0) > 0
+                            ? ` · ${Math.round(((saldos.get(c.id) ?? 0) / positivo) * 100)} %`
+                            : ''}
+                        </small>
+                      </span>
+                      <span className={`account-row-amount${(saldos.get(c.id) ?? 0) < 0 ? ' expense-text' : ''}`}>
+                        {formatMoney(saldos.get(c.id) ?? 0)}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </TarjetaLista>
         </div>
 

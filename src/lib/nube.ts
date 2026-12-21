@@ -180,7 +180,7 @@ export function traducir(e: unknown): string {
   if (code === 'access_denied' || m.includes('access_denied') || m.includes('access denied'))
     return 'Has cancelado la entrada con Google.';
   if (m.includes('error sending')) return 'No hemos podido enviar el email. Inténtalo de nuevo en unos minutos.';
-  if (m.includes('frase incorrecta')) return 'La frase no es correcta.';
+  if (m.includes('frase incorrecta')) return 'La contraseña no es correcta.';
   if (err?.name === 'TypeError' || m.includes('failed to fetch') || m.includes('network'))
     return 'No hay conexión con el servidor. Comprueba tu conexión e inténtalo de nuevo.';
   return 'No se ha podido completar. Inténtalo de nuevo.';
@@ -290,7 +290,7 @@ export async function confirmarClaves(p: ClavesPreparadas) {
   const { error } = await c.from('claves').insert(p.fila);
   if (error) {
     if ((error as { code?: string }).code === '23505')
-      throw new Error('Esta cuenta ya tiene una frase. Vuelve atrás y escríbela para entrar.');
+      throw new Error('Esta cuenta ya tiene contraseña. Vuelve atrás y escríbela para entrar.');
     throw new Error(traducir(error));
   }
   await guardarLocal(p.clave, userId);
@@ -300,12 +300,12 @@ export async function confirmarClaves(p: ClavesPreparadas) {
 export async function desbloquear(frase: string) {
   const { userId } = await usuario();
   const fila = await leerFila();
-  if (!fila) throw new Error('Esta cuenta todavía no tiene frase.');
+  if (!fila) throw new Error('Esta cuenta todavía no tiene contraseña.');
   try {
     const clave = await desenvolverClave({ sal: fila.sal, envuelta: fila.clave_con_frase }, frase, vueltas);
     await guardarLocal(clave, userId);
   } catch {
-    throw new Error('La frase no es correcta.');
+    throw new Error('La contraseña no es correcta.');
   }
 }
 
@@ -313,7 +313,7 @@ export async function desbloquear(frase: string) {
 export async function recuperarConCodigo(codigo: string, nuevaFrase: string) {
   const { c, userId } = await usuario();
   const fila = await leerFila();
-  if (!fila) throw new Error('Esta cuenta todavía no tiene frase.');
+  if (!fila) throw new Error('Esta cuenta todavía no tiene contraseña.');
   let clave: CryptoKey;
   try {
     clave = await desenvolverClave(

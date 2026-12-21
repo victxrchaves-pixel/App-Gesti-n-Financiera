@@ -101,8 +101,8 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
 
   const fraseError = (): string | null => {
     if (frase.length < config.nube.fraseMinima)
-      return `La frase necesita al menos ${config.nube.fraseMinima} caracteres.`;
-    if (frase !== repetir) return 'Las dos frases no coinciden.';
+      return `La contraseña necesita al menos ${config.nube.fraseMinima} caracteres.`;
+    if (frase !== repetir) return 'Las dos contraseñas no coinciden.';
     return null;
   };
 
@@ -133,7 +133,7 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
     contenido = (
       <Pantalla
         titulo="Tu cuenta de Neto"
-        texto="Entra con tu cuenta de Google. Si todavía no tienes cuenta en Neto, la creamos. Tus datos se cifran con una frase que solo tú conoces."
+        texto="Entra con tu cuenta de Google. Si todavía no tienes cuenta en Neto, la creamos. Tus datos se cifran con una contraseña que solo tú conoces."
         error={error}
         accion={
           <>
@@ -255,7 +255,7 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
     contenido = (
       <Pantalla
         titulo="Protege tus datos"
-        texto="Elige una frase. Con ella se cifran tus datos en tu dispositivo antes de subirlos: ni Neto puede leerlos. La pediremos al entrar en un dispositivo nuevo."
+        texto="Elige una contraseña. Con ella se cifran tus datos en tu dispositivo antes de subirlos: ni Neto puede leerlos. La pediremos al entrar en un dispositivo nuevo."
         error={error}
         accion={ocupado ? 'Preparando…' : 'Continuar'}
         deshabilitada={!frase || !repetir || ocupado}
@@ -269,11 +269,10 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
           });
         }}
       >
-        <CampoFrase etiqueta="Frase" valor={frase} onChange={setFrase} nueva autoFocus />
-        <CampoFrase etiqueta="Repite la frase" valor={repetir} onChange={setRepetir} nueva />
+        <CampoFrase etiqueta="Contraseña" valor={frase} onChange={setFrase} nueva autoFocus />
+        <CampoFrase etiqueta="Repite la contraseña" valor={repetir} onChange={setRepetir} nueva />
         <p className="auth-hint">
-          Mejor varias palabras que solo tú sepas, p. ej. «mi gato duerme en la nevera». Mínimo{' '}
-          {config.nube.fraseMinima} caracteres.
+          Es distinta de la de Google: solo sirve para cifrar tus datos. Mínimo {config.nube.fraseMinima} caracteres.
         </p>
       </Pantalla>
     );
@@ -281,7 +280,7 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
     contenido = (
       <Pantalla
         titulo="Tu código de recuperación"
-        texto="Si olvidas la frase, este código es la única forma de recuperar tus datos. Guárdalo fuera de Neto: en tu gestor de contraseñas o en papel."
+        texto="Si olvidas la contraseña, este código es la única forma de recuperar tus datos. Guárdalo fuera de Neto: en tu gestor de contraseñas o en papel."
         error={error}
         accion={ocupado ? 'Creando…' : 'Crear mi cuenta'}
         deshabilitada={!guardado || ocupado}
@@ -321,7 +320,7 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
     contenido = (
       <Pantalla
         titulo="Desbloquea tus datos"
-        texto="Escribe la frase que elegiste al crear tu cuenta."
+        texto="Escribe la contraseña de Neto que elegiste al crear tu cuenta."
         error={error}
         accion={ocupado ? 'Abriendo…' : 'Desbloquear'}
         deshabilitada={!frase || ocupado}
@@ -334,20 +333,20 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
         }
         pie={
           <button type="button" className="auth-link" onClick={() => ir('olvido')}>
-            He olvidado mi frase
+            He olvidado mi contraseña
           </button>
         }
       >
-        <CampoFrase etiqueta="Frase" valor={frase} onChange={setFrase} autoFocus />
+        <CampoFrase etiqueta="Contraseña" valor={frase} onChange={setFrase} autoFocus />
       </Pantalla>
     );
   else if (paso === 'olvido')
     contenido = (
       <Pantalla
         titulo="Recupera tu cuenta"
-        texto="Escribe tu código de recuperación y elige una frase nueva."
+        texto="Escribe tu código de recuperación y elige una contraseña nueva."
         error={error}
-        accion={ocupado ? 'Recuperando…' : 'Guardar frase nueva'}
+        accion={ocupado ? 'Recuperando…' : 'Guardar contraseña nueva'}
         deshabilitada={!codigoValido(recuperacion) || !frase || !repetir || ocupado}
         onSubmit={() => {
           const fallo = fraseError();
@@ -373,8 +372,8 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
             autoFocus
           />
         </label>
-        <CampoFrase etiqueta="Frase nueva" valor={frase} onChange={setFrase} nueva />
-        <CampoFrase etiqueta="Repite la frase" valor={repetir} onChange={setRepetir} nueva />
+        <CampoFrase etiqueta="Contraseña nueva" valor={frase} onChange={setFrase} nueva />
+        <CampoFrase etiqueta="Repite la contraseña" valor={repetir} onChange={setRepetir} nueva />
       </Pantalla>
     );
   else if (paso === 'lista')
@@ -383,7 +382,7 @@ export function CuentaFlujo({ onClose }: { onClose: () => void }) {
         titulo={alta ? 'Tu cuenta está lista' : 'Ya estás dentro'}
         texto={
           alta
-            ? 'Tus datos se cifran en este dispositivo con tu frase. Siguen guardados aquí como hasta ahora.'
+            ? 'Tus datos se cifran en este dispositivo con tu contraseña. Siguen guardados aquí como hasta ahora.'
             : 'Tu clave está en este dispositivo. Tus datos se descifran solo aquí.'
         }
         accion="Empezar"
@@ -498,7 +497,7 @@ function CampoFrase({
           type="button"
           className="auth-ver"
           onClick={() => setVer(!ver)}
-          aria-label={ver ? 'Ocultar frase' : 'Mostrar frase'}
+          aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
           aria-pressed={ver}
         >
           {ver ? 'Ocultar' : 'Ver'}
@@ -547,7 +546,7 @@ function CheckAnimado() {
 }
 
 function descargar(codigo: string) {
-  const texto = `Código de recuperación de Neto\n\n${codigo}\n\nGuárdalo en un sitio seguro. Sirve para recuperar tus datos si olvidas tu frase.\n`;
+  const texto = `Código de recuperación de Neto\n\n${codigo}\n\nGuárdalo en un sitio seguro. Sirve para recuperar tus datos si olvidas tu contraseña de Neto.\n`;
   const url = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;

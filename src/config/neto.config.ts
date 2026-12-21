@@ -82,6 +82,8 @@ export const config = {
   ],
 
   inicio: {
+    /** Hasta este número de cuentas, Inicio las enseña como tarjetas; con más, como lista. */
+    cuentasEnTarjetas: 3,
     /** Periodos disponibles en el gráfico de evolución. */
     periodoInicial: '6',
     periodosGrafico: [

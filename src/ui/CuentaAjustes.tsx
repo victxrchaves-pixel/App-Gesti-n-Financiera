@@ -47,7 +47,7 @@ export function CuentaAjustes() {
     const ok = await confirmar({
       titulo: 'Cerrar sesión',
       mensaje:
-        'Tus datos se quedan en este dispositivo. Para volver a entrar tendrás que identificarte otra vez y escribir tu frase.',
+        'Tus datos se quedan en este dispositivo. Para volver a entrar tendrás que identificarte otra vez y escribir tu contraseña.',
       confirmar: 'Cerrar sesión',
     });
     if (!ok) return;
@@ -99,7 +99,7 @@ export function CuentaAjustes() {
                 : conGoogle
                   ? 'Entra con Google o con tu email, sin contraseñas.'
                   : 'Entra con tu email, sin contraseñas.'}{' '}
-              Tus datos se cifran en este dispositivo con una frase que solo tú conoces.
+              Tus datos se cifran en este dispositivo con una contraseña que solo tú conoces.
             </div>
           </div>
           <button className="btn btn-primary" onClick={() => setAbierto(true)}>
@@ -116,13 +116,13 @@ export function CuentaAjustes() {
             <div className="setting-desc">
               {cuenta.desbloqueada
                 ? 'Cifrado activado en este dispositivo.'
-                : 'Falta tu frase para terminar de entrar en este dispositivo.'}
+                : 'Falta tu contraseña para terminar de entrar en este dispositivo.'}
             </div>
           </div>
           <div className="account-actions">
             {!cuenta.desbloqueada && (
               <button className="btn btn-primary btn-sm" onClick={() => setAbierto(true)}>
-                {cuenta.vieneDelEnlace ? 'Continuar' : 'Escribir frase'}
+                {cuenta.vieneDelEnlace ? 'Continuar' : 'Escribir contraseña'}
               </button>
             )}
             <button className="btn btn-secondary btn-sm" onClick={() => void salir()} disabled={ocupado}>

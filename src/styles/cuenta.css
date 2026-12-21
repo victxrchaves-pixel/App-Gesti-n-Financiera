@@ -381,10 +381,14 @@
   accent-color: var(--text);
 }
 
+/* Arriba, como el resto de pasos: nada centrado en vertical. */
 .auth-centro {
   flex: 1;
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-content: start;
+  gap: 16px;
+  padding-top: clamp(24px, 8vh, 64px);
 }
 
 .auth-spinner {
