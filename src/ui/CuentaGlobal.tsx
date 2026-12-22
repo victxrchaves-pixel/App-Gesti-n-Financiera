@@ -10,6 +10,13 @@ import { useSync } from './useSync';
 const AVISO_VISTO = 'neto-aviso-cuenta';
 /** Desde Ajustes, vuelve a abrir la pregunta de qué datos usar. */
 export const EVENTO_ELEGIR = 'neto-elegir-datos';
+export function marcarAvisoCuentaVisto() {
+  try {
+    localStorage.setItem(AVISO_VISTO, '1');
+  } catch {
+    // Sin almacenamiento: se volverá a ofrecer la próxima vez.
+  }
+}
 const avisoVisto = () => {
   try {
     return !!localStorage.getItem(AVISO_VISTO);
@@ -92,13 +99,9 @@ export function CuentaGlobal() {
   }
 
   // Invitación única para quien ya usaba Neto en este dispositivo y aún no tiene cuenta.
-  if (aviso && conGoogle && cuenta.listo && !cuenta.userId && ajustes?.inicioCompletado) {
+  if (aviso && !avisoVisto() && conGoogle && cuenta.listo && !cuenta.userId && ajustes?.inicioCompletado) {
     const cerrarAviso = () => {
-      try {
-        localStorage.setItem(AVISO_VISTO, '1');
-      } catch {
-        // Sin almacenamiento: se volverá a ofrecer la próxima vez.
-      }
+      marcarAvisoCuentaVisto();
       setAviso(false);
     };
     const entrar = async () => {

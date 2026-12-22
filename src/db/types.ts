@@ -100,6 +100,15 @@ export interface Ajustes {
   inicioCompletado: boolean;
   /** Datos fiscales del modo autónomo. Sin ellos se usan los valores por defecto. */
   negocio?: PerfilNegocio;
+  /** Lo que se contó al crear la cuenta: para qué se usa Neto y qué importa más. Ordena Inicio. */
+  perfil?: PerfilUso;
+}
+
+export type UsoNeto = 'gastos' | 'presupuestos' | 'ahorro' | 'recurrentes' | 'inversion' | 'negocio';
+export type PrioridadNeto = 'gastar' | 'ahorrar' | 'pagos' | 'patrimonio';
+export interface PerfilUso {
+  usos: UsoNeto[];
+  prioridad: PrioridadNeto | null;
 }
 
 export interface PerfilNegocio {

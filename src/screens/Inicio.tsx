@@ -7,6 +7,7 @@ import { useAjustes, useCuentas, useMapaCategorias, useMovimientos, useHoy } fro
 import { patrimonio, dineroDisponible, esRepartoInterno, saldosPorCuenta } from '../lib/balances';
 import { greeting, longDate, monthKey, monthLabel } from '../lib/dates';
 import { formatMoney } from '../lib/money';
+import { accesoRapido, ordenWidgets } from '../lib/personalizar';
 import { gastoPorCategoria, ordenarMovimientos, resumenMes } from '../lib/stats';
 import { PageHeader } from '../layout/Shell';
 import { Donut, type Porcion } from '../ui/Donut';
@@ -72,6 +73,7 @@ export function Inicio() {
   const nombre = ajustes?.nombre ? `, ${ajustes.nombre}` : '';
   const fechaTexto = longDate(hoy);
 
+  const acceso = accesoRapido(ajustes?.perfil);
   const nombreCuenta = (t: string) => config.tiposCuenta.find((x) => x.id === t)?.nombre ?? t;
 
   if (cuentasPersonales.length === 0)
@@ -113,7 +115,7 @@ export function Inicio() {
             { icono: 'gasto', texto: 'Gasto', onClick: () => setForm({ tipo: 'gasto' }) },
             { icono: 'ingreso', texto: 'Ingreso', onClick: () => setForm({ tipo: 'ingreso' }) },
             { icono: 'transferencia', texto: 'Mover', onClick: () => setForm({ tipo: 'transferencia' }) },
-            { icono: 'presupuestos', texto: 'Presupuesto', href: '#/presupuestos' },
+            { icono: acceso.icono, texto: acceso.texto, href: acceso.href },
           ]}
         />
       </section>
@@ -202,26 +204,40 @@ export function Inicio() {
 
         <aside className="home-side" aria-label="Resumen">
           <div className="widget-grid">
-            <button type="button" className="widget" onClick={() => setVerDisponible(true)}>
-              <span className="widget-label">Disponible</span>
-              <strong>{formatMoney(disponible.disponible)}</strong>
-              <small>Para gastar · Ver cómo</small>
-            </button>
-            <a className="widget" href="#/movimientos">
-              <span className="widget-label">Gastado en {monthLabel(mes, false)}</span>
-              <strong>{formatMoney(resumen.gastos)}</strong>
-              <small className="income-text">+{formatMoney(resumen.ingresos)} ingresos</small>
-            </a>
-            <a className="widget" href="#/metas">
-              <span className="widget-label">Ahorro</span>
-              <strong>{formatMoney(disponible.ahorro)}</strong>
-              <small>Repartido en tus metas</small>
-            </a>
-            <div className="widget">
-              <span className="widget-label">Balance del mes</span>
-              <strong className={resumen.neto < 0 ? 'expense-text' : undefined}>{formatMoney(resumen.neto)}</strong>
-              <small>Ingresos menos gastos</small>
-            </div>
+            {ordenWidgets(ajustes?.perfil).map((w, i) => {
+              const clase = i === 0 && ajustes?.perfil?.prioridad ? 'widget widget-principal' : 'widget';
+              if (w === 'disponible')
+                return (
+                  <button key={w} type="button" className={clase} onClick={() => setVerDisponible(true)}>
+                    <span className="widget-label">Disponible</span>
+                    <strong>{formatMoney(disponible.disponible)}</strong>
+                    <small>Para gastar · Ver cómo</small>
+                  </button>
+                );
+              if (w === 'gastado')
+                return (
+                  <a key={w} className={clase} href="#/movimientos">
+                    <span className="widget-label">Gastado en {monthLabel(mes, false)}</span>
+                    <strong>{formatMoney(resumen.gastos)}</strong>
+                    <small className="income-text">+{formatMoney(resumen.ingresos)} ingresos</small>
+                  </a>
+                );
+              if (w === 'ahorro')
+                return (
+                  <a key={w} className={clase} href="#/metas">
+                    <span className="widget-label">Ahorro</span>
+                    <strong>{formatMoney(disponible.ahorro)}</strong>
+                    <small>Repartido en tus metas</small>
+                  </a>
+                );
+              return (
+                <div key={w} className={clase}>
+                  <span className="widget-label">Balance del mes</span>
+                  <strong className={resumen.neto < 0 ? 'expense-text' : undefined}>{formatMoney(resumen.neto)}</strong>
+                  <small>Ingresos menos gastos</small>
+                </div>
+              );
+            })}
           </div>
 
           <HomeBudgets mes={mes} />

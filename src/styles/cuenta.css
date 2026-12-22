@@ -623,3 +623,259 @@
   margin: 12px 0 0;
   font-size: 13px;
 }
+
+/* ── Alta paso a paso ──────────────────────────────────────────────────── */
+
+.onboarding-card.alta,
+.perfil-inicio {
+  --alta-inversa: #fff;
+}
+:root[data-tema='oscuro'] :is(.onboarding-card.alta, .perfil-inicio) {
+  --alta-inversa: #090909;
+}
+.onboarding-card.alta {
+  max-width: 620px;
+  padding: clamp(24px, 5vw, 44px);
+}
+
+.alta-progreso {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.alta-progreso > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.alta-contenido {
+  animation: alta-entrar 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes alta-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alta-contenido {
+    animation: none;
+  }
+  .alta-progreso > span {
+    transition: none;
+  }
+}
+
+.alta-paso .onboarding-title {
+  margin-top: 28px;
+}
+.alta-paso .input-lg {
+  min-height: 54px;
+  font-size: 18px;
+}
+.alta-pie {
+  margin-top: 28px;
+}
+
+.alta-opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .alta-opciones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.alta-opcion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  min-height: 76px;
+  padding: 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: var(--card-sunken, var(--fill));
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    transform 0.12s;
+}
+.alta-opcion:hover {
+  border-color: var(--line-strong);
+}
+.alta-opcion:active {
+  transform: scale(0.985);
+}
+.alta-opcion:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.alta-opcion[aria-checked='true'] {
+  border-color: var(--text);
+  background: var(--card);
+}
+
+.alta-opcion-icono {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--fill);
+  color: var(--text);
+}
+
+.alta-opcion-texto {
+  display: grid;
+  gap: 2px;
+  padding-top: 2px;
+}
+.alta-opcion-titulo {
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.alta-opcion-desc {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.alta-opcion-marca {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--alta-inversa);
+}
+.alta-opcion[role='checkbox'] .alta-opcion-marca {
+  border-radius: 7px;
+}
+.alta-opcion[aria-checked='true'] .alta-opcion-marca {
+  border-color: var(--text);
+  background: var(--text);
+}
+.alta-opcion[aria-checked='true'] .alta-opcion-icono {
+  background: var(--card-sunken, var(--fill));
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* Vista previa del Inicio al terminar. */
+.alta-vista {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--fill);
+}
+.alta-vista-hero {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card);
+}
+.alta-vista-hero > span:first-child {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.alta-vista-hero b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.alta-vista-acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.alta-vista-acciones span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+.alta-vista-acciones span.destacada {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+.alta-vista-widgets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.alta-vista-widgets span {
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 13px;
+}
+.alta-vista-widgets span.principal {
+  color: var(--text);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+
+.alta-resumen {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.alta-resumen li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  color: var(--text-2);
+}
+.alta-resumen li svg {
+  align-self: center;
+  color: var(--text);
+}
+.alta-resumen b {
+  color: var(--text);
+}
+
+/* Ajustes › Tu Inicio */
+.perfil-inicio-sub {
+  margin: 18px 0 10px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.alta-opciones-compactas .alta-opcion {
+  min-height: 0;
+  padding: 12px;
+}
+.alta-opciones-compactas .alta-opcion-icono {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+/* Inicio: la tarjeta que más importa, algo más marcada. */
+.page .widget.widget-principal {
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+.page .widget.widget-principal strong {
+  font-size: 1.15em;
+}

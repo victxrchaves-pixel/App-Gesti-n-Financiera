@@ -6,7 +6,7 @@ import { esEstiloFondo, sonTonosFondo } from '../lib/fondo';
 import { config } from '../config/neto.config';
 import { newId } from '../lib/id';
 import { db, type NetoDB } from './db';
-import type { Ajustes, Categoria, Cuenta, Movimiento, PerfilNegocio, TipoCategoria } from './types';
+import type { Ajustes, Categoria, Cuenta, Movimiento, PerfilNegocio, PerfilUso, TipoCategoria } from './types';
 
 /** Operaciones de escritura. Las pantallas leen con useLiveQuery y escriben con estas funciones. */
 
@@ -64,7 +64,10 @@ export async function asegurarCategorias(d: NetoDB = db): Promise<void> {
   if ((await d.categorias.count()) === 0) await d.categorias.bulkAdd(categoriasIniciales());
 }
 
-export async function completarInicio(datos: { nombre: string; autonomo: boolean }, d: NetoDB = db): Promise<void> {
+export async function completarInicio(
+  datos: { nombre: string; autonomo: boolean; perfil?: PerfilUso },
+  d: NetoDB = db,
+): Promise<void> {
   await d.transaction('rw', d.ajustes, d.categorias, async () => {
     await asegurarCategorias(d);
     await guardarAjustes({ ...datos, inicioCompletado: true }, d);

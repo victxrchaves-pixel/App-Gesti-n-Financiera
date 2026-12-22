@@ -24,6 +24,7 @@ import { useConfirm, useToast } from '../ui/Modal';
 import { Switch } from '../ui/Switch';
 import { PerfilNegocioCard } from '../ui/PerfilNegocioCard';
 import { FondoAjustes } from '../ui/FondoAjustes';
+import { PerfilInicioCard } from '../ui/PerfilInicioCard';
 
 const COLORES = [...config.paleta, config.colorOtros];
 
@@ -370,6 +371,7 @@ export function Ajustes() {
 
         {ajustes.autonomo && <PerfilNegocioCard perfil={ajustes.negocio} />}
 
+        <PerfilInicioCard perfil={ajustes.perfil} />
         <FondoAjustes ajustes={ajustes} />
         <Seguridad />
 

@@ -81,6 +81,49 @@ export const config = {
     { id: 'otra', nombre: 'Otra' },
   ],
 
+  /** Preguntas del alta para personalizar Inicio. */
+  alta: {
+    usos: [
+      { id: 'gastos', titulo: 'Controlar mis gastos', desc: 'Saber en qué se va el dinero', icono: 'movimientos' },
+      {
+        id: 'presupuestos',
+        titulo: 'Hacer presupuestos',
+        desc: 'Un límite para cada categoría',
+        icono: 'presupuestos',
+      },
+      { id: 'ahorro', titulo: 'Ahorrar para metas', desc: 'Un viaje, un colchón, un piso…', icono: 'metas' },
+      {
+        id: 'recurrentes',
+        titulo: 'Pagos y suscripciones',
+        desc: 'Que no se escape ningún cargo',
+        icono: 'recurrentes',
+      },
+      { id: 'inversion', titulo: 'Seguir mis inversiones', desc: 'Fondos, acciones y cripto', icono: 'inversion' },
+      { id: 'negocio', titulo: 'Llevar mi negocio', desc: 'Facturas, gastos e impuestos', icono: 'negocio' },
+    ],
+    prioridades: [
+      {
+        id: 'gastar',
+        titulo: 'Saber cuánto puedo gastar',
+        desc: 'Lo primero que verás: tu disponible',
+        icono: 'efectivo',
+      },
+      { id: 'ahorrar', titulo: 'Ahorrar más cada mes', desc: 'Lo primero: lo que llevas ahorrado', icono: 'ahorro' },
+      {
+        id: 'pagos',
+        titulo: 'No olvidar ningún pago',
+        desc: 'Lo primero: lo que se cobra pronto',
+        icono: 'calendario',
+      },
+      {
+        id: 'patrimonio',
+        titulo: 'Ver crecer mi patrimonio',
+        desc: 'Lo primero: el balance del mes',
+        icono: 'informes',
+      },
+    ],
+  },
+
   inicio: {
     /** Hasta este número de cuentas, Inicio las enseña como tarjetas; con más, como lista. */
     cuentasEnTarjetas: 3,

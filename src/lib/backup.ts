@@ -1,3 +1,4 @@
+import { esPerfilUso } from './personalizar';
 import { validarReparto, partesMovimiento } from './movements';
 import { mesValido } from './budgets';
 import { agruparAhorro } from '../db/savings';
@@ -164,6 +165,9 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
       const error = esObjeto(a.negocio) ? validarPerfilNegocio(a.negocio) : 'Faltan los datos del negocio.';
       if (error) return { ok: false, error: `Datos del negocio no válidos: ${error}` };
     }
+  for (const a of datos.ajustes as { perfil?: unknown }[])
+    if (a.perfil !== undefined && !esPerfilUso(a.perfil))
+      return { ok: false, error: 'Las preferencias de Inicio no son válidas.' };
   for (const a of datos.ajustes as { ultimaCopiaEn?: string }[])
     if (
       a.ultimaCopiaEn !== undefined &&
