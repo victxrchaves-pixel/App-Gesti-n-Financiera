@@ -56,3 +56,35 @@ export function accesoRapido(perfil?: PerfilUso | null): AccesoRapido {
 /** ¿Merece la pena el paso del presupuesto en el alta? */
 export const quierePresupuesto = (perfil: PerfilUso) =>
   perfil.usos.includes('presupuestos') || perfil.usos.includes('gastos') || perfil.prioridad === 'gastar';
+
+/** Siguiente fecha (hoy incluido) con ese día del mes; en meses más cortos, el último día. */
+export function proximaFechaDia(dia: number, hoy: string): string {
+  const [a, m, d] = hoy.split('-').map(Number);
+  const fecha = (anio: number, mes: number) => {
+    const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+    return `${anio}-${String(mes).padStart(2, '0')}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`;
+  };
+  const esteMes = fecha(a, m);
+  if (Number(esteMes.slice(-2)) >= d) return esteMes;
+  return m === 12 ? fecha(a + 1, 1) : fecha(a, m + 1);
+}
+
+/** Sección del menú que corresponde a cada uso elegido en el alta. */
+const RUTA_USO: Partial<Record<string, string>> = {
+  gastos: 'movimientos',
+  presupuestos: 'presupuestos',
+  ahorro: 'metas',
+  recurrentes: 'recurrentes',
+  inversion: 'inversion',
+};
+
+/** Menú personal con lo elegido en el alta primero (tras Inicio), en el orden en que se eligió. Nada se oculta. */
+export function ordenarMenu<T extends { ruta: string }>(menu: T[], perfil?: PerfilUso | null): T[] {
+  const elegidas = (perfil?.usos ?? []).map((u) => RUTA_USO[u]).filter((r): r is string => !!r);
+  if (!elegidas.length) return menu;
+  const peso = (r: string) => (r === 'inicio' ? -1 : elegidas.includes(r) ? elegidas.indexOf(r) : elegidas.length);
+  return menu
+    .map((e, i) => ({ e, i }))
+    .sort((x, y) => peso(x.e.ruta) - peso(y.e.ruta) || x.i - y.i)
+    .map((x) => x.e);
+}

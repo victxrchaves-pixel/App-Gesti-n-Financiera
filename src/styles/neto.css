@@ -374,11 +374,8 @@ html[data-tema='oscuro'] body {
   color: #dedee5;
 }
 [data-tema='oscuro'] .brand-mark {
-  background: #fafafa;
-  color: black;
-}
-[data-tema='oscuro'] .brand-mark svg {
-  color: black;
+  background: none;
+  color: var(--text);
 }
 [data-tema='oscuro']
   :is(

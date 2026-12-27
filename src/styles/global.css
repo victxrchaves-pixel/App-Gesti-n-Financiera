@@ -1026,10 +1026,11 @@ table.sr-only {
   font-size: 23px;
 }
 
+/* Dentro de la app la n va sola, sin fondo, del color del texto. El fondo gris es solo del icono. */
 .brand-mark {
-  background: var(--ink);
-  color: #fff;
-  border-radius: 11px;
+  background: none;
+  color: var(--text);
+  border-radius: 0;
   width: 32px;
   height: 32px;
 }

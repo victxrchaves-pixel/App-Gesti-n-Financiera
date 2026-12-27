@@ -226,7 +226,7 @@ export function Onboarding() {
       <div className="onboarding">
         <div className="card onboarding-card onboarding-bienvenida">
           <div className="brand-mark" style={{ width: 52, height: 52, borderRadius: 14, marginTop: 28 }}>
-            <BrandMark size={26} />
+            <BrandMark size={40} />
           </div>
           <h1 className="onboarding-title">Te damos la bienvenida a Neto</h1>
           <p className="onboarding-text">

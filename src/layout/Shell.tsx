@@ -7,6 +7,7 @@ import { esEscritorio, esMac } from '../lib/platform';
 import { ir, useRuta, type Ruta } from '../router';
 import { rutaAlCambiar, type Espacio } from '../lib/espacio';
 import { BrandMark, Icon } from '../ui/Icon';
+import { ordenarMenu } from '../lib/personalizar';
 
 type Seccion = { ruta: Ruta; texto: string };
 
@@ -96,7 +97,9 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
   const autonomo = ajustes?.autonomo ?? false;
   const menu = useRef<HTMLDialogElement>(null);
   const dock = DOCK[espacio].slice(0, 3);
-  const resto = [...MENU[espacio], DOCK[espacio][3]].filter((e) => !dock.some((d) => d.ruta === e.ruta));
+  // Lo que se eligió en el alta va primero en el menú personal; lo demás sigue ahí, detrás.
+  const menuEspacio = espacio === 'personal' ? ordenarMenu(MENU.personal, ajustes?.perfil) : MENU.negocio;
+  const resto = [...menuEspacio, DOCK[espacio][3]].filter((e) => !dock.some((d) => d.ruta === e.ruta));
   const masActiva = !dock.some((d) => activa(d, ruta));
   return (
     <div className="shell" data-espacio={espacio}>
@@ -114,13 +117,13 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
       <nav className="sidebar" aria-label="Secciones">
         <div className="brand">
           <span className="brand-mark">
-            <BrandMark />
+            <BrandMark size={26} />
           </span>
           <span>Neto</span>
         </div>
         {autonomo && <SelectorEspacio ruta={ruta} espacio={espacio} />}
-        <Buscar menu={MENU[espacio]} negocio={espacio === 'negocio'} />
-        {MENU[espacio].map((e) => (
+        <Buscar menu={menuEspacio} negocio={espacio === 'negocio'} />
+        {menuEspacio.map((e) => (
           <Enlace key={e.ruta} {...e} activa={activa(e, ruta)} />
         ))}
         <div className="sidebar-spacer" />
@@ -129,7 +132,7 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
       <main id="contenido" className={`main scene-${ruta}`} key={ruta} tabIndex={-1}>
         <div className="mobile-brand">
           <span className="brand-mark">
-            <BrandMark />
+            <BrandMark size={24} />
           </span>
           <span>Neto</span>
           {autonomo ? (

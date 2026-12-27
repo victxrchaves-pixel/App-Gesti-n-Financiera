@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { accesoRapido, esPerfilUso, ordenWidgets, quierePresupuesto } from './personalizar';
+import {
+  accesoRapido,
+  esPerfilUso,
+  ordenarMenu,
+  ordenWidgets,
+  proximaFechaDia,
+  quierePresupuesto,
+} from './personalizar';
 
 describe('personalizar Inicio', () => {
   it('sin perfil deja el orden de siempre', () => {
@@ -26,5 +33,24 @@ describe('personalizar Inicio', () => {
     expect(esPerfilUso({ usos: ['otra'], prioridad: null })).toBe(false);
     expect(esPerfilUso({ usos: ['gastos', 'gastos'], prioridad: null })).toBe(false);
     expect(esPerfilUso({ usos: [], prioridad: 'todo' })).toBe(false);
+  });
+});
+
+describe('alta: pagos fijos y menú', () => {
+  it('la próxima fecha es este mes si el día no ha pasado, si no el siguiente', () => {
+    expect(proximaFechaDia(28, '2026-12-27')).toBe('2026-12-28');
+    expect(proximaFechaDia(27, '2026-12-27')).toBe('2026-12-27');
+    expect(proximaFechaDia(1, '2026-12-27')).toBe('2027-01-01');
+    expect(proximaFechaDia(31, '2026-02-10')).toBe('2026-02-28');
+    expect(proximaFechaDia(30, '2026-01-31')).toBe('2026-02-28');
+  });
+
+  it('pone primero lo elegido, sin ocultar nada', () => {
+    const menu = ['inicio', 'movimientos', 'presupuestos', 'informes', 'metas', 'recurrentes', 'inversion'].map(
+      (ruta) => ({ ruta }),
+    );
+    const orden = ordenarMenu(menu, { usos: ['inversion', 'ahorro'], prioridad: null }).map((e) => e.ruta);
+    expect(orden).toEqual(['inicio', 'inversion', 'metas', 'movimientos', 'presupuestos', 'informes', 'recurrentes']);
+    expect(ordenarMenu(menu, null)).toBe(menu);
   });
 });
