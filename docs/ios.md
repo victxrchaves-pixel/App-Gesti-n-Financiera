@@ -39,6 +39,7 @@ git checkout claude/busy-babbage-vt67in
 npm ci
 export APPLE_DEVELOPMENT_TEAM=TU_TEAM_ID
 npm run tauri ios init
+npm run ios:iconos
 npm run tauri ios dev
 ```
 
@@ -49,7 +50,10 @@ npm run tauri ios dev
 - La primera vez, en el iPhone: Ajustes › General › VPN y gestión de dispositivos › confiar en el desarrollador.
 
 `npm run tauri ios init` solo hace falta la primera vez o cuando cambie la configuración
-de `src-tauri` (crea `src-tauri/gen/apple`, que no se sube al repositorio).
+de `src-tauri` (crea `src-tauri/gen/apple`, que no se sube al repositorio). Después de
+`init` hay que ejecutar siempre `npm run ios:iconos`: `init` pone iconos de serie y este
+comando copia los de Neto (`src-tauri/icons/ios`). Si el simulador sigue mostrando el
+icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`.
 
 ## 4. Qué comprobar en el iPhone
 
@@ -62,7 +66,7 @@ de `src-tauri` (crea `src-tauri/gen/apple`, que no se sube al repositorio).
 ## 5. Subir a TestFlight
 
 1. Sube el número de versión en `src-tauri/tauri.conf.json` (`version`) en cada subida.
-2. Crea el paquete:
+2. Comprueba que el icono es el de Neto (`npm run ios:iconos` si regeneraste el proyecto) y crea el paquete:
 
    ```bash
    npm run tauri ios build -- --export-method app-store-connect
