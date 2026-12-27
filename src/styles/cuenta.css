@@ -1642,10 +1642,10 @@
 
 /* Cifras algo mayores que el texto, alineadas a la izquierda. */
 .alta-cifra .input-wrap .input {
-  height: 54px;
-  min-height: 54px;
+  height: 50px;
+  min-height: 50px;
   padding-left: 16px;
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.02em;
   text-align: left;
