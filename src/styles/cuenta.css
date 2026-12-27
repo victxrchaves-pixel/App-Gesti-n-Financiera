@@ -876,35 +876,36 @@
   font-size: 1.15em;
 }
 
-/* ── Bienvenida: tres pantallas en bucle y, abajo, entrar ───────────────── */
-
+/* ── Bienvenida: tres pantallas a todo el alto, sin marco, botones abajo ── */
 .onboarding:has(.bienvenida) {
-  padding-top: calc(var(--titlebar-h, 0px) + 16px);
+  display: block;
+  padding: 0;
 }
 .bienvenida {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 460px;
-  min-height: calc(100dvh - var(--titlebar-h, 0px) - 40px);
+  max-width: 480px;
+  min-height: 100dvh;
   margin-inline: auto;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding: calc(var(--titlebar-h, 0px) + env(safe-area-inset-top, 0px) + 14px) 22px
+    calc(env(safe-area-inset-bottom, 0px) + 14px);
+  overflow: hidden;
 }
 .bv-marca {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 20px;
+  gap: 8px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.bv-marca .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-}
 .bv-carrusel {
-  margin-top: clamp(16px, 3vh, 32px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -912,26 +913,32 @@
 /* Las tres pantallas ocupan el mismo sitio: se funden una en otra y el bucle no salta hacia atrás. */
 .bv-pantallas {
   display: grid;
+  flex: 1;
 }
 .bv-pantalla {
   grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
   opacity: 0;
-  transform: translateX(16px);
-  transition:
-    opacity 0.45s var(--ease-out, ease-out),
-    transform 0.45s var(--ease-out, ease-out);
+  transition: opacity 0.5s var(--ease-out, ease-out);
   pointer-events: none;
 }
 .bv-pantalla[data-activa='true'] {
   opacity: 1;
-  transform: none;
   pointer-events: auto;
 }
+.bv-letras {
+  transform: translateY(10px);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bv-pantalla[data-activa='true'] .bv-letras {
+  transform: none;
+}
 .bv-titulo {
-  margin: 22px 0 8px;
-  font-size: clamp(26px, 7vw, 34px);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  margin: 0 0 10px;
+  font-size: clamp(30px, 8.6vw, 40px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .bv-texto {
@@ -942,36 +949,85 @@
   text-wrap: pretty;
 }
 
-.bv-ilus {
+/* La escena: piezas sueltas de la app flotando sobre un brillo, sin caja alrededor. */
+.bv-escena {
   position: relative;
-  display: grid;
-  align-content: start;
-  min-height: 200px;
-  padding: 16px;
-  border-radius: 30px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.35));
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 18px 50px rgba(10, 10, 12, 0.08);
+  flex: 1;
+  min-height: 300px;
+  margin: 8px -22px 14px;
 }
-.bv-tarjeta {
+.bv-escena::before {
+  content: '';
+  position: absolute;
+  inset: 4% 0 0;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.bv-pieza {
+  position: absolute;
+  opacity: 0;
+  transform: translateY(26px) scale(0.94) rotate(var(--giro, 0deg));
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  transition-delay: calc(var(--orden) * 90ms);
+}
+.bv-pantalla[data-activa='true'] .bv-pieza {
+  opacity: 1;
+  transform: rotate(var(--giro, 0deg));
+}
+/* Las piezas pequeñas siguen flotando, despacio, cuando ya han entrado. */
+.bv-pantalla[data-activa='true'] .bv-flota {
+  animation: bv-flotar 6s ease-in-out calc(0.8s + var(--orden) * 0.4s) infinite;
+}
+@keyframes bv-flotar {
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+.bv-principal {
+  left: 8%;
+  right: 8%;
+  bottom: 4%;
   display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: 16px;
-  border-radius: 22px;
-  background: var(--card, #fff);
-  box-shadow: 0 6px 20px rgba(10, 10, 12, 0.06);
+  gap: 10px;
+  padding: 20px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow:
+    0 30px 60px -20px rgba(10, 10, 12, 0.22),
+    0 2px 6px rgba(10, 10, 12, 0.05);
 }
 .bv-etiqueta {
   color: var(--text-3);
   font-size: 13px;
   font-weight: 550;
 }
-.bv-cifra {
-  margin-bottom: 2px;
-  font-size: 28px;
-  letter-spacing: -0.03em;
+.bv-cifra-grande {
+  font-size: clamp(32px, 9vw, 40px);
+  line-height: 1;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
+}
+.bv-linea {
+  width: 100%;
+  height: 44px;
+  margin: -2px 0 4px;
+  overflow: visible;
+}
+.bv-linea path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.4s;
+}
+.bv-pantalla[data-activa='true'] .bv-linea path {
+  stroke-dashoffset: 0;
 }
 .bv-fila,
 .bv-barra {
@@ -988,18 +1044,147 @@
 .bv-icono {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
   background: var(--fill);
   color: var(--text);
+}
+.bv-icono-solido {
+  background: #0c0c0e;
+  color: #fff;
+}
+
+/* Tarjeta negra inclinada detrás del patrimonio: el único toque de negro. */
+.bv-tarjeta-negra {
+  --giro: -8deg;
+  left: 20%;
+  right: 20%;
+  top: 2%;
+  aspect-ratio: 1.6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: linear-gradient(140deg, #2a2b30, #0c0c0e 60%);
+  color: #fff;
+  box-shadow: 0 30px 50px -22px rgba(10, 10, 12, 0.55);
+}
+.bv-tn-numero {
+  align-self: flex-end;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  opacity: 0.7;
+}
+
+/* Etiquetas flotantes alrededor de la pieza principal. */
+.bv-flota {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 18px;
+  background: #fff;
+  font-size: 13px;
+  box-shadow: 0 18px 36px -14px rgba(10, 10, 12, 0.28);
+  white-space: nowrap;
+}
+.bv-flota > span:last-child {
+  display: grid;
+  gap: 1px;
+}
+.bv-flota small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.bv-flota-a {
+  --giro: -3deg;
+  right: 3%;
+  top: 9%;
+}
+.bv-flota-b {
+  --giro: 4deg;
+  left: 4%;
+  bottom: 2%;
+  padding-left: 14px;
+}
+.bv-flota-b:not(:has(.bv-icono)) {
+  gap: 8px;
+}
+.bv-escena:has(.bv-tarjeta-negra) .bv-flota-a {
+  top: 3%;
+  right: 3%;
+}
+.bv-escena:has(.bv-tarjeta-negra) .bv-flota-b {
+  bottom: auto;
+  top: 7%;
+  left: 4%;
+  display: grid;
+  gap: 0;
+  text-align: center;
+}
+.bv-escena:has(.bv-tarjeta-negra) .bv-flota-b b {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+/* Presupuesto: anillo grande detrás y barras que se llenan al entrar. */
+.bv-anillo {
+  left: 5%;
+  top: 0;
+  width: min(40%, 180px);
+  aspect-ratio: 1;
+}
+.bv-anillo svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.bv-anillo circle {
+  fill: none;
+  stroke-width: 12;
+}
+.bv-anillo-pista {
+  stroke: rgba(10, 10, 12, 0.08);
+}
+.bv-anillo-uso {
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 1.3s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
+}
+.bv-pantalla[data-activa='true'] .bv-anillo-uso {
+  stroke-dashoffset: 32;
+}
+.bv-anillo-texto {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.bv-anillo-texto b {
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+.bv-anillo-texto small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.bv-presupuesto {
+  left: 10%;
+  right: 6%;
+  bottom: 6%;
 }
 .bv-barra-texto {
   display: grid;
   gap: 6px;
 }
 .bv-pista {
-  height: 6px;
+  height: 7px;
   border-radius: 999px;
   background: var(--fill);
   overflow: hidden;
@@ -1007,49 +1192,103 @@
 .bv-pista::after {
   content: '';
   display: block;
-  width: var(--uso);
+  width: 0;
   height: 100%;
   border-radius: inherit;
   background: var(--text);
+  transition: width 1s cubic-bezier(0.4, 0, 0.2, 1) 0.5s;
 }
-.bv-chip {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: var(--card, #fff);
-  font-size: 13px;
-  font-weight: 550;
-  box-shadow: 0 6px 20px rgba(10, 10, 12, 0.06);
+.bv-pantalla[data-activa='true'] .bv-pista::after {
+  width: var(--uso);
+}
+.bv-escena:has(.bv-anillo) .bv-flota-a {
+  top: 3%;
+}
+.bv-escena:has(.bv-anillo) .bv-flota-b {
+  bottom: auto;
+  top: 25%;
+  left: auto;
+  right: 9%;
+}
+
+/* Autónomo: selector arriba, factura grande y avisos de impuestos. */
+.bv-espacios-pieza {
+  left: 18%;
+  right: 18%;
+  top: 4%;
 }
 .bv-espacios {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding: 3px;
+  padding: 4px;
   border-radius: 999px;
-  background: var(--fill);
-  font-size: 13px;
+  background: #fff;
+  font-size: 14px;
   font-weight: 600;
   text-align: center;
+  box-shadow: 0 14px 30px -14px rgba(10, 10, 12, 0.25);
 }
 .bv-espacios span {
-  padding: 6px 0;
+  padding: 9px 0;
   color: var(--text-3);
 }
 .bv-espacios .activo {
   border-radius: 999px;
-  background: var(--card, #fff);
+  background: #0c0c0e;
+  color: #fff;
+}
+.bv-factura {
+  bottom: 15%;
+}
+.bv-factura-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.bv-factura-cabeza > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.bv-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 12px;
+  font-weight: 600;
+}
+.bv-desglose {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: 13px;
+}
+.bv-desglose b {
   color: var(--text);
-  box-shadow: 0 1px 3px rgba(10, 10, 12, 0.1);
+  font-variant-numeric: tabular-nums;
+}
+.bv-escena:has(.bv-factura) .bv-flota-a {
+  top: auto;
+  bottom: 0;
+  right: 3%;
+}
+.bv-escena:has(.bv-factura) .bv-flota-b {
+  bottom: auto;
+  top: 17%;
+  left: 3%;
 }
 
 .bv-puntos {
   display: flex;
   gap: 6px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 .bv-puntos button {
   display: grid;
@@ -1095,51 +1334,109 @@
 .bv-acciones {
   display: grid;
   gap: 10px;
-  margin-top: auto;
-  padding-top: 20px;
-}
-/* Pantallas bajas (iPhone SE): el dibujo se recorta para que los botones se vean sin desplazar. */
-@media (max-height: 740px) {
-  .bv-ilus {
-    min-height: 0;
-  }
-  .bv-chip,
-  .bv-ilus .bv-fila:nth-of-type(4) {
-    display: none;
-  }
-  .bv-titulo {
-    margin-top: 16px;
-  }
+  padding-top: 18px;
 }
 .bv-acciones .btn {
   width: 100%;
-  min-height: 54px;
+  min-height: 56px;
   gap: 10px;
   border-radius: 999px;
+  font-size: 16px;
 }
 .bv-nota {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   color: var(--text-3);
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.45;
   text-align: center;
   text-wrap: balance;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .bv-pantalla {
-    transform: none;
+/* Pantallas bajas (iPhone SE): la escena se compacta para que los botones quepan sin desplazar. */
+@media (max-height: 720px) {
+  .bv-escena {
+    min-height: 236px;
+    margin-bottom: 8px;
+  }
+  .bv-puntos {
+    margin-top: 10px;
+  }
+  .bv-acciones {
+    gap: 8px;
+    padding-top: 12px;
+  }
+  .bv-acciones .btn {
+    min-height: 52px;
+  }
+  .bv-principal {
+    gap: 8px;
+    padding: 16px;
+  }
+  .bv-linea {
+    height: 30px;
+  }
+  .bv-principal .bv-fila:last-child,
+  .bv-presupuesto .bv-barra:last-child,
+  .bv-desglose {
+    display: none;
+  }
+  .bv-titulo {
+    font-size: 28px;
+  }
+  .bv-texto {
+    font-size: 15px;
+  }
+}
+/* Muy bajas: fuera la nota y el segundo botón se acerca. */
+@media (max-height: 600px) {
+  .bv-escena {
+    min-height: 200px;
+  }
+  .bv-nota {
+    display: none;
+  }
+  .bv-acciones .btn {
+    min-height: 50px;
   }
 }
 
-:root[data-tema='oscuro'] .bv-ilus {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: none;
+@media (prefers-reduced-motion: reduce) {
+  .bv-pieza,
+  .bv-letras {
+    transition: opacity 0.3s;
+    transform: rotate(var(--giro, 0deg));
+  }
+  .bv-letras {
+    transform: none;
+  }
+  .bv-pantalla[data-activa='true'] .bv-flota {
+    animation: none;
+  }
+  .bv-linea path,
+  .bv-anillo-uso,
+  .bv-pista::after {
+    transition: none;
+  }
 }
-:root[data-tema='oscuro'] :is(.bv-tarjeta, .bv-chip, .bv-espacios .activo) {
-  background: #1a1b1f;
-  box-shadow: none;
+
+:root[data-tema='oscuro'] .bv-escena::before {
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0));
+}
+:root[data-tema='oscuro'] :is(.bv-principal, .bv-flota, .bv-espacios) {
+  background: #1c1d21;
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.8);
+  outline: 1px solid rgba(255, 255, 255, 0.06);
+}
+:root[data-tema='oscuro'] .bv-tarjeta-negra {
+  background: linear-gradient(140deg, #f4f4f5, #c9cacd);
+  color: #0c0c0e;
+}
+:root[data-tema='oscuro'] :is(.bv-icono-solido, .bv-espacios .activo) {
+  background: #f4f4f5;
+  color: #0c0c0e;
+}
+:root[data-tema='oscuro'] .bv-anillo-pista {
+  stroke: rgba(255, 255, 255, 0.1);
 }
 
 /* ── Modo autónomo explicado ───────────────────────────────────────────── */

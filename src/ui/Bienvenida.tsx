@@ -7,36 +7,76 @@ import { BrandMark, Icon } from './Icon';
 const PANTALLAS = config.alta.bienvenida;
 const CADA_MS = 5000;
 
-/** Dibujo de cada pantalla: una pieza de la app en pequeño, con datos inventados. */
-function Ilustracion({ id }: { id: (typeof PANTALLAS)[number]['id'] }) {
+/** Una pieza flotante de la escena; `orden` escalona su entrada. */
+function Pieza({ className, orden, children }: { className: string; orden: number; children: ReactNode }) {
+  return (
+    <div className={`bv-pieza ${className}`} style={{ ['--orden' as string]: orden }}>
+      {children}
+    </div>
+  );
+}
+
+function Fila({ icono, nombre, valor }: { icono: string; nombre: string; valor: string }) {
+  return (
+    <span className="bv-fila">
+      <span className="bv-icono">
+        <Icon name={icono} size={16} />
+      </span>
+      <span>{nombre}</span>
+      <b>{valor}</b>
+    </span>
+  );
+}
+
+/** Escena de cada pantalla: piezas de la app en grande, con datos inventados. */
+function Escena({ id }: { id: (typeof PANTALLAS)[number]['id'] }) {
   if (id === 'vistazo')
     return (
-      <div className="bv-ilus" aria-hidden="true">
-        <div className="bv-tarjeta">
+      <div className="bv-escena" aria-hidden="true">
+        <Pieza className="bv-tarjeta-negra" orden={0}>
+          <span className="bv-tn-marca">
+            <BrandMark size={22} />
+          </span>
+          <span className="bv-tn-numero">•••• 4821</span>
+        </Pieza>
+        <Pieza className="bv-principal" orden={1}>
           <span className="bv-etiqueta">Patrimonio</span>
-          <b className="bv-cifra">{formatMoney(1248035)}</b>
-          {(
-            [
-              ['banco', 'Cuenta nómina', 324010],
-              ['ahorro', 'Ahorro', 890000],
-              ['efectivo', 'Efectivo', 34025],
-            ] as const
-          ).map(([icono, nombre, cents]) => (
-            <span key={nombre} className="bv-fila">
-              <span className="bv-icono">
-                <Icon name={icono} size={16} />
-              </span>
-              <span>{nombre}</span>
-              <b>{formatMoney(cents)}</b>
-            </span>
-          ))}
-        </div>
+          <b className="bv-cifra-grande">{formatMoney(1248035)}</b>
+          <svg className="bv-linea" viewBox="0 0 200 48" preserveAspectRatio="none">
+            <path d="M0 40 C 20 38, 30 30, 50 32 S 80 22, 100 24 S 140 10, 160 14 S 190 4, 200 6" />
+          </svg>
+          <Fila icono="banco" nombre="Cuenta nómina" valor={formatMoney(324010)} />
+          <Fila icono="ahorro" nombre="Ahorro" valor={formatMoney(890000)} />
+        </Pieza>
+        <Pieza className="bv-flota bv-flota-a" orden={2}>
+          <span className="bv-icono bv-icono-solido">
+            <Icon name="ingreso" size={16} />
+          </span>
+          <span>
+            <b>+1.850,00 €</b>
+            <small>Nómina · hoy</small>
+          </span>
+        </Pieza>
+        <Pieza className="bv-flota bv-flota-b" orden={3}>
+          <b>+12 %</b>
+          <small>este año</small>
+        </Pieza>
       </div>
     );
   if (id === 'control')
     return (
-      <div className="bv-ilus" aria-hidden="true">
-        <div className="bv-tarjeta">
+      <div className="bv-escena" aria-hidden="true">
+        <Pieza className="bv-anillo" orden={0}>
+          <svg viewBox="0 0 120 120">
+            <circle className="bv-anillo-pista" cx="60" cy="60" r="50" />
+            <circle className="bv-anillo-uso" cx="60" cy="60" r="50" pathLength={100} />
+          </svg>
+          <span className="bv-anillo-texto">
+            <b>68 %</b>
+            <small>del mes</small>
+          </span>
+        </Pieza>
+        <Pieza className="bv-principal bv-presupuesto" orden={1}>
           <span className="bv-etiqueta">Presupuesto de diciembre</span>
           {(
             [
@@ -56,34 +96,72 @@ function Ilustracion({ id }: { id: (typeof PANTALLAS)[number]['id'] }) {
               <b>{uso} %</b>
             </span>
           ))}
-        </div>
-        <span className="bv-chip">
-          <Icon name="calendario" size={14} /> Luz · se cobra el día 5
-        </span>
+        </Pieza>
+        <Pieza className="bv-flota bv-flota-a" orden={2}>
+          <span className="bv-icono bv-icono-solido">
+            <Icon name="luz" size={16} />
+          </span>
+          <span>
+            <b>Luz · 45,50 €</b>
+            <small>Se cobra el día 5</small>
+          </span>
+        </Pieza>
+        <Pieza className="bv-flota bv-flota-b" orden={3}>
+          <Icon name="viaje" size={16} />
+          <span>
+            <b>Viaje</b>
+            <small>70 % reunido</small>
+          </span>
+        </Pieza>
       </div>
     );
   return (
-    <div className="bv-ilus" aria-hidden="true">
-      <div className="bv-tarjeta">
+    <div className="bv-escena" aria-hidden="true">
+      <Pieza className="bv-espacios-pieza" orden={0}>
         <span className="bv-espacios">
           <span>Personal</span>
           <span className="activo">Negocio</span>
         </span>
-        <span className="bv-fila">
+      </Pieza>
+      <Pieza className="bv-principal bv-factura" orden={1}>
+        <span className="bv-factura-cabeza">
           <span className="bv-icono">
             <Icon name="facturas" size={16} />
           </span>
-          <span>Factura · Estudio Norte</span>
-          <b>{formatMoney(121000)}</b>
-        </span>
-        <span className="bv-fila">
-          <span className="bv-icono">
-            <Icon name="impuestos" size={16} />
+          <span>
+            <span className="bv-etiqueta">Factura 2026-024</span>
+            <b>Estudio Norte</b>
           </span>
-          <span>IVA del trimestre</span>
-          <b>≈ {formatMoney(63000)}</b>
+          <span className="bv-sello">
+            <Icon name="check" size={12} /> Cobrada
+          </span>
         </span>
-      </div>
+        <b className="bv-cifra-grande">{formatMoney(121000)}</b>
+        <span className="bv-desglose">
+          <span>
+            Base <b>{formatMoney(100000)}</b>
+          </span>
+          <span>
+            IVA 21 % <b>{formatMoney(21000)}</b>
+          </span>
+        </span>
+      </Pieza>
+      <Pieza className="bv-flota bv-flota-a" orden={2}>
+        <span className="bv-icono bv-icono-solido">
+          <Icon name="impuestos" size={16} />
+        </span>
+        <span>
+          <b>IVA del trimestre</b>
+          <small>≈ {formatMoney(63000)} para apartar</small>
+        </span>
+      </Pieza>
+      <Pieza className="bv-flota bv-flota-b" orden={3}>
+        <Icon name="transferencia" size={16} />
+        <span>
+          <b>Pagarme</b>
+          <small>{formatMoney(150000)}</small>
+        </span>
+      </Pieza>
     </div>
   );
 }
@@ -148,9 +226,7 @@ export function Bienvenida({
   return (
     <div className="bienvenida">
       <div className="bv-marca">
-        <span className="brand-mark">
-          <BrandMark size={30} />
-        </span>
+        <BrandMark size={26} />
         <span>Neto</span>
       </div>
 
@@ -181,9 +257,11 @@ export function Bienvenida({
               aria-hidden={i !== actual}
               data-activa={i === actual}
             >
-              <Ilustracion id={p.id} />
-              <h1 className="bv-titulo">{p.titulo}</h1>
-              <p className="bv-texto">{p.texto}</p>
+              <Escena id={p.id} />
+              <div className="bv-letras">
+                <h1 className="bv-titulo">{p.titulo}</h1>
+                <p className="bv-texto">{p.texto}</p>
+              </div>
             </div>
           ))}
         </div>
