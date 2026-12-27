@@ -1,0 +1,402 @@
+/* ── Listas agrupadas, como las de los ajustes del iPhone ─────────────────
+   Filas juntas dentro de un mismo grupo, separadas por una línea fina que empieza
+   después del icono. Menos relleno que las tarjetas: caben muchas más cosas. */
+
+.ajustes-lista {
+  display: grid;
+  gap: 26px;
+  max-width: 680px;
+}
+.lista-grupo-titulo {
+  margin: 0 0 7px 16px;
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.lista {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.lista-pie {
+  margin: 7px 16px 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.lista-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+}
+button.lista-fila {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background 0.12s ease-out;
+}
+button.lista-fila:active {
+  background: rgba(10, 10, 12, 0.06);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.lista-fila:hover {
+    background: rgba(10, 10, 12, 0.04);
+  }
+}
+button.lista-fila:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+/* La línea entre filas empieza donde empieza el texto, como en iOS. */
+.lista-fila + .lista-fila::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 56px;
+  border-top: 1px solid var(--line);
+}
+.lista-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--fill, rgba(10, 10, 12, 0.06));
+  color: var(--text);
+}
+.lista-texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+.lista-texto small {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lista-valor {
+  overflow: hidden;
+  max-width: 45%;
+  color: var(--text-3);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lista-flecha {
+  display: grid;
+  flex: none;
+  color: var(--text-3);
+  opacity: 0.7;
+}
+.lista-perfil {
+  min-height: 72px;
+}
+.lista-perfil .lista-texto b {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.lista-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #3a3b40, #0c0c0e);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 650;
+}
+.lista-perfil + .lista-fila::before {
+  left: 74px;
+}
+
+/* Página de una sección: «‹ Ajustes» arriba y su contenido, sin repetir el título. */
+.ajustes-cabecera {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.ajustes-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ajustes-volver:active {
+  background: rgba(10, 10, 12, 0.06);
+}
+.ajustes-sub {
+  max-width: 680px;
+}
+.ajustes-sub > .card > .card-header:first-child:has(> .card-title:only-child),
+.ajustes-sub > .card > .card-title:first-child {
+  display: none;
+}
+.ajustes-sub > .card > .card-header:first-child > .card-title,
+.ajustes-sub > .card > .card-header:first-child > div > .card-title {
+  font-size: 15px;
+  color: var(--text-3);
+}
+
+[data-tema='oscuro'] .lista-avatar {
+  background: linear-gradient(145deg, #f4f4f5, #c9cacd);
+  color: #0c0c0e;
+}
+[data-tema='oscuro'] button.lista-fila:active,
+[data-tema='oscuro'] .ajustes-volver:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-tema='oscuro'] button.lista-fila:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+@media (max-width: 640px) {
+  .ajustes-lista {
+    gap: 22px;
+  }
+  .ajustes-sub > .card {
+    padding: 18px;
+    border-radius: 20px;
+  }
+}
+
+/* Un interruptor siempre a la derecha de su texto, también en el móvil. */
+.setting-row:has(> .switch) {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Filas de datos sin icono: la línea empieza en el borde del texto. */
+.lista-sin-iconos .lista-fila + .lista-fila::before {
+  left: 14px;
+}
+.lista-cifra {
+  flex: none;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.lista-cifra.negativo {
+  color: var(--danger);
+}
+.primera-mayuscula::first-letter {
+  text-transform: uppercase;
+}
+
+/* ── Informes y Presupuestos en el móvil: menos relleno, listas en vez de tarjetas ── */
+@media (max-width: 640px) {
+  .informes.stack,
+  .budget-main-column.stack {
+    gap: 18px;
+  }
+  .informes > .card {
+    padding: 18px;
+    border-radius: 20px;
+  }
+  /* Previsión: las tres cajas pasan a ser tres filas. */
+  .neto-forecast {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--card-sunken, rgba(10, 10, 12, 0.04));
+  }
+  .neto-forecast > .widget {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .neto-forecast > .widget + .widget {
+    border-top: 1px solid var(--line);
+  }
+  .neto-forecast > .widget strong {
+    font-size: 16px;
+  }
+
+  /* Límites por categoría: una sola lista, una fila por categoría. */
+  .envelope-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .envelope-grid > .card.budget-card {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 2px 12px;
+    min-height: 0;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .envelope-grid > .card.budget-card + .card.budget-card {
+    border-top: 1px solid var(--line);
+  }
+  .envelope-grid .budget-card-top,
+  .envelope-grid .budget-card-bottom {
+    display: contents;
+  }
+  .envelope-grid .budget-card .finance-avatar {
+    grid-row: 1 / 3;
+    grid-column: 1;
+    width: 34px;
+    height: 34px;
+  }
+  .envelope-grid .budget-card h3 {
+    grid-row: 1;
+    grid-column: 2 / 4;
+    margin: 0;
+    font-size: 16px;
+  }
+  .envelope-grid .budget-remaining {
+    grid-row: 1 / 3;
+    grid-column: 4;
+    display: grid;
+    justify-items: end;
+    gap: 0;
+    margin: 0;
+    text-align: right;
+  }
+  .envelope-grid .budget-remaining strong {
+    font-size: 18px;
+    line-height: 1.2;
+  }
+  .envelope-grid .budget-remaining span {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  .envelope-grid .budget-figures {
+    grid-row: 2;
+    grid-column: 2 / 4;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+  }
+  .envelope-grid .budget-figures b {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+    font-weight: 600;
+  }
+  .envelope-grid .budget-card .fill-track {
+    grid-row: 3;
+    grid-column: 1 / 5;
+    height: 6px;
+    margin: 8px 0 2px;
+  }
+  .envelope-grid .budget-status {
+    grid-row: 4;
+    grid-column: 1 / 3;
+    font-size: 12.5px;
+  }
+  .envelope-grid .budget-card .btn-sm {
+    grid-row: 4;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .envelope-grid .budget-card-top .btn-sm {
+    grid-column: 3;
+  }
+  .envelope-grid .budget-card-bottom .btn-sm {
+    grid-column: 4;
+  }
+  /* «374,40 € de 550,00 €»: sin las palabras Gastado y Límite, que no caben al lado del nombre. */
+  .envelope-grid .budget-figures span {
+    display: inline;
+    font-size: 0;
+  }
+  .envelope-grid .budget-figures b {
+    margin: 0;
+    color: var(--text-3);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .envelope-grid .budget-figures span + span::before {
+    content: ' de ';
+    font-size: 12.5px;
+    white-space: pre;
+  }
+}
+
+/* Iconos de presupuesto: más pequeños y de trazo fino, con un aro de progreso delgado. */
+.envelope-grid .card.budget-card .finance-avatar {
+  width: 40px;
+  height: 40px;
+}
+.envelope-grid .card.budget-card .finance-avatar::before {
+  inset: 2px;
+}
+.envelope-grid .card.budget-card .finance-avatar svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.5;
+}
+@media (max-width: 640px) {
+  .envelope-grid .card.budget-card .finance-avatar {
+    width: 34px;
+    height: 34px;
+  }
+  .envelope-grid .card.budget-card .finance-avatar svg {
+    width: 15px;
+    height: 15px;
+  }
+}

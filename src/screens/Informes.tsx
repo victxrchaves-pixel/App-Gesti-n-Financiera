@@ -34,8 +34,7 @@ export function Informes({ negocio = false }: { negocio?: boolean }) {
           negocio ? 'Facturación y gastos sin IVA, por fecha de emisión' : 'Ingresos, gastos y ahorro personal'
         }
       />
-      <div className="stack">
-        {' '}
+      <div className="stack informes">
         <section className="card evolution-card">
           <div className="card-header">
             <div>
@@ -63,17 +62,23 @@ export function Informes({ negocio = false }: { negocio?: boolean }) {
           />
         </section>
         <Prevision negocio={negocio} />
-        <section className="card biz-stack">
-          <h2 className="card-title">Balance por mes</h2>
-          {[...serie].reverse().map((s) => (
-            <div key={s.mes} className="biz-line biz-item">
-              <span>{monthLabel(s.mes)}</span>
-              <small>
-                Ingresos {formatMoney(s.ingresos)} · Gastos {formatMoney(s.gastos)}
-              </small>
-              <b>{formatMoney(s.ingresos - s.gastos)}</b>
-            </div>
-          ))}
+        <section className="lista-grupo informes-balance">
+          <h2 className="lista-grupo-titulo">Balance por mes</h2>
+          <div className="lista lista-sin-iconos">
+            {[...serie].reverse().map((s) => (
+              <div key={s.mes} className="lista-fila">
+                <span className="lista-texto">
+                  <span className="primera-mayuscula">{monthLabel(s.mes)}</span>
+                  <small>
+                    Ingresos {formatMoney(s.ingresos)} · Gastos {formatMoney(s.gastos)}
+                  </small>
+                </span>
+                <b className={`lista-cifra${s.ingresos - s.gastos < 0 ? ' negativo' : ''}`}>
+                  {formatMoney(s.ingresos - s.gastos)}
+                </b>
+              </div>
+            ))}
+          </div>
         </section>
       </div>
     </>

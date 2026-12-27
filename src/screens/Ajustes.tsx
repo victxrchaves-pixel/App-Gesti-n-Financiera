@@ -6,7 +6,7 @@ import { useEspacio } from '../ui/Espacio';
 const revision = db.name + '.revision';
 import { COLORES_UX, colorCategoriaSugerido } from '../lib/colors';
 import { ColorPicker } from '../ui/ColorPicker';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { Seguridad } from '../ui/Seguridad';
 import { cifrar, descifrar, esCifrada } from '../lib/seguridad';
@@ -17,7 +17,9 @@ import { crearCopia, nombreArchivoCopia, restaurarCopia, resumenCopia, validarCo
 import { guardarArchivo } from '../lib/platform';
 import { PageHeader } from '../layout/Shell';
 import { ir } from '../router';
-import { Icon } from '../ui/Icon';
+import { Icon, type IconName } from '../ui/Icon';
+import { useCuenta } from '../ui/useCuenta';
+import { perfilNegocio } from '../lib/facturas';
 import { CategoryIcon } from '../ui/CategoryIcon';
 import { CATALOGO_ICONOS, iconoCategoria } from '../lib/iconos';
 import { useConfirm, useToast } from '../ui/Modal';
@@ -198,8 +200,103 @@ function BloqueCategorias({
   );
 }
 
+type Seccion =
+  'perfil' | 'negocio' | 'inicio' | 'fondo' | 'apariencia' | 'categorias' | 'seguridad' | 'copia' | 'datos';
+const SECCIONES: Seccion[] = [
+  'perfil',
+  'negocio',
+  'inicio',
+  'fondo',
+  'apariencia',
+  'categorias',
+  'seguridad',
+  'copia',
+  'datos',
+];
+
+function leerSeccion(): Seccion | null {
+  const s = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('s') as Seccion | null;
+  return s && SECCIONES.includes(s) ? s : null;
+}
+
+/** La sección abierta va en la dirección (#/ajustes?s=…), así el gesto de volver del móvil funciona. */
+function useSeccion() {
+  const [seccion, setSeccion] = useState(leerSeccion);
+  useEffect(() => {
+    const on = () => setSeccion(leerSeccion());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  useEffect(() => {
+    document.querySelector('.main')?.scrollTo(0, 0);
+  }, [seccion]);
+  return seccion;
+}
+
+let desdeLista = false;
+function abrir(s: Seccion) {
+  desdeLista = true;
+  window.location.hash = `#/ajustes?s=${s}`;
+}
+function volver() {
+  if (desdeLista) {
+    desdeLista = false;
+    window.history.back();
+  } else ir('ajustes');
+}
+
+/** Grupo de filas como los de los ajustes del iPhone: título pequeño, filas juntas y una nota debajo. */
+function Grupo({ titulo, pie, children }: { titulo?: string; pie?: string; children: ReactNode }) {
+  return (
+    <section className="lista-grupo">
+      {titulo && <h2 className="lista-grupo-titulo">{titulo}</h2>}
+      <div className="lista">{children}</div>
+      {pie && <p className="lista-pie">{pie}</p>}
+    </section>
+  );
+}
+
+function Fila({
+  icono,
+  titulo,
+  valor,
+  onClick,
+  children,
+}: {
+  icono: IconName;
+  titulo: string;
+  valor?: string;
+  onClick?: () => void;
+  children?: ReactNode;
+}) {
+  const contenido = (
+    <>
+      <span className="lista-icono" aria-hidden="true">
+        <Icon name={icono} size={17} />
+      </span>
+      <span className="lista-texto">{titulo}</span>
+      {valor && <span className="lista-valor">{valor}</span>}
+      {children}
+      {onClick && (
+        <span className="lista-flecha" aria-hidden="true">
+          <Icon name="derecha" size={16} />
+        </span>
+      )}
+    </>
+  );
+  return onClick ? (
+    <button type="button" className="lista-fila" onClick={onClick}>
+      {contenido}
+    </button>
+  ) : (
+    <div className="lista-fila">{contenido}</div>
+  );
+}
+
 export function Ajustes() {
   const espacio = useEspacio();
+  const seccion = useSeccion();
+  const cuenta = useCuenta();
   const ajustes = useAjustes();
   const categorias = useCategorias();
   const movimientos = useMovimientos();
@@ -321,219 +418,317 @@ export function Ajustes() {
     ir('inicio');
   };
 
+  const pinActivo = !!localStorage.getItem('neto.pin.' + db.name);
+  const prioridad = config.alta.prioridades.find((p) => p.id === ajustes.perfil?.prioridad);
+  const TEMAS = { claro: 'Claro', oscuro: 'Oscuro', sistema: 'Automático' } as const;
+
+  if (seccion) {
+    const titulos: Record<Seccion, string> = {
+      perfil: 'Tu perfil',
+      negocio: 'Tu negocio',
+      inicio: 'Tu Inicio',
+      fondo: 'Fondo y modo oscuro',
+      apariencia: 'Apariencia y colores',
+      categorias: 'Categorías',
+      seguridad: 'Seguridad y recuperación',
+      copia: 'Copia de seguridad',
+      datos: 'Datos de ejemplo y borrado',
+    };
+    return (
+      <>
+        <header className="page-header ajustes-cabecera">
+          <button type="button" className="ajustes-volver" onClick={volver}>
+            <Icon name="izquierda" size={20} />
+            Ajustes
+          </button>
+          <h1 className="page-title">{titulos[seccion]}</h1>
+        </header>
+        <div className="stack ajustes-sub">
+          {seccion === 'perfil' && (
+            <>
+              <section className="card">
+                <div className="field" style={{ maxWidth: 360 }}>
+                  <label className="field-label" htmlFor="aj-nombre">
+                    Tu nombre
+                  </label>
+                  <input
+                    id="aj-nombre"
+                    className="input"
+                    value={nombre ?? ajustes.nombre}
+                    maxLength={40}
+                    onChange={(e) => setNombre(e.target.value)}
+                    onBlur={() => {
+                      if (nombre !== null) {
+                        void guardarAjustes({ nombre: nombre.trim() });
+                        setNombre(null);
+                      }
+                    }}
+                  />
+                  <span className="field-hint">Para saludarte en Inicio.</span>
+                </div>
+              </section>
+
+              <CuentaAjustes />
+            </>
+          )}
+          {seccion === 'negocio' && <PerfilNegocioCard perfil={ajustes.negocio} />}
+          {seccion === 'inicio' && <PerfilInicioCard perfil={ajustes.perfil} />}
+          {seccion === 'fondo' && <FondoAjustes ajustes={ajustes} />}
+          {seccion === 'seguridad' && <Seguridad />}
+          {seccion === 'apariencia' && (
+            <>
+              <section className="card">
+                <div className="card-header">
+                  <h2 className="card-title">Apariencia y colores</h2>
+                </div>
+                <p className="muted">
+                  Colores para entender los datos: ingresos en verde, gastos en rojo y categorías diferenciadas.
+                  Personaliza lo que quieras; cada elección se guarda en este navegador y en tus copias de seguridad.
+                </p>
+                <div className="stack">
+                  <ColorPicker
+                    etiqueta="Color de destaque"
+                    valor={ajustes.colorAcento ?? '#444444'}
+                    onChange={(colorAcento) => {
+                      void guardarAjustes({ colorAcento });
+                    }}
+                    restablecer={() => {
+                      void guardarAjustes({ colorAcento: null });
+                    }}
+                    textoRestablecer="Sin destaque de color"
+                  />
+                  <ColorPicker
+                    etiqueta="Gráfico de ingresos"
+                    valor={ajustes.colorIngresos ?? COLORES_UX.ingreso}
+                    onChange={(colorIngresos) => {
+                      void guardarAjustes({ colorIngresos });
+                    }}
+                    restablecer={() => {
+                      void guardarAjustes({ colorIngresos: null });
+                    }}
+                  />
+                  <ColorPicker
+                    etiqueta="Gráfico de gastos"
+                    valor={ajustes.colorGastos ?? COLORES_UX.gasto}
+                    onChange={(colorGastos) => {
+                      void guardarAjustes({ colorGastos });
+                    }}
+                    restablecer={() => {
+                      void guardarAjustes({ colorGastos: null });
+                    }}
+                  />
+                  <ColorPicker
+                    etiqueta="Gráfico de inversiones"
+                    valor={ajustes.colorInversiones ?? COLORES_UX.inversion}
+                    onChange={(colorInversiones) => {
+                      void guardarAjustes({ colorInversiones });
+                    }}
+                    restablecer={() => {
+                      void guardarAjustes({ colorInversiones: null });
+                    }}
+                  />
+                </div>
+                <p className="field-hint">
+                  El destaque se aplica a la navegación, tarjetas y controles. Los colores claros se oscurecen en textos
+                  y trazos para conservar el contraste. Los presupuestos se personalizan al crearlos o editarlos.
+                </p>
+              </section>
+            </>
+          )}
+          {seccion === 'categorias' && (
+            <>
+              <section className="card">
+                <div className="card-header">
+                  <h2 className="card-title">Categorías</h2>
+                </div>
+                <div className="grid grid-2" style={{ gap: 32 }}>
+                  <BloqueCategorias tipo="gasto" categorias={categorias} usos={usos} />
+                  <BloqueCategorias tipo="ingreso" categorias={categorias} usos={usos} />
+                </div>
+              </section>
+            </>
+          )}
+          {seccion === 'copia' && (
+            <>
+              <section className="card">
+                <div className="card-header">
+                  <h2 className="card-title">Copia de seguridad</h2>
+                </div>
+                <p className="muted" style={{ margin: '0 0 18px', maxWidth: 620 }}>
+                  Tus datos solo están en este ordenador. Guarda una copia de vez en cuando (por ejemplo, en un disco
+                  externo o en tu nube) para no perderlos si cambias de ordenador.
+                </p>
+                <div className="biz-stack">
+                  <label className="field">
+                    Contraseña de la copia · opcional
+                    <input
+                      className="input"
+                      type="password"
+                      autoComplete="new-password"
+                      value={clave}
+                      onChange={(e) => escribir(e.target.value)}
+                    />
+                  </label>
+                  {clave && (
+                    <label className="field">
+                      Repetir para guardar
+                      <input
+                        className="input"
+                        type="password"
+                        autoComplete="new-password"
+                        value={segunda}
+                        onChange={(e) => repetir(e.target.value)}
+                      />
+                    </label>
+                  )}
+                  <small>
+                    Para cifrar usa 12 caracteres o más. Para restaurar, escribe la contraseña antes de elegir el
+                    archivo. No se puede recuperar.
+                  </small>
+                </div>
+                <p className="backup-last">
+                  Última copia:{' '}
+                  {ajustes.ultimaCopiaEn
+                    ? new Date(ajustes.ultimaCopiaEn).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })
+                    : 'Todavía no has guardado una copia'}
+                </p>
+                <div className="page-actions">
+                  <button className="btn btn-primary" onClick={() => void exportar()}>
+                    <Icon name="descargar" size={16} stroke={2} />
+                    {clave ? 'Guardar copia cifrada' : 'Guardar copia sin cifrar'}
+                  </button>
+                  <button className="btn btn-secondary" onClick={() => archivo.current?.click()}>
+                    <Icon name="subir" size={16} stroke={2} />
+                    Restaurar copia
+                  </button>
+                  <input
+                    ref={archivo}
+                    type="file"
+                    accept=".json,application/json"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) void restaurar(f);
+                    }}
+                  />
+                </div>
+              </section>
+            </>
+          )}
+          {seccion === 'datos' && (
+            <>
+              <section className="card">
+                <div className="card-header">
+                  <h2 className="card-title">Datos</h2>
+                </div>
+                <div className="stack" style={{ gap: 18 }}>
+                  <div className="setting-row">
+                    <div className="setting-text">
+                      <div className="setting-title">Datos de ejemplo</div>
+                      <div className="setting-desc">Abre una demo independiente de tus cuentas.</div>
+                    </div>
+                    <a href="?demo=negocio#/inicio" className="btn btn-secondary">
+                      Probar Personal
+                    </a>
+                    <a href="?demo=negocio#/negocio" className="btn btn-secondary">
+                      Probar Negocio
+                    </a>
+                  </div>
+                  <div className="setting-row">
+                    <div className="setting-text">
+                      <div className="setting-title">Borrar todos los datos</div>
+                      <div className="setting-desc">Deja Neto como recién instalada.</div>
+                    </div>
+                    <button className="btn btn-danger" onClick={() => void borrar()}>
+                      Borrar todo
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
-      <PageHeader
-        titulo="Ajustes"
-        acciones={
-          <button className="btn btn-secondary" onClick={() => iniciarGuia(espacio)}>
-            Ver guía
+      <PageHeader titulo="Ajustes" />
+      <div className="ajustes-lista">
+        <Grupo>
+          <button type="button" className="lista-fila lista-perfil" onClick={() => abrir('perfil')}>
+            <span className="lista-avatar" aria-hidden="true">
+              {(ajustes.nombre.trim()[0] ?? 'N').toUpperCase()}
+            </span>
+            <span className="lista-texto">
+              <b>{ajustes.nombre.trim() || 'Tu nombre'}</b>
+              <small>{cuenta.email ?? 'Tus datos, solo en este dispositivo'}</small>
+            </span>
+            <span className="lista-flecha" aria-hidden="true">
+              <Icon name="derecha" size={16} />
+            </span>
           </button>
-        }
-      />
-      <div className="stack">
-        <section className="card">
-          <div className="field" style={{ maxWidth: 360 }}>
-            <label className="field-label" htmlFor="aj-nombre">
-              Tu nombre
-            </label>
-            <input
-              id="aj-nombre"
-              className="input"
-              value={nombre ?? ajustes.nombre}
-              maxLength={40}
-              onChange={(e) => setNombre(e.target.value)}
-              onBlur={() => {
-                if (nombre !== null) {
-                  void guardarAjustes({ nombre: nombre.trim() });
-                  setNombre(null);
-                }
-              }}
-            />
-            <span className="field-hint">Para saludarte en Inicio.</span>
-          </div>
-        </section>
+        </Grupo>
 
-        <CuentaAjustes />
-
-        <section className="card">
-          <div className="setting-row">
-            <div className="setting-text">
-              <div className="setting-title">Modo autónomo</div>
-              <div className="setting-desc">
-                Añade un espacio Negocio, separado del personal: su inicio, sus cuentas, facturas, gastos e impuestos.
-                Cambias de uno a otro con el selector de arriba del menú.
-              </div>
-            </div>
+        <Grupo
+          titulo="General"
+          pie="El modo autónomo añade un espacio Negocio, separado del personal, con sus cuentas, facturas, gastos e impuestos. No se borra nada al desactivarlo."
+        >
+          <Fila icono="negocio" titulo="Modo autónomo">
             <Switch activo={ajustes.autonomo} onChange={(v) => void cambiarAutonomo(v)} etiqueta="Modo autónomo" />
-          </div>
-        </section>
-
-        {ajustes.autonomo && <PerfilNegocioCard perfil={ajustes.negocio} />}
-
-        <PerfilInicioCard perfil={ajustes.perfil} />
-        <FondoAjustes ajustes={ajustes} />
-        <Seguridad />
-
-        <section className="card">
-          <div className="card-header">
-            <h2 className="card-title">Apariencia y colores</h2>
-          </div>
-          <p className="muted">
-            Colores para entender los datos: ingresos en verde, gastos en rojo y categorías diferenciadas. Personaliza
-            lo que quieras; cada elección se guarda en este navegador y en tus copias de seguridad.
-          </p>
-          <div className="stack">
-            <ColorPicker
-              etiqueta="Color de destaque"
-              valor={ajustes.colorAcento ?? '#444444'}
-              onChange={(colorAcento) => {
-                void guardarAjustes({ colorAcento });
-              }}
-              restablecer={() => {
-                void guardarAjustes({ colorAcento: null });
-              }}
-              textoRestablecer="Sin destaque de color"
+          </Fila>
+          {ajustes.autonomo && (
+            <Fila
+              icono="facturas"
+              titulo="Tu negocio"
+              valor={perfilNegocio(ajustes.negocio).actividad === 'empresarial' ? 'Empresarial' : 'Profesional'}
+              onClick={() => abrir('negocio')}
             />
-            <ColorPicker
-              etiqueta="Gráfico de ingresos"
-              valor={ajustes.colorIngresos ?? COLORES_UX.ingreso}
-              onChange={(colorIngresos) => {
-                void guardarAjustes({ colorIngresos });
-              }}
-              restablecer={() => {
-                void guardarAjustes({ colorIngresos: null });
-              }}
-            />
-            <ColorPicker
-              etiqueta="Gráfico de gastos"
-              valor={ajustes.colorGastos ?? COLORES_UX.gasto}
-              onChange={(colorGastos) => {
-                void guardarAjustes({ colorGastos });
-              }}
-              restablecer={() => {
-                void guardarAjustes({ colorGastos: null });
-              }}
-            />
-            <ColorPicker
-              etiqueta="Gráfico de inversiones"
-              valor={ajustes.colorInversiones ?? COLORES_UX.inversion}
-              onChange={(colorInversiones) => {
-                void guardarAjustes({ colorInversiones });
-              }}
-              restablecer={() => {
-                void guardarAjustes({ colorInversiones: null });
-              }}
-            />
-          </div>
-          <p className="field-hint">
-            El destaque se aplica a la navegación, tarjetas y controles. Los colores claros se oscurecen en textos y
-            trazos para conservar el contraste. Los presupuestos se personalizan al crearlos o editarlos.
-          </p>
-        </section>
-        <section className="card">
-          <div className="card-header">
-            <h2 className="card-title">Categorías</h2>
-          </div>
-          <div className="grid grid-2" style={{ gap: 32 }}>
-            <BloqueCategorias tipo="gasto" categorias={categorias} usos={usos} />
-            <BloqueCategorias tipo="ingreso" categorias={categorias} usos={usos} />
-          </div>
-        </section>
+          )}
+          <Fila icono="inicio" titulo="Tu Inicio" valor={prioridad?.titulo} onClick={() => abrir('inicio')} />
+        </Grupo>
 
-        <section className="card">
-          <div className="card-header">
-            <h2 className="card-title">Copia de seguridad</h2>
-          </div>
-          <p className="muted" style={{ margin: '0 0 18px', maxWidth: 620 }}>
-            Tus datos solo están en este ordenador. Guarda una copia de vez en cuando (por ejemplo, en un disco externo
-            o en tu nube) para no perderlos si cambias de ordenador.
-          </p>
-          <div className="biz-stack">
-            <label className="field">
-              Contraseña de la copia · opcional
-              <input
-                className="input"
-                type="password"
-                autoComplete="new-password"
-                value={clave}
-                onChange={(e) => escribir(e.target.value)}
-              />
-            </label>
-            {clave && (
-              <label className="field">
-                Repetir para guardar
-                <input
-                  className="input"
-                  type="password"
-                  autoComplete="new-password"
-                  value={segunda}
-                  onChange={(e) => repetir(e.target.value)}
-                />
-              </label>
-            )}
-            <small>
-              Para cifrar usa 12 caracteres o más. Para restaurar, escribe la contraseña antes de elegir el archivo. No
-              se puede recuperar.
-            </small>
-          </div>
-          <p className="backup-last">
-            Última copia:{' '}
-            {ajustes.ultimaCopiaEn
-              ? new Date(ajustes.ultimaCopiaEn).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })
-              : 'Todavía no has guardado una copia'}
-          </p>
-          <div className="page-actions">
-            <button className="btn btn-primary" onClick={() => void exportar()}>
-              <Icon name="descargar" size={16} stroke={2} />
-              {clave ? 'Guardar copia cifrada' : 'Guardar copia sin cifrar'}
-            </button>
-            <button className="btn btn-secondary" onClick={() => archivo.current?.click()}>
-              <Icon name="subir" size={16} stroke={2} />
-              Restaurar copia
-            </button>
-            <input
-              ref={archivo}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) void restaurar(f);
-              }}
-            />
-          </div>
-        </section>
+        <Grupo titulo="Apariencia">
+          <Fila
+            icono="montana"
+            titulo="Fondo"
+            valor={TEMAS[ajustes.tema ?? 'sistema']}
+            onClick={() => abrir('fondo')}
+          />
+          <Fila icono="diseno" titulo="Colores" onClick={() => abrir('apariencia')} />
+          <Fila
+            icono="presupuestos"
+            titulo="Categorías"
+            valor={String(categorias.length)}
+            onClick={() => abrir('categorias')}
+          />
+        </Grupo>
 
-        <section className="card">
-          <div className="card-header">
-            <h2 className="card-title">Datos</h2>
-          </div>
-          <div className="stack" style={{ gap: 18 }}>
-            <div className="setting-row">
-              <div className="setting-text">
-                <div className="setting-title">Datos de ejemplo</div>
-                <div className="setting-desc">Abre una demo independiente de tus cuentas.</div>
-              </div>
-              <a href="?demo=negocio#/inicio" className="btn btn-secondary">
-                Probar Personal
-              </a>
-              <a href="?demo=negocio#/negocio" className="btn btn-secondary">
-                Probar Negocio
-              </a>
-            </div>
-            <div className="setting-row">
-              <div className="setting-text">
-                <div className="setting-title">Borrar todos los datos</div>
-                <div className="setting-desc">Deja Neto como recién instalada.</div>
-              </div>
-              <button className="btn btn-danger" onClick={() => void borrar()}>
-                Borrar todo
-              </button>
-            </div>
-          </div>
-        </section>
+        <Grupo titulo="Privacidad y datos">
+          <Fila
+            icono="escudo"
+            titulo="Seguridad"
+            valor={pinActivo ? 'PIN activado' : undefined}
+            onClick={() => abrir('seguridad')}
+          />
+          <Fila
+            icono="descargar"
+            titulo="Copia de seguridad"
+            valor={
+              ajustes.ultimaCopiaEn
+                ? new Date(ajustes.ultimaCopiaEn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+                : 'Nunca'
+            }
+            onClick={() => abrir('copia')}
+          />
+          <Fila icono="papelera" titulo="Datos de ejemplo y borrado" onClick={() => abrir('datos')} />
+        </Grupo>
+
+        <Grupo titulo="Ayuda">
+          <Fila icono="check" titulo="Ver la guía de Neto" onClick={() => iniciarGuia(espacio)} />
+        </Grupo>
       </div>
     </>
   );

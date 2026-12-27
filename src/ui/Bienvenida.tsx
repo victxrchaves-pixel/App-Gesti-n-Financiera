@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { config } from '../config/neto.config';
 import { formatMoney } from '../lib/money';
 import { LogoGoogle } from './CuentaFlujo';
-import { BrandMark, Icon } from './Icon';
+import { BrandMark, Icon, Logotipo } from './Icon';
 
 const PANTALLAS = config.alta.bienvenida;
 const CADA_MS = 5000;
@@ -226,8 +226,7 @@ export function Bienvenida({
   return (
     <div className="bienvenida">
       <div className="bv-marca">
-        <BrandMark size={26} />
-        <span>Neto</span>
+        <Logotipo size={26} />
       </div>
 
       <section

@@ -7,6 +7,7 @@ import './styles/cristal.css';
 import './styles/comercial.css';
 import './styles/neto.css';
 import './styles/cuenta.css';
+import './styles/listas.css';
 import './styles/movil.css';
 import { demo } from './db/db';
 import { hayRastroDeSesion, iniciar } from './lib/nube';
