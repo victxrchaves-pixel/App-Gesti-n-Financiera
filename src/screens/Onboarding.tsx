@@ -1,10 +1,10 @@
 import { guardarMeta } from '../db/goals';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { aplicarPlanPorcentajes } from '../db/budgets';
 import { db } from '../db/db';
 import { guardarPagoFijo } from '../db/recurring';
-import { completarInicio, crearCuenta, guardarPerfilNegocio } from '../db/repo';
+import { completarInicio, crearCuenta, guardarAjustes, guardarPerfilNegocio } from '../db/repo';
 import type { Categoria, PerfilUso, PrioridadNeto, UsoNeto } from '../db/types';
 import { monthKey, todayISO } from '../lib/dates';
 import { perfilNegocio, retencionSugerida } from '../lib/facturas';
@@ -16,11 +16,13 @@ import { ir } from '../router';
 import { AmountInput, useAmountField } from '../ui/AmountInput';
 import { Bienvenida } from '../ui/Bienvenida';
 import { CategoryIcon } from '../ui/CategoryIcon';
-import { Icon } from '../ui/Icon';
+import { BrandMark, Icon } from '../ui/Icon';
 import { Opcion } from '../ui/Opcion';
 import { Segmented } from '../ui/Segmented';
 import { Switch } from '../ui/Switch';
 import { conGoogle, entrarConGoogle, seguirTrasGoogle } from '../lib/nube';
+import { preferenciasAvisos } from '../lib/avisos';
+import { comoLleganAvisos, estadoPermiso, pedirPermiso, type Permiso } from '../lib/notificaciones';
 import { useCuenta } from '../ui/useCuenta';
 import { useSync } from '../ui/useSync';
 
@@ -47,6 +49,7 @@ type Paso =
   | 'fijos'
   | 'presupuesto'
   | 'meta'
+  | 'avisos'
   | 'listo';
 
 const WIDGET_TEXTO: Record<Widget, string> = {
@@ -56,39 +59,33 @@ const WIDGET_TEXTO: Record<Widget, string> = {
   balance: 'Balance del mes',
 };
 
-/** Lo que hace el modo autónomo, contado antes de pedir ningún dato. */
+/** Lo que hace el modo autónomo, en tres pasos, antes de pedir ningún dato. */
 const EXPLICA_AUTONOMO = [
   {
     icono: 'negocio',
     titulo: 'Dos espacios, sin mezclar',
-    texto:
-      'Personal y Negocio tienen sus propias cuentas, movimientos e informes. Cambias de uno a otro con el selector de arriba.',
+    texto: 'Personal y Negocio tienen sus propias cuentas e informes. Cambias de uno a otro arriba.',
   },
   {
     icono: 'facturas',
-    titulo: 'Tus facturas, con IVA y retención',
+    titulo: 'Facturas, gastos e impuestos',
     texto:
-      'Apunta las facturas que haces con tu programa de facturación. Neto calcula el IVA y la retención y te dice cuáles faltan por cobrar.',
-  },
-  {
-    icono: 'gastos',
-    titulo: 'Gastos deducibles',
-    texto: 'Guarda los tickets y facturas de tus gastos. Neto propone qué parte puedes deducir según el tipo de gasto.',
-  },
-  {
-    icono: 'impuestos',
-    titulo: 'Impuestos de cada trimestre',
-    texto:
-      'Una estimación del IVA (modelo 303) y del pago a cuenta del IRPF (modelo 130), y cuánto apartar para la renta.',
+      'Apunta las facturas que haces y los gastos del negocio. Neto calcula el IVA, la retención y lo que te tocará pagar cada trimestre.',
   },
   {
     icono: 'transferencia',
     titulo: 'Págate un sueldo',
-    texto: 'Pasa dinero del negocio a tu cuenta personal con «Pagarme» y verás lo que te queda para vivir.',
+    texto: 'Pasa dinero del negocio a lo personal con «Pagarme» y verás lo que te queda para vivir.',
   },
 ] as const;
 
-/** Esqueleto de cada paso: título grande arriba, contenido y la acción principal abajo. */
+/** Por qué paso va el alta, para la barra de progreso de cada paso. */
+const ProgresoAlta = createContext({ indice: 0, total: 1 });
+
+/**
+ * Esqueleto de cada paso: arriba, fijos y flotando, volver, el progreso y «Saltar»; el título
+ * grande y el contenido; abajo, fijo, un único botón. Sin `accion`, el paso avanza al elegir.
+ */
 function PasoAlta({
   titulo,
   texto,
@@ -96,44 +93,65 @@ function PasoAlta({
   atras,
   accion,
   deshabilitada = false,
-  secundaria,
+  saltar,
   onSubmit,
 }: {
   titulo: string;
   texto?: ReactNode;
   children?: ReactNode;
   atras?: () => void;
-  accion: string;
+  accion?: string;
   deshabilitada?: boolean;
-  secundaria?: { texto: string; onClick: () => void };
-  onSubmit: () => void;
+  saltar?: () => void;
+  onSubmit?: () => void;
 }) {
+  const { indice, total } = useContext(ProgresoAlta);
   return (
     <form
       className="alta-paso"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!deshabilitada) onSubmit();
+        if (!deshabilitada && onSubmit) onSubmit();
       }}
     >
+      <div className="alta-arriba">
+        <div className="alta-arriba-fila">
+          {atras ? (
+            <button type="button" className="alta-volver" aria-label="Atrás" onClick={atras}>
+              <Icon name="izquierda" size={20} />
+            </button>
+          ) : (
+            <span className="alta-hueco" />
+          )}
+          <div
+            className="alta-progreso"
+            role="progressbar"
+            aria-label="Progreso"
+            aria-valuemin={1}
+            aria-valuemax={total}
+            aria-valuenow={indice + 1}
+          >
+            <span style={{ width: `${((indice + 1) / total) * 100}%` }} />
+          </div>
+          {saltar ? (
+            <button type="button" className="alta-saltar" onClick={saltar}>
+              Saltar
+            </button>
+          ) : (
+            <span className="alta-hueco" />
+          )}
+        </div>
+      </div>
       <h1 className="onboarding-title">{titulo}</h1>
       {texto && <p className="onboarding-text">{texto}</p>}
       {children}
-      <div className="modal-footer alta-pie">
-        {secundaria && (
-          <button type="button" className="btn btn-ghost left" onClick={secundaria.onClick}>
-            {secundaria.texto}
+      {accion && (
+        <div className="modal-footer alta-pie">
+          <button className="btn btn-primary btn-lg" type="submit" disabled={deshabilitada}>
+            {accion}
           </button>
-        )}
-        {atras && (
-          <button type="button" className="btn btn-ghost" onClick={atras}>
-            Atrás
-          </button>
-        )}
-        <button className="btn btn-primary btn-lg" type="submit" disabled={deshabilitada}>
-          {accion}
-        </button>
-      </div>
+        </div>
+      )}
     </form>
   );
 }
@@ -174,6 +192,16 @@ export function Onboarding() {
   const cantidad = useAmountField();
   const aportacion = useAmountField();
 
+  // Avisos
+  const [avisos, setAvisos] = useState(() => preferenciasAvisos({ activos: false }));
+  const [permisoAvisos, setPermisoAvisos] = useState<Permiso | null>(null);
+  const [pidiendo, setPidiendo] = useState(false);
+  useEffect(() => {
+    void estadoPermiso().then(setPermisoAvisos);
+  }, []);
+  // Al elegir en un paso de una sola respuesta, se avanza solo tras un instante.
+  const [avanzar, setAvanzar] = useState(0);
+
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const cuentaNube = useCuenta();
@@ -203,6 +231,7 @@ export function Onboarding() {
   if (conPasoFijos) orden.push('fijos');
   if (conPasoPresupuesto) orden.push('presupuesto');
   if (conPasoMeta) orden.push('meta');
+  if (permisoAvisos && permisoAvisos !== 'no-disponible') orden.push('avisos');
   orden.push('listo');
   const indice = orden.indexOf(paso);
   const anterior = () => {
@@ -212,6 +241,15 @@ export function Onboarding() {
   const siguiente = () => {
     setError(null);
     setPaso(orden[Math.min(orden.length - 1, indice + 1)]);
+  };
+  useEffect(() => {
+    if (!avanzar) return;
+    const t = setTimeout(siguiente, 260);
+    return () => clearTimeout(t);
+  }, [avanzar]);
+  const elegirY = (fn: () => void) => {
+    fn();
+    setAvanzar((n) => n + 1);
   };
 
   const porcentajes = porcentajesIniciales(plantillaPorId(plantilla), CATEGORIAS_INICIALES);
@@ -312,6 +350,25 @@ export function Onboarding() {
     siguiente();
   };
 
+  const pasarDeAvisos = async (con: boolean) => {
+    if (!con) {
+      setAvisos((a) => ({ ...a, activos: false }));
+      return siguiente();
+    }
+    setPidiendo(true);
+    const permiso = await pedirPermiso();
+    setPidiendo(false);
+    setPermisoAvisos(permiso);
+    if (permiso !== 'concedido')
+      return setError(
+        permiso === 'denegado'
+          ? 'Los avisos están bloqueados para Neto. Puedes activarlos en los ajustes del sistema o pulsar «Saltar».'
+          : 'No se han activado los avisos. Vuelve a intentarlo o pulsa «Saltar».',
+      );
+    setAvisos((a) => ({ ...a, activos: true }));
+    siguiente();
+  };
+
   const terminar = async () => {
     setCreando(true);
     try {
@@ -319,6 +376,13 @@ export function Onboarding() {
       const presupuesto = conPasoPresupuesto && conPresupuesto;
       await db.transaction('rw', db.tables, async () => {
         await completarInicio({ nombre: nombre.trim(), autonomo: autonomo ?? false, perfil });
+        await guardarAjustes({
+          avisos: {
+            ...avisos,
+            facturas: avisos.facturas && !!autonomo,
+            impuestos: avisos.impuestos && !!autonomo,
+          },
+        });
         if (autonomo)
           await guardarPerfilNegocio({
             actividad,
@@ -421,18 +485,20 @@ export function Onboarding() {
   if (paso === 'nombre')
     contenido = (
       <PasoAlta
-        titulo={conCuentaNube ? 'Tu cuenta está lista' : 'Vamos a preparar tu Neto'}
-        texto="Unas preguntas rápidas y lo dejamos a tu medida: tus cuentas, tus pagos de cada mes y lo que más te importa."
+        titulo="¿Cómo quieres que te llamemos?"
+        texto={
+          conCuentaNube
+            ? 'Tu cuenta está lista. Ahora, unas preguntas rápidas para dejar Neto a tu medida.'
+            : 'Unas preguntas rápidas para dejar Neto a tu medida. Son un par de minutos.'
+        }
         accion="Continuar"
         deshabilitada={!nombre.trim()}
         onSubmit={siguiente}
       >
         <div className="field">
-          <label className="field-label" htmlFor="ob-nombre">
-            ¿Cómo quieres que te llamemos?
-          </label>
           <input
             id="ob-nombre"
+            aria-label="Tu nombre"
             className="input input-lg"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
@@ -448,7 +514,7 @@ export function Onboarding() {
     contenido = (
       <PasoAlta
         titulo={`${nombre.trim() ? `${nombre.trim()}, ¿p` : '¿P'}ara qué quieres usar Neto?`}
-        texto="Elige todo lo que quieras. Lo que marques irá primero en el menú y en tu Inicio."
+        texto="Elige todas las que quieras. Lo que marques irá primero en tu Inicio y en el menú."
         atras={anterior}
         accion="Continuar"
         deshabilitada={usos.length === 0}
@@ -475,9 +541,6 @@ export function Onboarding() {
         titulo="¿Trabajas por tu cuenta?"
         texto="Si eres autónomo, Neto añade un espacio solo para tu negocio. Te contamos cómo funciona en el siguiente paso."
         atras={anterior}
-        accion="Continuar"
-        deshabilitada={autonomo === null}
-        onSubmit={siguiente}
       >
         <div className="alta-opciones alta-opciones-dos" role="radiogroup" aria-label="Trabajas por tu cuenta">
           <Opcion
@@ -485,14 +548,14 @@ export function Onboarding() {
             titulo="Sí, soy autónomo"
             desc="Lo personal y el negocio, por separado"
             elegida={autonomo === true}
-            onClick={() => setAutonomo(true)}
+            onClick={() => elegirY(() => setAutonomo(true))}
           />
           <Opcion
             icono="personal"
             titulo="No, solo lo personal"
             desc="Cuentas, gastos y ahorro"
             elegida={autonomo === false}
-            onClick={() => setAutonomo(false)}
+            onClick={() => elegirY(() => setAutonomo(false))}
           />
         </div>
       </PasoAlta>
@@ -501,16 +564,17 @@ export function Onboarding() {
     contenido = (
       <PasoAlta
         titulo="Así funciona Neto para autónomos"
-        texto="Tu dinero personal y el de tu negocio quedan separados, pero los ves en la misma app."
+        texto="Tu dinero y el de tu negocio, separados pero en la misma app."
         atras={anterior}
         accion="Entendido"
         onSubmit={siguiente}
       >
-        <ul className="alta-explica">
-          {EXPLICA_AUTONOMO.map((e) => (
+        <ol className="alta-pasos">
+          {EXPLICA_AUTONOMO.map((e, i) => (
             <li key={e.titulo}>
-              <span className="bv-icono" aria-hidden="true">
-                <Icon name={e.icono} size={20} />
+              <span className="alta-pasos-icono" aria-hidden="true">
+                <Icon name={e.icono} size={22} />
+                <i>{i + 1}</i>
               </span>
               <span>
                 <b>{e.titulo}</b>
@@ -518,17 +582,18 @@ export function Onboarding() {
               </span>
             </li>
           ))}
-        </ul>
+        </ol>
         <p className="alta-aviso">Cálculo orientativo, confírmalo con tu gestor.</p>
       </PasoAlta>
     );
   else if (paso === 'negocio-datos')
     contenido = (
       <PasoAlta
-        titulo="Tu actividad"
+        titulo="¿A qué te dedicas?"
         texto="Con esto Neto propone la retención de tus facturas y calcula tus impuestos. Puedes cambiarlo en Ajustes › Tu negocio."
         atras={anterior}
         accion="Continuar"
+        saltar={siguiente}
         onSubmit={pasarDeNegocio}
       >
         <div className="alta-opciones alta-opciones-dos" role="radiogroup" aria-label="Tipo de actividad">
@@ -589,9 +654,6 @@ export function Onboarding() {
         titulo="¿Qué es lo que más te importa?"
         texto="Lo pondremos lo primero en tu Inicio. Podrás cambiarlo en Ajustes."
         atras={anterior}
-        accion="Continuar"
-        deshabilitada={prioridad === null}
-        onSubmit={siguiente}
       >
         <div className="alta-opciones" role="radiogroup" aria-label="Lo que más te importa">
           {config.alta.prioridades.map((p) => (
@@ -601,7 +663,7 @@ export function Onboarding() {
               titulo={p.titulo}
               desc={p.desc}
               elegida={prioridad === p.id}
-              onClick={() => setPrioridad(p.id)}
+              onClick={() => elegirY(() => setPrioridad(p.id))}
             />
           ))}
         </div>
@@ -610,27 +672,43 @@ export function Onboarding() {
   else if (paso === 'cuentas')
     contenido = (
       <PasoAlta
-        titulo={autonomo ? 'Tus cuentas' : 'Tu primera cuenta'}
+        titulo={autonomo ? '¿Cuánto tienes en tus cuentas?' : '¿Cuánto tienes en tu cuenta?'}
         texto={
           autonomo
-            ? 'Una para tu día a día y otra para el negocio. Luego podrás añadir el resto: ahorro, efectivo…'
-            : 'Empieza por la cuenta que más usas. Luego podrás añadir el resto: ahorro, efectivo…'
+            ? 'El saldo de hoy de tu cuenta del día a día y de la del negocio. Luego podrás añadir el resto.'
+            : 'El saldo de hoy de la cuenta que más usas. Luego podrás añadir el resto: ahorro, efectivo…'
         }
         atras={anterior}
         accion="Continuar"
-        secundaria={{ texto: 'Ahora no', onClick: () => pasarDeCuentas(false) }}
+        saltar={() => pasarDeCuentas(false)}
         onSubmit={() => pasarDeCuentas(true)}
       >
         <div className="alta-bloque">
-          <span className="alta-bloque-titulo">
-            <span className="bv-icono" aria-hidden="true">
-              <Icon name="personal" size={16} />
+          {autonomo && (
+            <span className="alta-bloque-titulo">
+              <span className="bv-icono" aria-hidden="true">
+                <Icon name="personal" size={16} />
+              </span>
+              Personal
             </span>
-            Personal
-          </span>
+          )}
+          <div className="alta-cifra">
+            <AmountInput
+              id="ob-saldo"
+              etiqueta="Saldo de hoy"
+              grande
+              texto={saldo.texto}
+              onChange={(t) => {
+                saldo.setTexto(t);
+                setError(null);
+              }}
+              permitirNegativo
+              autoFocus
+            />
+          </div>
           <div className="field">
             <label className="field-label" htmlFor="ob-cuenta">
-              Nombre
+              Nombre de la cuenta
             </label>
             <input
               id="ob-cuenta"
@@ -641,21 +719,6 @@ export function Onboarding() {
                 setError(null);
               }}
               maxLength={60}
-            />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="ob-saldo">
-              ¿Cuánto tienes hoy?
-            </label>
-            <AmountInput
-              id="ob-saldo"
-              texto={saldo.texto}
-              onChange={(t) => {
-                saldo.setTexto(t);
-                setError(null);
-              }}
-              permitirNegativo
-              autoFocus
             />
           </div>
         </div>
@@ -676,9 +739,22 @@ export function Onboarding() {
             </div>
             {conCuentaNegocio && (
               <>
+                <div className="alta-cifra">
+                  <AmountInput
+                    id="ob-saldo-negocio"
+                    etiqueta="Saldo de hoy de la cuenta del negocio"
+                    grande
+                    texto={saldoNegocio.texto}
+                    onChange={(t) => {
+                      saldoNegocio.setTexto(t);
+                      setError(null);
+                    }}
+                    permitirNegativo
+                  />
+                </div>
                 <div className="field">
                   <label className="field-label" htmlFor="ob-cuenta-negocio">
-                    Nombre
+                    Nombre de la cuenta
                   </label>
                   <input
                     id="ob-cuenta-negocio"
@@ -689,20 +765,6 @@ export function Onboarding() {
                       setError(null);
                     }}
                     maxLength={60}
-                  />
-                </div>
-                <div className="field">
-                  <label className="field-label" htmlFor="ob-saldo-negocio">
-                    ¿Cuánto tiene hoy?
-                  </label>
-                  <AmountInput
-                    id="ob-saldo-negocio"
-                    texto={saldoNegocio.texto}
-                    onChange={(t) => {
-                      saldoNegocio.setTexto(t);
-                      setError(null);
-                    }}
-                    permitirNegativo
                   />
                 </div>
               </>
@@ -719,7 +781,7 @@ export function Onboarding() {
         texto="Marca los que tienes y Neto te los recordará antes de cada cargo. Así sabrás de verdad cuánto te queda."
         atras={anterior}
         accion="Continuar"
-        secundaria={{ texto: 'Ahora no', onClick: () => pasarDeFijos(false) }}
+        saltar={() => pasarDeFijos(false)}
         onSubmit={() => pasarDeFijos(true)}
       >
         <div className="alta-chips" role="group" aria-label="Pagos de cada mes">
@@ -790,7 +852,7 @@ export function Onboarding() {
         texto="Dinos cuánto ingresas al mes y Neto repartirá un límite para cada categoría. Podrás cambiarlo cuando quieras en Presupuestos."
         atras={anterior}
         accion="Continuar"
-        secundaria={{ texto: 'Ahora no', onClick: () => pasarDePresupuesto(false) }}
+        saltar={() => pasarDePresupuesto(false)}
         onSubmit={() => pasarDePresupuesto(true)}
       >
         <div className="modal-body">
@@ -798,15 +860,18 @@ export function Onboarding() {
             <label className="field-label" htmlFor="ob-ingreso">
               ¿Cuánto ingresas al mes?
             </label>
-            <AmountInput
-              id="ob-ingreso"
-              texto={ingreso.texto}
-              onChange={(t) => {
-                ingreso.setTexto(t);
-                setError(null);
-              }}
-              autoFocus
-            />
+            <div className="alta-cifra">
+              <AmountInput
+                id="ob-ingreso"
+                grande
+                texto={ingreso.texto}
+                onChange={(t) => {
+                  ingreso.setTexto(t);
+                  setError(null);
+                }}
+                autoFocus
+              />
+            </div>
             <span className="field-hint">
               {nominaTexto
                 ? 'Partimos de tu nómina; cámbialo si tienes más ingresos.'
@@ -845,7 +910,7 @@ export function Onboarding() {
         texto="¿Para qué quieres ahorrar? Neto te enseñará cuánto llevas y cuánto te falta."
         atras={anterior}
         accion="Continuar"
-        secundaria={{ texto: 'Ahora no', onClick: () => pasarDeMeta(false) }}
+        saltar={() => pasarDeMeta(false)}
         onSubmit={() => pasarDeMeta(true)}
       >
         <div className="alta-chips" role="group" aria-label="Ideas de meta">
@@ -915,20 +980,109 @@ export function Onboarding() {
         </div>
       </PasoAlta>
     );
-  else {
+  else if (paso === 'avisos') {
+    const opciones = [
+      {
+        clave: 'pagos' as const,
+        icono: 'recurrentes',
+        titulo: 'Pagos de cada mes',
+        desc: 'El día antes de cada cargo o cobro',
+      },
+      {
+        clave: 'presupuesto' as const,
+        icono: 'presupuestos',
+        titulo: 'Presupuesto',
+        desc: `Al llegar al ${config.presupuestos.avisoPorcentaje} % y si te pasas`,
+      },
+      ...(autonomo
+        ? [
+            { clave: 'facturas' as const, icono: 'facturas', titulo: 'Facturas por cobrar', desc: 'El día que vencen' },
+            {
+              clave: 'impuestos' as const,
+              icono: 'impuestos',
+              titulo: 'Impuestos del trimestre',
+              desc: '7 días y 1 día antes del plazo',
+            },
+          ]
+        : []),
+    ];
+    contenido = (
+      <PasoAlta
+        titulo="¿Te avisamos a tiempo?"
+        texto="Para que ningún cargo te pille por sorpresa. Tú eliges qué avisos quieres."
+        atras={anterior}
+        accion={pidiendo ? 'Un momento…' : 'Activar avisos'}
+        deshabilitada={pidiendo || !opciones.some((o) => avisos[o.clave])}
+        saltar={() => void pasarDeAvisos(false)}
+        onSubmit={() => void pasarDeAvisos(true)}
+      >
+        <div className="alta-noti" aria-hidden="true">
+          <div className="alta-noti-tarjeta">
+            <span className="alta-noti-app">
+              <BrandMark size={14} />
+            </span>
+            <span className="alta-noti-texto">
+              <span className="alta-noti-cabecera">
+                <b>Neto</b>
+                <small>ahora</small>
+              </span>
+              <b>Mañana se cobra Luz</b>
+              <span>45,50 € · Cuenta principal</span>
+            </span>
+          </div>
+          <div className="alta-noti-tarjeta alta-noti-detras">
+            <span className="alta-noti-app">
+              <BrandMark size={14} />
+            </span>
+            <span className="alta-noti-texto">
+              <span className="alta-noti-cabecera">
+                <b>Neto</b>
+                <small>hace 2 h</small>
+              </span>
+              <b>{autonomo ? 'Hoy vence la factura 2026-024' : 'Comida: llevas el 85 % del presupuesto'}</b>
+              <span>{autonomo ? 'Estudio Norte · 1.210,00 € por cobrar' : 'Te quedan 45,00 € hasta fin de mes.'}</span>
+            </span>
+          </div>
+        </div>
+        <div className="lista alta-noti-lista">
+          {opciones.map((o) => (
+            <div key={o.clave} className="lista-fila">
+              <span className="lista-icono" aria-hidden="true">
+                <Icon name={o.icono} size={17} />
+              </span>
+              <span className="lista-texto">
+                <b>{o.titulo}</b>
+                <small>{o.desc}</small>
+              </span>
+              <Switch
+                activo={avisos[o.clave]}
+                onChange={(v) => {
+                  setAvisos((a) => ({ ...a, [o.clave]: v }));
+                  setError(null);
+                }}
+                etiqueta={o.titulo}
+              />
+            </div>
+          ))}
+        </div>
+        <p className="field-hint">{comoLleganAvisos()} Podrás cambiarlos en Ajustes › Notificaciones.</p>
+        {errorVisible}
+      </PasoAlta>
+    );
+  } else {
     // Vista previa de cómo quedará Inicio con lo que se ha contado.
     const widgets = ordenWidgets(perfil);
     const acceso = accesoRapido(perfil);
     contenido = (
       <PasoAlta
-        titulo={`Tu Neto está listo${nombre.trim() ? `, ${nombre.trim()}` : ''}`}
+        titulo={`Todo listo${nombre.trim() ? `, ${nombre.trim()}` : ''}`}
         texto={
           autonomo
             ? 'Empezarás en tu espacio de negocio. Cambia a Personal con el selector de arriba.'
             : 'Así quedará tu Inicio. Puedes cambiarlo cuando quieras en Ajustes.'
         }
         atras={anterior}
-        accion={creando ? 'Preparando…' : 'Entrar en Neto'}
+        accion={creando ? 'Preparando…' : 'Empezar'}
         deshabilitada={creando}
         onSubmit={() => void terminar()}
       >
@@ -990,6 +1144,11 @@ export function Onboarding() {
               Meta <b>{objetivo.trim()}</b> de {formatMoney(cantidad.cents)}
             </Hecho>
           ) : null}
+          {avisos.activos && (
+            <Hecho>
+              <b>Avisos activados</b>, a las {avisos.hora}:00
+            </Hecho>
+          )}
           {autonomo && (
             <Hecho>
               Negocio {actividad} con facturas, gastos e impuestos
@@ -1008,21 +1167,11 @@ export function Onboarding() {
   return (
     <div className="onboarding">
       <div className="alta">
-        <div className="alta-arriba">
-          <div
-            className="alta-progreso"
-            role="progressbar"
-            aria-label="Progreso"
-            aria-valuemin={1}
-            aria-valuemax={orden.length}
-            aria-valuenow={indice + 1}
-          >
-            <span style={{ width: `${((indice + 1) / orden.length) * 100}%` }} />
+        <ProgresoAlta.Provider value={{ indice, total: orden.length }}>
+          <div className="alta-contenido" key={paso}>
+            {contenido}
           </div>
-        </div>
-        <div className="alta-contenido" key={paso}>
-          {contenido}
-        </div>
+        </ProgresoAlta.Provider>
       </div>
     </div>
   );

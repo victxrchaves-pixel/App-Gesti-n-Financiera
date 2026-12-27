@@ -82,6 +82,13 @@ export const config = {
   ],
 
   /** Preguntas del alta para personalizar Inicio. */
+  /** Avisos: hora por defecto y cuántos días antes de cada pago. */
+  avisos: {
+    hora: 9,
+    diasAntes: 1,
+    horas: [8, 9, 12, 18, 21],
+    dias: [0, 1, 2, 3],
+  },
   alta: {
     /** Pantallas de la bienvenida, que pasan solas en bucle. */
     bienvenida: [

@@ -503,3 +503,28 @@ button.lista-fila:focus-visible {
   gap: 8px;
   margin-top: 8px;
 }
+
+/* Ajustes › Notificaciones */
+.lista-apagada .lista {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.lista-select {
+  max-width: 50%;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 15px;
+  text-align: right;
+  text-align-last: right;
+  cursor: pointer;
+}
+.lista-select:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ajustes-prueba {
+  align-self: flex-start;
+}

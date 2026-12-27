@@ -23,6 +23,7 @@ import { perfilNegocio } from '../lib/facturas';
 import { CategoryIcon } from '../ui/CategoryIcon';
 import { CATALOGO_ICONOS, iconoCategoria } from '../lib/iconos';
 import { useConfirm, useToast } from '../ui/Modal';
+import { AvisosAjustes, useEstadoAvisos } from '../ui/AvisosAjustes';
 import { Switch } from '../ui/Switch';
 import { PerfilNegocioCard } from '../ui/PerfilNegocioCard';
 import { FondoAjustes } from '../ui/FondoAjustes';
@@ -203,11 +204,12 @@ function BloqueCategorias({
 }
 
 type Seccion =
-  'perfil' | 'negocio' | 'inicio' | 'fondo' | 'apariencia' | 'categorias' | 'seguridad' | 'copia' | 'datos';
+  'perfil' | 'negocio' | 'inicio' | 'avisos' | 'fondo' | 'apariencia' | 'categorias' | 'seguridad' | 'copia' | 'datos';
 const SECCIONES: Seccion[] = [
   'perfil',
   'negocio',
   'inicio',
+  'avisos',
   'fondo',
   'apariencia',
   'categorias',
@@ -301,6 +303,7 @@ export function Ajustes() {
   const cuenta = useCuenta();
   const yo = useIdentidad('personal');
   const ajustes = useAjustes();
+  const estadoAvisos = useEstadoAvisos(ajustes);
   const categorias = useCategorias();
   const movimientos = useMovimientos();
   const confirmar = useConfirm();
@@ -430,6 +433,7 @@ export function Ajustes() {
       perfil: 'Tu perfil',
       negocio: 'Tu negocio',
       inicio: 'Tu Inicio',
+      avisos: 'Notificaciones',
       fondo: 'Fondo y modo oscuro',
       apariencia: 'Apariencia y colores',
       categorias: 'Categorías',
@@ -482,6 +486,7 @@ export function Ajustes() {
             </>
           )}
           {seccion === 'inicio' && <PerfilInicioCard perfil={ajustes.perfil} />}
+          {seccion === 'avisos' && <AvisosAjustes ajustes={ajustes} />}
           {seccion === 'fondo' && <FondoAjustes ajustes={ajustes} />}
           {seccion === 'seguridad' && <Seguridad />}
           {seccion === 'apariencia' && (
@@ -683,6 +688,7 @@ export function Ajustes() {
             />
           )}
           <Fila icono="inicio" titulo="Tu Inicio" valor={prioridad?.titulo} onClick={() => abrir('inicio')} />
+          <Fila icono="avisos" titulo="Notificaciones" valor={estadoAvisos} onClick={() => abrir('avisos')} />
         </Grupo>
 
         <Grupo titulo="Apariencia">

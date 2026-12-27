@@ -218,6 +218,20 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
         new Set(a.ofertas.map((o) => o.id)).size !== a.ofertas.length)
     )
       return { ok: false, error: 'Presupuestos comerciales no válidos.' };
+    const av = a.avisos as unknown as Record<string, unknown> | undefined;
+    if (
+      av !== undefined &&
+      (!av ||
+        typeof av !== 'object' ||
+        !['activos', 'pagos', 'presupuesto', 'facturas', 'impuestos'].every((k) => typeof av[k] === 'boolean') ||
+        !Number.isInteger(av.diasAntes) ||
+        (av.diasAntes as number) < 0 ||
+        (av.diasAntes as number) > 7 ||
+        !Number.isInteger(av.hora) ||
+        (av.hora as number) < 0 ||
+        (av.hora as number) > 23)
+    )
+      return { ok: false, error: 'Preferencias de avisos no válidas.' };
     if (a.foto !== undefined && (typeof a.foto !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(a.foto)))
       return { ok: false, error: 'Foto de perfil no válida.' };
     const e = a.emisor;

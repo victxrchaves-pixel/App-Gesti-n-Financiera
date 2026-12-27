@@ -6,6 +6,7 @@ import { Informes } from './screens/Informes';
 import { Recurrentes } from './screens/Recurrentes';
 import { SavingsSync } from './ui/SavingsSync';
 import { RecurringSync } from './ui/RecurringSync';
+import { AvisosSync } from './ui/AvisosSync';
 import { Metas } from './screens/Metas';
 import { Theme } from './ui/Theme';
 import { FondoApp } from './ui/FondoApp';
@@ -104,6 +105,7 @@ export function App() {
       <FondoApp />
       <SavingsSync />
       <RecurringSync />
+      {!demo && <AvisosSync />}
       <ConfirmProvider>
         <Bloqueo>
           <Pantalla />

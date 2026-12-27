@@ -614,7 +614,7 @@
   max-width: calc(var(--alta-ancho) + 44px);
   min-height: 100dvh;
   margin-inline: auto;
-  padding: calc(var(--alta-arriba) + 44px) 22px calc(env(safe-area-inset-bottom, 0px) + 104px);
+  padding: calc(var(--alta-arriba) + 82px) 22px calc(env(safe-area-inset-bottom, 0px) + 110px);
 }
 .alta-arriba,
 .alta-paso .modal-footer.alta-pie {
@@ -633,8 +633,50 @@
 }
 .alta-arriba {
   top: 0;
-  padding-top: calc(var(--alta-arriba) + 14px);
-  padding-bottom: 12px;
+  padding-top: calc(var(--alta-arriba) + 10px);
+  padding-bottom: 10px;
+}
+/* Volver · progreso · Saltar, en una fila. */
+.alta-arriba-fila {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(44px, auto);
+  align-items: center;
+  gap: 14px;
+}
+.alta-hueco {
+  width: 44px;
+}
+.alta-volver,
+.alta-saltar {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease-out;
+}
+.alta-volver {
+  width: 44px;
+}
+.alta-saltar {
+  padding: 0 16px;
+  font-size: 15px;
+}
+.alta-volver:active,
+.alta-saltar:active {
+  transform: scale(0.95);
+}
+:root[data-tema='oscuro'] :is(.alta-volver, .alta-saltar) {
+  background: #1c1d21;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 .alta-paso .modal-footer.alta-pie {
   bottom: 0;
@@ -643,9 +685,16 @@
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   border-top: 0;
 }
+.alta-paso .modal-footer.alta-pie > .btn-primary {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 56px;
+  border-radius: 999px;
+  font-size: 17px;
+}
 
 .alta-progreso {
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
   background: var(--line);
   overflow: hidden;
@@ -659,7 +708,7 @@
 }
 
 /* Solo se anima el contenido: un transform en un padre soltaría los botones fijos. */
-.alta-paso > :not(.alta-pie) {
+.alta-paso > :not(.alta-pie):not(.alta-arriba) {
   animation: alta-entrar 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes alta-entrar {
@@ -669,7 +718,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .alta-paso > :not(.alta-pie) {
+  .alta-paso > :not(.alta-pie):not(.alta-arriba) {
     animation: none;
   }
   .alta-progreso > span {
@@ -688,31 +737,17 @@
 .alta-chips + .modal-body {
   margin-top: 18px;
 }
-/* Con tres botones en el móvil, «Ahora no» y «Atrás» se quedan en su tamaño y la acción ocupa el resto. */
-@media (max-width: 560px) {
-  .alta-pie > .btn-ghost:not(.btn-primary) {
-    flex: 0 0 auto;
-    padding-inline: 12px;
-  }
-  .alta-pie > .btn-primary {
-    flex: 1 1 auto;
-  }
-}
 .alta-paso .setting-row {
   flex-wrap: nowrap;
   align-items: center;
   gap: 14px;
 }
 
+/* Respuestas en filas grandes, una debajo de otra, fáciles de tocar. */
 .alta-opciones {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-}
-@media (max-width: 520px) {
-  .alta-opciones {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .alta-opcion {
@@ -1600,22 +1635,176 @@
   font-weight: 650;
 }
 
-/* Sin franja detrás, cada botón lleva su propia píldora para leerse encima del contenido. */
+/* Sin franja detrás, el botón lleva su sombra para leerse encima del contenido. */
 .alta-pie > .btn {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
-.alta-pie > .btn-ghost {
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--text);
-  border-radius: 999px;
+
+/* Cifras grandes, alineadas a la izquierda, como en las apps de bancos. */
+.alta-cifra .input-wrap .input {
+  min-height: 72px;
+  padding-left: 18px;
+  font-size: 40px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  text-align: left;
+  border-radius: 20px;
 }
-:root[data-tema='oscuro'] .alta-pie > .btn-ghost {
+.alta-cifra .input-wrap .input::placeholder {
+  color: var(--text-3);
+  opacity: 0.6;
+}
+.alta-cifra + .field {
+  margin-top: 14px;
+}
+.alta-bloque .alta-cifra {
+  margin-top: 4px;
+}
+
+/* El modo autónomo, en tres pasos numerados. */
+.alta-pasos {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.alta-pasos li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 16px;
+  padding-bottom: 22px;
+}
+.alta-pasos li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 25px;
+  top: 56px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.alta-pasos-icono {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: #0c0c0e;
+  color: #fff;
+}
+.alta-pasos-icono i {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  color: #0c0c0e;
+  box-shadow: 0 0 0 2px var(--line);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.alta-pasos b {
+  display: block;
+  margin: 3px 0 4px;
+  font-size: 17px;
+}
+.alta-pasos li > span:last-child {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+:root[data-tema='oscuro'] .alta-pasos-icono {
+  background: #f4f4f5;
+  color: #0c0c0e;
+}
+:root[data-tema='oscuro'] .alta-pasos-icono i {
+  background: #0c0c0e;
+  color: #fff;
+}
+
+/* Paso de avisos: dos notificaciones de ejemplo y la lista de interruptores. */
+.alta-noti {
+  position: relative;
+  display: grid;
+  margin: 6px 0 26px;
+  padding-bottom: 14px;
+}
+.alta-noti-tarjeta {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.1);
+  animation: alta-noti-entrar 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.alta-noti-detras {
+  position: absolute;
+  inset: auto 14px 0;
+  z-index: 0;
+  transform: scale(0.95);
+  opacity: 0.7;
+  animation-delay: 0.12s;
+}
+.alta-noti-detras .alta-noti-texto > :not(.alta-noti-cabecera) {
+  visibility: hidden;
+}
+.alta-noti-app {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #fff;
+  color: #0c0c0e;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.alta-noti-texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.alta-noti-texto > span:last-child {
+  color: var(--text-2);
+}
+.alta-noti-cabecera {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.alta-noti-cabecera b {
+  font-weight: 600;
+}
+@keyframes alta-noti-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.98);
+  }
+}
+.alta-noti-lista {
+  margin-bottom: 12px;
+}
+:root[data-tema='oscuro'] .alta-noti-tarjeta {
   background: #1c1d21;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
 }
-.alta-arriba > .alta-progreso {
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6);
-}
-:root[data-tema='oscuro'] .alta-arriba > .alta-progreso {
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.5);
+@media (prefers-reduced-motion: reduce) {
+  .alta-noti-tarjeta {
+    animation: none;
+  }
 }

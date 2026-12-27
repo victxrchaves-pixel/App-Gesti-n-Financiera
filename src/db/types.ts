@@ -104,6 +104,25 @@ export interface Ajustes {
   negocio?: PerfilNegocio;
   /** Lo que se contó al crear la cuenta: para qué se usa Neto y qué importa más. Ordena Inicio. */
   perfil?: PerfilUso;
+  /** Qué avisos quiere recibir y cuándo. Sin ellos, avisos desactivados. */
+  avisos?: PreferenciasAvisos;
+}
+
+export interface PreferenciasAvisos {
+  /** La persona ha activado los avisos (además, el sistema tiene que dar permiso). */
+  activos: boolean;
+  /** Antes de cada pago o cobro de cada mes. */
+  pagos: boolean;
+  /** Cuántos días antes del pago (0 = el mismo día). */
+  diasAntes: number;
+  /** Al llegar al aviso del presupuesto o pasarse. */
+  presupuesto: boolean;
+  /** El día que vence una factura sin cobrar (modo autónomo). */
+  facturas: boolean;
+  /** Antes de que acabe el plazo trimestral del IVA y el IRPF (modo autónomo). */
+  impuestos: boolean;
+  /** Hora del día (0-23) a la que llegan los avisos con fecha. */
+  hora: number;
 }
 
 export type UsoNeto = 'gastos' | 'presupuestos' | 'ahorro' | 'recurrentes' | 'inversion' | 'negocio';
