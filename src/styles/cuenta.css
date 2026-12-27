@@ -1640,15 +1640,16 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
-/* Cifras grandes, alineadas a la izquierda, como en las apps de bancos. */
+/* Cifras algo mayores que el texto, alineadas a la izquierda. */
 .alta-cifra .input-wrap .input {
-  min-height: 72px;
-  padding-left: 18px;
-  font-size: 40px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
+  height: 54px;
+  min-height: 54px;
+  padding-left: 16px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   text-align: left;
-  border-radius: 20px;
+  border-radius: 16px;
 }
 .alta-cifra .input-wrap .input::placeholder {
   color: var(--text-3);
