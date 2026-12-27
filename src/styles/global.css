@@ -18,7 +18,8 @@
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-display:
     -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
-  --titlebar-h: 0px;
+  /* La muesca del iPhone en la app; en el navegador es 0. */
+  --titlebar-h: env(safe-area-inset-top, 0px);
 
   color-scheme: light;
 }
