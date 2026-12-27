@@ -1,0 +1,13 @@
+[package]
+name = "tauri-plugin-acceso"
+version = "0.1.0"
+description = "Inicio de sesión dentro de la app de iPhone (ASWebAuthenticationSession)"
+edition = "2021"
+publish = false
+links = "tauri-plugin-acceso"
+
+[dependencies]
+tauri = { version = "2" }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

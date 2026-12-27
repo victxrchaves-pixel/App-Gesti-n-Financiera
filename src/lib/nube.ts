@@ -15,14 +15,20 @@ import {
   generarCodigoRecuperacion,
   normalizarCodigo,
 } from './claves';
-import { esEscritorio } from './platform';
+import { esAppIOS, esEscritorio } from './platform';
 
 const demo = typeof window !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'negocio';
 /** Sin cuenta en la demo ni fuera del navegador. */
 export const nubeDisponible = typeof window !== 'undefined' && !demo && !!config.nube.url;
 const CLAVE_SESION = 'neto-cuenta';
-/** Google vuelve a la misma dirección de la web; la app de escritorio no tiene una. */
-export const conGoogle: boolean = nubeDisponible && config.nube.entrarConGoogle && !esEscritorio();
+/**
+ * Google vuelve a la misma dirección de la web; la app de escritorio no tiene una.
+ * La app de iPhone entra con la hoja de inicio de sesión del sistema y vuelve a «es.neto.app://auth».
+ */
+export const conGoogle: boolean = nubeDisponible && config.nube.entrarConGoogle && (!esEscritorio() || esAppIOS());
+/** Esquema propio de la app de iPhone. Supabase solo devuelve a direcciones de su lista permitida. */
+const ESQUEMA_APP = 'es.neto.app';
+const VUELTA_APP = `${ESQUEMA_APP}://auth`;
 export const conEmail: boolean = nubeDisponible && config.nube.entrarConEmail;
 /** Hay al menos una forma de entrar en este dispositivo. */
 export const puedeEntrar = conGoogle || conEmail;
@@ -202,14 +208,55 @@ export function emailValido(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
 
-/** Sale a Google y vuelve a esta misma dirección con «?code=…», que recoge iniciar(). Si la cuenta no existe, se crea. */
-export async function entrarConGoogle() {
+/**
+ * Cómo acaba entrarConGoogle: «fuera» si la página se va a Google (web), «dentro» si ya hay sesión
+ * (app de iPhone) y «cancelado» si la persona cerró la hoja de Google.
+ */
+export type ResultadoGoogle = 'fuera' | 'dentro' | 'cancelado';
+
+/**
+ * En la web sale a Google y vuelve a esta misma dirección con «?code=…», que recoge iniciar().
+ * En la app de iPhone abre la hoja de inicio de sesión del sistema y abre la sesión sin salir.
+ * Si la cuenta no existe, se crea.
+ */
+export async function entrarConGoogle(): Promise<ResultadoGoogle> {
   const c = await cliente();
+  if (esAppIOS()) return entrarConGoogleEnApp(c);
   const { error } = await c.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } },
   });
   if (error) throw new Error(traducir(error));
+  return 'fuera';
+}
+
+async function entrarConGoogleEnApp(c: SupabaseClient): Promise<ResultadoGoogle> {
+  const { data, error } = await c.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: VUELTA_APP, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+  });
+  if (error || !data.url) throw new Error(traducir(error));
+  const { invoke } = await import('@tauri-apps/api/core');
+  const { url } = await invoke<{ url: string | null }>('plugin:acceso|autenticar', {
+    url: data.url,
+    esquema: ESQUEMA_APP,
+  });
+  if (!url) return 'cancelado';
+  const q = new URL(url).searchParams;
+  const fallo = q.get('error_description') ?? q.get('error');
+  if (fallo) throw new Error(traducir({ message: fallo, code: q.get('error_code') ?? q.get('error') ?? '' }));
+  const codigo = q.get('code');
+  if (!codigo) throw new Error(traducir(null));
+  // El verificador PKCE se guardó en este mismo dispositivo al pedir la dirección de Google.
+  const { data: sesion, error: errorSesion } = await c.auth.exchangeCodeForSession(codigo);
+  if (errorSesion) throw new Error(traducir(errorSesion));
+  await actualizar(sesion.session);
+  return 'dentro';
+}
+
+/** Tras entrar con Google sin salir de la app: que se abra el paso de la contraseña, como al volver en la web. */
+export function seguirTrasGoogle() {
+  fijar({ vieneDelEnlace: true, errorEnlace: null });
 }
 
 /** Envía el código (y el enlace) al email. Si la cuenta no existe, se crea. */

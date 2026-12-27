@@ -16,7 +16,7 @@ import { CategoryIcon } from '../ui/CategoryIcon';
 import { BrandMark, Icon } from '../ui/Icon';
 import { Opcion } from '../ui/Opcion';
 import { Segmented } from '../ui/Segmented';
-import { conGoogle, entrarConGoogle } from '../lib/nube';
+import { conGoogle, entrarConGoogle, seguirTrasGoogle } from '../lib/nube';
 import { LogoGoogle } from '../ui/CuentaFlujo';
 import { marcarAvisoCuentaVisto } from '../ui/CuentaGlobal';
 import { useCuenta } from '../ui/useCuenta';
@@ -142,7 +142,9 @@ export function Onboarding() {
     setError(null);
     setAbriendoGoogle(true);
     try {
-      await entrarConGoogle();
+      const r = await entrarConGoogle();
+      if (r === 'dentro') seguirTrasGoogle();
+      if (r !== 'fuera') setAbriendoGoogle(false);
     } catch (e) {
       setError((e as Error).message);
       setAbriendoGoogle(false);

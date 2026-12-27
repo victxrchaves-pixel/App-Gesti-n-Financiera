@@ -124,8 +124,10 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
   let contenido: ReactNode = null;
   const irAGoogle = () =>
     hacer(async () => {
-      await entrarConGoogle();
-      setSaliendo(true);
+      const r = await entrarConGoogle();
+      if (r === 'fuera') setSaliendo(true);
+      // App de iPhone: ya hay sesión, se sigue aquí con la contraseña.
+      else if (r === 'dentro') ir('comprobando');
     });
   const esperandoGoogle = saliendo || (ocupado && !conEmail);
 

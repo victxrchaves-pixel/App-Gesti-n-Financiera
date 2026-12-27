@@ -1,0 +1,38 @@
+name: iOS
+
+# Comprueba en un Mac de GitHub que la parte nativa de la app de iPhone compila
+# (Rust y el plugin de inicio de sesión en Swift). No firma ni sube nada: eso se hace
+# desde Xcode con la cuenta de desarrollador (ver docs/ios.md).
+on:
+  push:
+    paths:
+      - 'src-tauri/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    name: Compilar para iPhone
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run build
+      - name: iPhone (dispositivo)
+        run: cargo build --manifest-path src-tauri/Cargo.toml --lib --target aarch64-apple-ios
+      - name: Simulador
+        run: cargo build --manifest-path src-tauri/Cargo.toml --lib --target aarch64-apple-ios-sim

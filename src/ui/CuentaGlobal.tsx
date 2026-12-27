@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAjustes } from '../db/hooks';
-import { conGoogle, entrarConGoogle, nubeDisponible, olvidarAvisoDelEnlace } from '../lib/nube';
+import { conGoogle, entrarConGoogle, nubeDisponible, olvidarAvisoDelEnlace, seguirTrasGoogle } from '../lib/nube';
 import { elegirDatos } from '../lib/sincronizacion';
 import { CuentaFlujo, LogoGoogle } from './CuentaFlujo';
 import { Modal, useConfirm } from './Modal';
@@ -109,7 +109,9 @@ export function CuentaGlobal() {
       setError(null);
       try {
         cerrarAviso();
-        await entrarConGoogle();
+        const r = await entrarConGoogle();
+        if (r === 'dentro') seguirTrasGoogle();
+        if (r !== 'fuera') setOcupado(false);
       } catch (e) {
         setError((e as Error).message);
         setOcupado(false);

@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
+// En «tauri ios dev» con un iPhone de verdad, Tauri pasa la IP del Mac para que el móvil llegue al servidor.
+const hostTauri = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.TAURI_DEV_HOST;
+
 // Configuración pensada para Tauri: puerto fijo y sin abrir el navegador.
 export default defineConfig({
   plugins: [
@@ -33,7 +36,12 @@ export default defineConfig({
     },
   ],
   clearScreen: false,
-  server: { port: 5173, strictPort: true },
+  server: {
+    port: 5173,
+    strictPort: true,
+    host: hostTauri || false,
+    hmr: hostTauri ? { protocol: 'ws', host: hostTauri, port: 1421 } : undefined,
+  },
   envPrefix: ['VITE_', 'TAURI_ENV_'],
   build: { target: ['es2022', 'safari16'], outDir: 'dist' },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },

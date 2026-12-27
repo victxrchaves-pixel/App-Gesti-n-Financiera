@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   borrarCuenta,
@@ -19,16 +19,36 @@ import {
 } from './nube';
 import { cifrarRegistro, descifrarRegistro } from './claves';
 
+const app = vi.hoisted(() => ({ ios: false, vuelta: null as string | null, pedido: null as unknown }));
+vi.mock('./platform', () => ({ esEscritorio: () => app.ios, esAppIOS: () => app.ios }));
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: async (orden: string, args: unknown) => {
+    app.pedido = { orden, args };
+    return { url: app.vuelta };
+  },
+}));
+
 type Fila = Record<string, string>;
 
 /** Supabase simulado: una sola cuenta y la tabla de claves en memoria. */
 function servidor() {
-  const s = { fila: null as Fila | null, sesion: true as boolean, borrada: false, oauth: null as unknown };
+  const s = {
+    fila: null as Fila | null,
+    sesion: true as boolean,
+    borrada: false,
+    oauth: null as unknown,
+    canjeado: null as string | null,
+  };
   const sesion = () => (s.sesion ? { user: { id: 'u1', email: 'ana@ejemplo.es' } } : null);
   const c = {
     auth: {
       getSession: async () => ({ data: { session: sesion() } }),
       initialize: async () => ({ error: null }),
+      exchangeCodeForSession: async (codigo: string) => {
+        s.canjeado = codigo;
+        s.sesion = true;
+        return { data: { session: sesion() }, error: null };
+      },
       signInWithOAuth: async (opciones: unknown) => {
         s.oauth = opciones;
         return { data: { provider: 'google', url: 'https://accounts.google.com/x' }, error: null };
@@ -137,6 +157,49 @@ describe('Google', () => {
         queryParams: { prompt: 'select_account' },
       },
     });
+  });
+});
+
+describe('Google en la app de iPhone', () => {
+  beforeEach(() => {
+    app.ios = true;
+    app.pedido = null;
+  });
+  afterEach(() => {
+    app.ios = false;
+  });
+
+  it('abre la hoja del sistema, vuelve a es.neto.app y canjea el código sin salir', async () => {
+    const s = servidor();
+    app.vuelta = 'es.neto.app://auth?code=abc123';
+    expect(await entrarConGoogle()).toBe('dentro');
+    expect(s.oauth).toEqual({
+      provider: 'google',
+      options: {
+        redirectTo: 'es.neto.app://auth',
+        skipBrowserRedirect: true,
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+    expect(app.pedido).toEqual({
+      orden: 'plugin:acceso|autenticar',
+      args: { url: 'https://accounts.google.com/x', esquema: 'es.neto.app' },
+    });
+    expect(s.canjeado).toBe('abc123');
+    expect(leerEstado().userId).toBe('u1');
+  });
+
+  it('cerrar la hoja no es un error', async () => {
+    const s = servidor();
+    app.vuelta = null;
+    expect(await entrarConGoogle()).toBe('cancelado');
+    expect(s.canjeado).toBeNull();
+  });
+
+  it('traduce el error con el que vuelve Google', async () => {
+    servidor();
+    app.vuelta = 'es.neto.app://auth?error=access_denied&error_description=access_denied';
+    await expect(entrarConGoogle()).rejects.toThrow('Has cancelado la entrada con Google.');
   });
 });
 

@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-autenticar"
+description = "Enables the autenticar command without any pre-configured scope."
+commands.allow = ["autenticar"]
+
+[[permission]]
+identifier = "deny-autenticar"
+description = "Denies the autenticar command without any pre-configured scope."
+commands.deny = ["autenticar"]
