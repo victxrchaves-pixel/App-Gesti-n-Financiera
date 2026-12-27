@@ -594,16 +594,54 @@
 
 /* ── Alta paso a paso ──────────────────────────────────────────────────── */
 
-.onboarding-card.alta,
+.alta,
 .perfil-inicio {
   --alta-inversa: #fff;
 }
-:root[data-tema='oscuro'] :is(.onboarding-card.alta, .perfil-inicio) {
+:root[data-tema='oscuro'] :is(.alta, .perfil-inicio) {
   --alta-inversa: #090909;
 }
-.onboarding-card.alta {
-  max-width: 620px;
-  padding: clamp(24px, 5vw, 44px);
+/* Sin tarjeta: el registro ocupa la pantalla, con la barra de progreso y los botones
+   flotando fijos, sin fondo. El contenido se desplaza por debajo. */
+.onboarding:has(> .alta) {
+  display: block;
+  padding: 0;
+}
+.alta {
+  --alta-arriba: calc(var(--titlebar-h, 0px) + env(safe-area-inset-top, 0px));
+  --alta-ancho: 576px;
+  width: 100%;
+  max-width: calc(var(--alta-ancho) + 44px);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: calc(var(--alta-arriba) + 44px) 22px calc(env(safe-area-inset-bottom, 0px) + 104px);
+}
+.alta-arriba,
+.alta-paso .modal-footer.alta-pie {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding-inline: max(22px, calc((100% - var(--alta-ancho)) / 2));
+  background: none;
+  pointer-events: none;
+}
+/* Flotan sin fondo: solo la barra y los botones reciben toques; lo de detrás sigue usable. */
+.alta-arriba > *,
+.alta-paso .modal-footer.alta-pie > * {
+  pointer-events: auto;
+}
+.alta-arriba {
+  top: 0;
+  padding-top: calc(var(--alta-arriba) + 14px);
+  padding-bottom: 12px;
+}
+.alta-paso .modal-footer.alta-pie {
+  bottom: 0;
+  margin: 0;
+  padding-top: 12px;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  border-top: 0;
 }
 
 .alta-progreso {
@@ -620,7 +658,8 @@
   transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.alta-contenido {
+/* Solo se anima el contenido: un transform en un padre soltaría los botones fijos. */
+.alta-paso > :not(.alta-pie) {
   animation: alta-entrar 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes alta-entrar {
@@ -630,7 +669,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .alta-contenido {
+  .alta-paso > :not(.alta-pie) {
     animation: none;
   }
   .alta-progreso > span {
@@ -639,21 +678,11 @@
 }
 
 .alta-paso .onboarding-title {
-  margin-top: 28px;
+  margin-top: 0;
 }
 .alta-paso .input-lg {
   min-height: 54px;
   font-size: 18px;
-}
-.alta-pie {
-  margin-top: 28px;
-}
-/* Dentro del alta el pie va al final del paso, no pegado abajo: si no, en los pasos largos
-   los botones quedan flotando encima del texto. */
-.alta-paso .modal-footer,
-[data-tema='oscuro'] .alta-paso .modal-footer {
-  position: static;
-  background: transparent;
 }
 /* El interruptor, a la derecha del texto también en el móvil. */
 .alta-chips + .modal-body {
@@ -1569,4 +1598,24 @@
   align-items: center;
   gap: 10px;
   font-weight: 650;
+}
+
+/* Sin franja detrás, cada botón lleva su propia píldora para leerse encima del contenido. */
+.alta-pie > .btn {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+.alta-pie > .btn-ghost {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text);
+  border-radius: 999px;
+}
+:root[data-tema='oscuro'] .alta-pie > .btn-ghost {
+  background: #1c1d21;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.alta-arriba > .alta-progreso {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6);
+}
+:root[data-tema='oscuro'] .alta-arriba > .alta-progreso {
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.5);
 }

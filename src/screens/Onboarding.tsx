@@ -1007,16 +1007,18 @@ export function Onboarding() {
 
   return (
     <div className="onboarding">
-      <div className="card onboarding-card alta">
-        <div
-          className="alta-progreso"
-          role="progressbar"
-          aria-label="Progreso"
-          aria-valuemin={1}
-          aria-valuemax={orden.length}
-          aria-valuenow={indice + 1}
-        >
-          <span style={{ width: `${((indice + 1) / orden.length) * 100}%` }} />
+      <div className="alta">
+        <div className="alta-arriba">
+          <div
+            className="alta-progreso"
+            role="progressbar"
+            aria-label="Progreso"
+            aria-valuemin={1}
+            aria-valuemax={orden.length}
+            aria-valuenow={indice + 1}
+          >
+            <span style={{ width: `${((indice + 1) / orden.length) * 100}%` }} />
+          </div>
         </div>
         <div className="alta-contenido" key={paso}>
           {contenido}
