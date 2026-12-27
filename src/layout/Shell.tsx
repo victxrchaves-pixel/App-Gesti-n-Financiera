@@ -58,6 +58,9 @@ const activa = (e: Seccion, ruta: Ruta) => ruta === e.ruta || (e.ruta === 'recur
 
 /** Selector Personal / Negocio. Cambia de espacio llevando a la pantalla equivalente. */
 function SelectorEspacio({ ruta, espacio, compacto = false }: { ruta: Ruta; espacio: Espacio; compacto?: boolean }) {
+  const ajustes = useAjustes();
+  // Un punto en «Negocio» mientras el negocio esté sin configurar.
+  const pendiente = !!ajustes?.autonomo && !ajustes.negocio;
   const opciones: { valor: Espacio; texto: string }[] = [
     { valor: 'personal', texto: 'Personal' },
     { valor: 'negocio', texto: 'Negocio' },
@@ -73,6 +76,9 @@ function SelectorEspacio({ ruta, espacio, compacto = false }: { ruta: Ruta; espa
         >
           <Icon name={o.valor} size={compacto ? 15 : 16} />
           <span>{o.texto}</span>
+          {o.valor === 'negocio' && pendiente && (
+            <i className="space-switch-punto" role="img" aria-label="Sin configurar" />
+          )}
         </button>
       ))}
     </div>

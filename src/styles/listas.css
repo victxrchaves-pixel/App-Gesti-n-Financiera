@@ -528,3 +528,75 @@ button.lista-fila:focus-visible {
 .ajustes-prueba {
   align-self: flex-start;
 }
+
+/* Aviso «Configura tu negocio» en el Inicio personal. */
+.aviso-negocio {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease-out;
+}
+.aviso-negocio:active {
+  transform: scale(0.98);
+}
+.aviso-negocio-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #0c0c0e;
+  color: #fff;
+}
+.aviso-negocio-texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.aviso-negocio-texto b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.aviso-negocio-texto small {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.aviso-negocio-flecha {
+  color: var(--text-3);
+}
+:root[data-tema='oscuro'] .aviso-negocio {
+  background: #1c1d21;
+  box-shadow: none;
+}
+:root[data-tema='oscuro'] .aviso-negocio-icono {
+  background: #f4f4f5;
+  color: #0c0c0e;
+}
+
+/* Punto en «Negocio» del selector mientras el negocio está sin configurar. */
+.space-switch button {
+  position: relative;
+}
+.space-switch-punto {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text);
+}

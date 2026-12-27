@@ -1809,3 +1809,41 @@
     animation: none;
   }
 }
+
+/* Presupuestos del registro: un límite editable por categoría. */
+.alta-limites {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.alta-limite {
+  gap: 12px;
+  padding-block: 8px;
+  cursor: text;
+}
+.alta-limite .input-wrap {
+  flex: 0 0 132px;
+}
+.alta-limite .input {
+  height: 40px;
+  min-height: 40px;
+  padding-right: 34px;
+  text-align: right;
+  font-weight: 600;
+}
+.alta-limite .input-wrap .suffix {
+  right: 12px;
+  font-size: 16px;
+}
+.alta-limites-resto {
+  margin: 2px 4px 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.alta-limites-resto b {
+  color: var(--text);
+}
+.alta-limites-resto.negativo,
+.alta-limites-resto.negativo b {
+  color: var(--danger);
+}

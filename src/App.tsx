@@ -26,6 +26,7 @@ import { Cuentas } from './screens/Cuentas';
 import { Inicio } from './screens/Inicio';
 import { Movimientos } from './screens/Movimientos';
 import { Onboarding } from './screens/Onboarding';
+import { AltaNegocio } from './screens/AltaNegocio';
 import { Facturas } from './screens/Facturas';
 import { GastosNegocio } from './screens/GastosNegocio';
 import { Impuestos } from './screens/Impuestos';
@@ -64,6 +65,14 @@ function Pantalla() {
     );
   }
   const efectiva = RUTAS_NEGOCIO.includes(ruta) && !autonomo ? 'inicio' : ruta;
+  // Primera vez en Negocio: antes de verlo, se configura.
+  if (autonomo && !ajustes.negocio && RUTAS_NEGOCIO.includes(efectiva))
+    return (
+      <>
+        {esEscritorio() && esMac() && <div className="drag-strip" data-tauri-drag-region />}
+        <AltaNegocio />
+      </>
+    );
   return (
     <EspacioContext.Provider value={espacio}>
       <Shell ruta={efectiva} espacio={espacio}>

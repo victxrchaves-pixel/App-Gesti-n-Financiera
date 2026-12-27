@@ -4,14 +4,13 @@ import { colorCategoria, config } from '../config/neto.config';
 import { aplicarPlanPorcentajes } from '../db/budgets';
 import { db } from '../db/db';
 import { guardarPagoFijo } from '../db/recurring';
-import { completarInicio, crearCuenta, guardarAjustes, guardarPerfilNegocio } from '../db/repo';
+import { completarInicio, crearCuenta, guardarAjustes } from '../db/repo';
 import type { Categoria, PerfilUso, PrioridadNeto, UsoNeto } from '../db/types';
 import { monthKey, todayISO } from '../lib/dates';
-import { perfilNegocio, retencionSugerida } from '../lib/facturas';
 import { iconoCategoria } from '../lib/iconos';
-import { formatMoney, parseMoney } from '../lib/money';
-import { accesoRapido, ordenWidgets, proximaFechaDia, quierePresupuesto, type Widget } from '../lib/personalizar';
-import { limitesPlan, plantillaPorId, porcentajesIniciales, resumenPlan } from '../lib/planPorcentajes';
+import { centsToInput, formatMoney, parseMoney } from '../lib/money';
+import { accesoRapido, ordenWidgets, proximaFechaDia, type Widget } from '../lib/personalizar';
+import { plantillaPorId, porcentajesIniciales } from '../lib/planPorcentajes';
 import { ir } from '../router';
 import { AmountInput, useAmountField } from '../ui/AmountInput';
 import { Bienvenida } from '../ui/Bienvenida';
@@ -36,21 +35,9 @@ const CATEGORIAS_INICIALES: Categoria[] = config.categoriasIniciales.gasto.map((
 }));
 const PLANTILLAS = config.presupuestos.plantillas.map((p) => ({ valor: p.id, texto: p.nombre }));
 const PAGOS_FIJOS = config.alta.pagosFijos;
-const { irpf } = config.autonomo;
 
 type Paso =
-  | 'nombre'
-  | 'usos'
-  | 'autonomo'
-  | 'negocio-explica'
-  | 'negocio-datos'
-  | 'prioridad'
-  | 'cuentas'
-  | 'fijos'
-  | 'presupuesto'
-  | 'meta'
-  | 'avisos'
-  | 'listo';
+  'nombre' | 'usos' | 'autonomo' | 'prioridad' | 'cuentas' | 'fijos' | 'presupuesto' | 'meta' | 'avisos' | 'listo';
 
 const WIDGET_TEXTO: Record<Widget, string> = {
   disponible: 'Disponible para gastar',
@@ -60,7 +47,7 @@ const WIDGET_TEXTO: Record<Widget, string> = {
 };
 
 /** Lo que hace el modo autónomo, en tres pasos, antes de pedir ningún dato. */
-const EXPLICA_AUTONOMO = [
+export const EXPLICA_AUTONOMO = [
   {
     icono: 'negocio',
     titulo: 'Dos espacios, sin mezclar',
@@ -80,13 +67,13 @@ const EXPLICA_AUTONOMO = [
 ] as const;
 
 /** Por qué paso va el alta, para la barra de progreso de cada paso. */
-const ProgresoAlta = createContext({ indice: 0, total: 1 });
+export const ProgresoAlta = createContext({ indice: 0, total: 1 });
 
 /**
  * Esqueleto de cada paso: arriba, fijos y flotando, volver, el progreso y «Saltar»; el título
  * grande y el contenido; abajo, fijo, un único botón. Sin `accion`, el paso avanza al elegir.
  */
-function PasoAlta({
+export function PasoAlta({
   titulo,
   texto,
   children,
@@ -156,7 +143,7 @@ function PasoAlta({
   );
 }
 
-function Hecho({ children }: { children: ReactNode }) {
+export function Hecho({ children }: { children: ReactNode }) {
   return (
     <li>
       <Icon name="check" size={16} />
@@ -172,16 +159,10 @@ export function Onboarding() {
   const [autonomo, setAutonomo] = useState<boolean | null>(null);
   const [prioridad, setPrioridad] = useState<PrioridadNeto | null>(null);
   // Negocio
-  const [actividad, setActividad] = useState<'profesional' | 'empresarial'>('profesional');
-  const [nuevo, setNuevo] = useState(false);
-  const cuota = useAmountField();
   // Cuentas
   const [cuenta, setCuenta] = useState('Cuenta principal');
   const saldo = useAmountField();
   const [conCuenta, setConCuenta] = useState(true);
-  const [cuentaNegocio, setCuentaNegocio] = useState('Cuenta del negocio');
-  const saldoNegocio = useAmountField();
-  const [conCuentaNegocio, setConCuentaNegocio] = useState(true);
   // Pagos fijos: los elegidos, con su importe y el día del mes en que se cobran.
   const [fijos, setFijos] = useState<Record<string, { importe: string; dia: string }>>({});
   // Presupuesto y meta
@@ -192,6 +173,7 @@ export function Onboarding() {
   const cantidad = useAmountField();
   const aportacion = useAmountField();
 
+  const [limitesEditados, setLimitesEditados] = useState<Record<string, string>>({});
   // Avisos
   const [avisos, setAvisos] = useState(() => preferenciasAvisos({ activos: false }));
   const [permisoAvisos, setPermisoAvisos] = useState<Permiso | null>(null);
@@ -223,10 +205,10 @@ export function Onboarding() {
     (usos.some((u) => u === 'recurrentes' || u === 'gastos' || u === 'presupuestos') ||
       prioridad === 'pagos' ||
       prioridad === 'gastar');
-  const conPasoPresupuesto = !autonomo && quierePresupuesto(perfil);
+  // Los presupuestos son del dinero personal: el paso sale a todos (con «Saltar»).
+  const conPasoPresupuesto = true;
   const conPasoMeta = usos.includes('ahorro') || prioridad === 'ahorrar';
   const orden: Paso[] = ['nombre', 'usos', 'autonomo'];
-  if (autonomo) orden.push('negocio-explica', 'negocio-datos');
   orden.push('prioridad', 'cuentas');
   if (conPasoFijos) orden.push('fijos');
   if (conPasoPresupuesto) orden.push('presupuesto');
@@ -253,8 +235,13 @@ export function Onboarding() {
   };
 
   const porcentajes = porcentajesIniciales(plantillaPorId(plantilla), CATEGORIAS_INICIALES);
-  const resumen = resumenPlan(ingreso.cents ?? 0, porcentajes);
-  const retencion = retencionSugerida(perfilNegocio({ actividad, nuevoAutonomo: nuevo }), todayISO());
+  // Límite de cada categoría: el sugerido por el reparto, o el que haya escrito la persona.
+  const sugerido = (c: Categoria) => Math.round(((ingreso.cents ?? 0) * (porcentajes.get(c.id) ?? 0)) / 100);
+  const categoriasPlan = CATEGORIAS_INICIALES.filter(
+    (c) => (porcentajes.get(c.id) ?? 0) > 0 || c.id in limitesEditados,
+  );
+  const limiteDe = (c: Categoria) => (c.id in limitesEditados ? (parseMoney(limitesEditados[c.id]) ?? 0) : sugerido(c));
+  const totalLimites = categoriasPlan.reduce((t, c) => t + Math.max(0, limiteDe(c)), 0);
   const fijosElegidos = PAGOS_FIJOS.filter((p) => fijos[p.id]);
   const totalFijos = fijosElegidos
     .filter((p) => p.tipo === 'gasto')
@@ -285,20 +272,10 @@ export function Onboarding() {
     if (u === 'negocio' && autonomo === null) setAutonomo(true);
   };
 
-  const pasarDeNegocio = () => {
-    if (cuota.texto !== '' && cuota.cents === null) return setError('Escribe la cuota como 1.234,56.');
-    siguiente();
-  };
-
   const pasarDeCuentas = (crearla: boolean) => {
     if (crearla) {
       if (!cuenta.trim()) return setError('Ponle un nombre a tu cuenta.');
       if (saldo.texto !== '' && saldo.cents === null) return setError('Escribe el saldo como 1.234,56.');
-      if (autonomo && conCuentaNegocio) {
-        if (!cuentaNegocio.trim()) return setError('Ponle un nombre a la cuenta del negocio.');
-        if (saldoNegocio.texto !== '' && saldoNegocio.cents === null)
-          return setError('Escribe el saldo del negocio como 1.234,56.');
-      }
     }
     setConCuenta(crearla);
     setError(null);
@@ -333,6 +310,9 @@ export function Onboarding() {
 
   const pasarDePresupuesto = (con: boolean) => {
     if (con && (!ingreso.cents || ingreso.cents <= 0)) return setError('Escribe cuánto ingresas al mes.');
+    if (con && Object.values(limitesEditados).some((t) => t.trim() && parseMoney(t) === null))
+      return setError('Revisa los límites: hay alguno que no es un importe.');
+    if (con && totalLimites <= 0) return setError('Pon un límite al menos a una categoría.');
     setConPresupuesto(con);
     siguiente();
   };
@@ -383,12 +363,6 @@ export function Onboarding() {
             impuestos: avisos.impuestos && !!autonomo,
           },
         });
-        if (autonomo)
-          await guardarPerfilNegocio({
-            actividad,
-            nuevoAutonomo: actividad === 'profesional' && nuevo,
-            cuotaMensual: cuota.cents ?? 0,
-          });
         const personalId = conCuenta
           ? await crearCuenta({
               nombre: cuenta.trim(),
@@ -397,13 +371,6 @@ export function Onboarding() {
               saldoInicial: saldo.cents ?? 0,
             })
           : null;
-        if (autonomo && conCuenta && conCuentaNegocio)
-          await crearCuenta({
-            nombre: cuentaNegocio.trim(),
-            tipo: 'banco',
-            ambito: 'negocio',
-            saldoInicial: saldoNegocio.cents ?? 0,
-          });
         if (personalId && conPasoFijos && fijosElegidos.length) {
           const categorias = await db.categorias.toArray();
           for (const p of fijosElegidos) {
@@ -428,8 +395,13 @@ export function Onboarding() {
         }
         if (presupuesto) {
           const categorias = await db.categorias.toArray();
-          const limites = limitesPlan(ingreso.cents!, porcentajesIniciales(plantillaPorId(plantilla), categorias));
-          await aplicarPlanPorcentajes(monthKey(hoy), limites);
+          const limites = categoriasPlan
+            .map((c) => ({
+              categoriaId: categorias.find((x) => x.tipo === 'gasto' && x.nombre === c.nombre)?.id ?? '',
+              limite: limiteDe(c),
+            }))
+            .filter((l) => l.categoriaId && l.limite > 0);
+          if (limites.length) await aplicarPlanPorcentajes(monthKey(hoy), limites);
         }
         if (conPasoMeta && objetivo.trim() && cantidad.cents)
           await guardarMeta({
@@ -443,7 +415,7 @@ export function Onboarding() {
             categoriaAhorro: 'otros',
           });
       });
-      ir(autonomo ? 'negocio' : 'inicio');
+      ir('inicio');
     } catch (e) {
       setError((e as Error).message);
       setCreando(false);
@@ -539,7 +511,7 @@ export function Onboarding() {
     contenido = (
       <PasoAlta
         titulo="¿Trabajas por tu cuenta?"
-        texto="Si eres autónomo, Neto añade un espacio solo para tu negocio. Te contamos cómo funciona en el siguiente paso."
+        texto="Si eres autónomo, Neto añade un espacio solo para tu negocio. Lo configuras después, cuando entres en él."
         atras={anterior}
       >
         <div className="alta-opciones alta-opciones-dos" role="radiogroup" aria-label="Trabajas por tu cuenta">
@@ -557,94 +529,6 @@ export function Onboarding() {
             elegida={autonomo === false}
             onClick={() => elegirY(() => setAutonomo(false))}
           />
-        </div>
-      </PasoAlta>
-    );
-  else if (paso === 'negocio-explica')
-    contenido = (
-      <PasoAlta
-        titulo="Así funciona Neto para autónomos"
-        texto="Tu dinero y el de tu negocio, separados pero en la misma app."
-        atras={anterior}
-        accion="Entendido"
-        onSubmit={siguiente}
-      >
-        <ol className="alta-pasos">
-          {EXPLICA_AUTONOMO.map((e, i) => (
-            <li key={e.titulo}>
-              <span className="alta-pasos-icono" aria-hidden="true">
-                <Icon name={e.icono} size={22} />
-                <i>{i + 1}</i>
-              </span>
-              <span>
-                <b>{e.titulo}</b>
-                {e.texto}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <p className="alta-aviso">Cálculo orientativo, confírmalo con tu gestor.</p>
-      </PasoAlta>
-    );
-  else if (paso === 'negocio-datos')
-    contenido = (
-      <PasoAlta
-        titulo="¿A qué te dedicas?"
-        texto="Con esto Neto propone la retención de tus facturas y calcula tus impuestos. Puedes cambiarlo en Ajustes › Tu negocio."
-        atras={anterior}
-        accion="Continuar"
-        saltar={siguiente}
-        onSubmit={pasarDeNegocio}
-      >
-        <div className="alta-opciones alta-opciones-dos" role="radiogroup" aria-label="Tipo de actividad">
-          <Opcion
-            icono="facturas"
-            titulo="Profesional"
-            desc="Diseño, consultoría, programación… Tus facturas llevan retención de IRPF."
-            elegida={actividad === 'profesional'}
-            onClick={() => setActividad('profesional')}
-          />
-          <Opcion
-            icono="compras"
-            titulo="Empresarial"
-            desc="Comercio, hostelería, oficios… Normalmente sin retención."
-            elegida={actividad === 'empresarial'}
-            onClick={() => setActividad('empresarial')}
-          />
-        </div>
-        <div className="modal-body">
-          {actividad === 'profesional' && (
-            <div className="setting-row">
-              <div className="setting-text">
-                <div className="setting-title">Empecé hace poco</div>
-                <div className="setting-desc">
-                  Retención del {irpf.retencionNuevoAutonomo} % el año de alta y los {irpf.aniosRetencionReducida}{' '}
-                  siguientes, en vez del {irpf.retencion} %.
-                </div>
-              </div>
-              <Switch activo={nuevo} onChange={setNuevo} etiqueta="Nuevo autónomo" />
-            </div>
-          )}
-          <div className="field">
-            <label className="field-label" htmlFor="ob-cuota">
-              Cuota de autónomos al mes
-            </label>
-            <AmountInput
-              id="ob-cuota"
-              texto={cuota.texto}
-              onChange={(t) => {
-                cuota.setTexto(t);
-                setError(null);
-              }}
-            />
-            <span className="field-hint">
-              Lo que pagas cada mes a la Seguridad Social. Si no lo sabes, déjalo vacío.
-            </span>
-          </div>
-          <p className="alta-aviso">
-            Tus facturas llevarán una retención del <b>{retencion} %</b>. Cálculo orientativo, confírmalo con tu gestor.
-          </p>
-          {errorVisible}
         </div>
       </PasoAlta>
     );
@@ -672,10 +556,10 @@ export function Onboarding() {
   else if (paso === 'cuentas')
     contenido = (
       <PasoAlta
-        titulo={autonomo ? '¿Cuánto tienes en tus cuentas?' : '¿Cuánto tienes en tu cuenta?'}
+        titulo="¿Cuánto tienes en tu cuenta?"
         texto={
           autonomo
-            ? 'El saldo de hoy de tu cuenta del día a día y de la del negocio. Luego podrás añadir el resto.'
+            ? 'El saldo de hoy de tu cuenta personal, la del día a día. La del negocio la añadirás al configurar tu negocio.'
             : 'El saldo de hoy de la cuenta que más usas. Luego podrás añadir el resto: ahorro, efectivo…'
         }
         atras={anterior}
@@ -684,14 +568,6 @@ export function Onboarding() {
         onSubmit={() => pasarDeCuentas(true)}
       >
         <div className="alta-bloque">
-          {autonomo && (
-            <span className="alta-bloque-titulo">
-              <span className="bv-icono" aria-hidden="true">
-                <Icon name="personal" size={16} />
-              </span>
-              Personal
-            </span>
-          )}
           <div className="alta-cifra">
             <AmountInput
               id="ob-saldo"
@@ -722,55 +598,6 @@ export function Onboarding() {
             />
           </div>
         </div>
-        {autonomo && (
-          <div className="alta-bloque">
-            <span className="alta-bloque-titulo">
-              <span className="bv-icono" aria-hidden="true">
-                <Icon name="negocio" size={16} />
-              </span>
-              Negocio
-            </span>
-            <div className="setting-row">
-              <div className="setting-text">
-                <div className="setting-title">Tengo una cuenta solo para el negocio</div>
-                <div className="setting-desc">Si no, podrás crearla después en Negocio › Cuentas.</div>
-              </div>
-              <Switch activo={conCuentaNegocio} onChange={setConCuentaNegocio} etiqueta="Cuenta del negocio" />
-            </div>
-            {conCuentaNegocio && (
-              <>
-                <div className="alta-cifra">
-                  <AmountInput
-                    id="ob-saldo-negocio"
-                    etiqueta="Saldo de hoy de la cuenta del negocio"
-                    grande
-                    texto={saldoNegocio.texto}
-                    onChange={(t) => {
-                      saldoNegocio.setTexto(t);
-                      setError(null);
-                    }}
-                    permitirNegativo
-                  />
-                </div>
-                <div className="field">
-                  <label className="field-label" htmlFor="ob-cuenta-negocio">
-                    Nombre de la cuenta
-                  </label>
-                  <input
-                    id="ob-cuenta-negocio"
-                    className="input"
-                    value={cuentaNegocio}
-                    onChange={(e) => {
-                      setCuentaNegocio(e.target.value);
-                      setError(null);
-                    }}
-                    maxLength={60}
-                  />
-                </div>
-              </>
-            )}
-          </div>
-        )}
         {errorVisible}
       </PasoAlta>
     );
@@ -848,8 +675,8 @@ export function Onboarding() {
   else if (paso === 'presupuesto')
     contenido = (
       <PasoAlta
-        titulo="Tu presupuesto en un minuto"
-        texto="Dinos cuánto ingresas al mes y Neto repartirá un límite para cada categoría. Podrás cambiarlo cuando quieras en Presupuestos."
+        titulo={autonomo ? 'Tus presupuestos personales' : 'Tus presupuestos del mes'}
+        texto={`Dinos cuánto ingresas al mes y Neto te propone un límite para cada categoría. Cámbialos a tu gusto: cada mes empezarán igual.${autonomo ? ' Son solo para tu dinero personal, no el del negocio.' : ''}`}
         atras={anterior}
         accion="Continuar"
         saltar={() => pasarDePresupuesto(false)}
@@ -880,23 +707,51 @@ export function Onboarding() {
           </div>
           <div className="field">
             <span className="field-label">Reparto</span>
-            <Segmented opciones={PLANTILLAS} valor={plantilla} onChange={setPlantilla} block etiqueta="Reparto" />
+            <Segmented
+              opciones={PLANTILLAS}
+              valor={plantilla}
+              onChange={(v) => {
+                setPlantilla(v);
+                setLimitesEditados({});
+              }}
+              block
+              etiqueta="Reparto"
+            />
             <span className="field-hint">
               {plantillaPorId(plantilla).resumen} · {plantillaPorId(plantilla).descripcion}
             </span>
           </div>
           {(ingreso.cents ?? 0) > 0 && (
-            <div className="onboarding-plan">
-              {CATEGORIAS_INICIALES.filter((c) => (porcentajes.get(c.id) ?? 0) > 0).map((c) => (
-                <span key={c.id} className="onboarding-plan-item">
-                  <CategoryIcon icono={iconoCategoria(c)} color={colorCategoria(c.color)} size={28} />
-                  <span>{c.nombre}</span>
-                  <b>{formatMoney(Math.round(((ingreso.cents ?? 0) * (porcentajes.get(c.id) ?? 0)) / 100))}</b>
-                </span>
-              ))}
-              <span className="onboarding-plan-saving">
-                Para ahorrar cada mes: <b>{formatMoney(resumen.ahorro)}</b>
-              </span>
+            <div className="alta-limites">
+              <span className="field-label">Límite al mes por categoría</span>
+              <div className="lista">
+                {categoriasPlan.map((c) => (
+                  <label key={c.id} className="lista-fila alta-limite">
+                    <CategoryIcon icono={iconoCategoria(c)} color={colorCategoria(c.color)} size={30} />
+                    <span className="lista-texto">{c.nombre}</span>
+                    <AmountInput
+                      id={`ob-limite-${c.id}`}
+                      etiqueta={`Límite de ${c.nombre}`}
+                      texto={c.id in limitesEditados ? limitesEditados[c.id] : centsToInput(sugerido(c))}
+                      onChange={(t) => {
+                        setLimitesEditados((l) => ({ ...l, [c.id]: t }));
+                        setError(null);
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className={`alta-limites-resto${totalLimites > (ingreso.cents ?? 0) ? ' negativo' : ''}`}>
+                {totalLimites > (ingreso.cents ?? 0) ? (
+                  <>
+                    Los límites suman <b>{formatMoney(totalLimites - (ingreso.cents ?? 0))}</b> más de lo que ingresas.
+                  </>
+                ) : (
+                  <>
+                    Te quedan para ahorrar cada mes: <b>{formatMoney((ingreso.cents ?? 0) - totalLimites)}</b>
+                  </>
+                )}
+              </p>
             </div>
           )}
           {errorVisible}
@@ -1078,7 +933,7 @@ export function Onboarding() {
         titulo={`Todo listo${nombre.trim() ? `, ${nombre.trim()}` : ''}`}
         texto={
           autonomo
-            ? 'Empezarás en tu espacio de negocio. Cambia a Personal con el selector de arriba.'
+            ? 'Así quedará tu Inicio personal. Arriba tendrás el botón para pasar a Negocio.'
             : 'Así quedará tu Inicio. Puedes cambiarlo cuando quieras en Ajustes.'
         }
         atras={anterior}
@@ -1116,12 +971,6 @@ export function Onboarding() {
           {conCuenta && cuenta.trim() && (
             <Hecho>
               Tu cuenta <b>{cuenta.trim()}</b>
-              {autonomo && conCuentaNegocio && cuentaNegocio.trim() && (
-                <>
-                  {' '}
-                  y la del negocio, <b>{cuentaNegocio.trim()}</b>
-                </>
-              )}
             </Hecho>
           )}
           {conPasoFijos && fijosElegidos.length > 0 && (
@@ -1136,7 +985,8 @@ export function Onboarding() {
           )}
           {conPasoPresupuesto && conPresupuesto && (
             <Hecho>
-              Presupuesto repartido de <b>{formatMoney(ingreso.cents ?? 0)}</b> al mes
+              Presupuestos de <b>{formatMoney(totalLimites)}</b> al mes en{' '}
+              {categoriasPlan.filter((c) => limiteDe(c) > 0).length} categorías
             </Hecho>
           )}
           {conPasoMeta && objetivo.trim() && cantidad.cents ? (
@@ -1151,13 +1001,14 @@ export function Onboarding() {
           )}
           {autonomo && (
             <Hecho>
-              Negocio {actividad} con facturas, gastos e impuestos
-              {actividad === 'profesional' && <> · retención del {retencion} %</>}
+              <b>Espacio Negocio</b> activado: lo verás arriba
             </Hecho>
           )}
         </ul>
         {autonomo && (
-          <p className="alta-aviso">Después, añade tus datos fiscales y tu logotipo en Ajustes › Tu negocio.</p>
+          <p className="alta-aviso">
+            Tu negocio lo configuras cuando entres en Negocio por primera vez: te lo explicamos paso a paso.
+          </p>
         )}
         {errorVisible}
       </PasoAlta>

@@ -1,3 +1,4 @@
+import { AvisoNegocio } from '../ui/AvisoNegocio';
 import { AvailableDetails, HomeRecurring, BackupReminder } from '../ui/HomeFinance';
 import { BudgetReview } from '../ui/BudgetReview';
 import { HomeBudgets } from '../ui/HomeBudgets';
@@ -83,6 +84,7 @@ export function Inicio() {
           titulo={`${greeting(ahora.getHours())}${nombre}`}
           subtitulo={fechaTexto.charAt(0).toUpperCase() + fechaTexto.slice(1)}
         />
+        <AvisoNegocio />
         <div className="card">
           <div className="empty">
             <div className="empty-title">Empieza creando tu primera cuenta</div>
@@ -98,6 +100,7 @@ export function Inicio() {
   return (
     <>
       <h1 className="sr-only">Inicio</h1>
+      <AvisoNegocio />
       <section className="card home-hero" aria-label="Tu patrimonio">
         <div className="neto-balance">
           <span className="home-hero-label">
