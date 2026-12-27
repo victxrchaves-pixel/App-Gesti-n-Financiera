@@ -83,6 +83,39 @@ export const config = {
 
   /** Preguntas del alta para personalizar Inicio. */
   alta: {
+    /** Pantallas de la bienvenida, que pasan solas en bucle. */
+    bienvenida: [
+      {
+        id: 'vistazo',
+        titulo: 'Todo tu dinero, de un vistazo',
+        texto: 'Tus cuentas, tus tarjetas y tu ahorro juntos, con lo que tienes hoy y lo que te queda este mes.',
+      },
+      {
+        id: 'control',
+        titulo: 'Sabe en qué se va cada euro',
+        texto: 'Presupuestos por categoría, pagos fijos que no se olvidan y metas que avanzan solas.',
+      },
+      {
+        id: 'autonomo',
+        titulo: '¿Autónomo? Lo tuyo y lo del negocio, por separado',
+        texto: 'Facturas, gastos deducibles y una estimación de tus impuestos de cada trimestre.',
+      },
+    ],
+    /** Pagos que casi todo el mundo tiene cada mes. Se crean como recurrentes en la cuenta personal. */
+    pagosFijos: [
+      { id: 'vivienda', nombre: 'Alquiler o hipoteca', icono: 'alquiler', categoria: 'Casa', tipo: 'gasto' },
+      { id: 'luz', nombre: 'Luz', icono: 'luz', categoria: 'Casa', tipo: 'gasto' },
+      { id: 'agua', nombre: 'Agua', icono: 'agua', categoria: 'Casa', tipo: 'gasto' },
+      { id: 'internet', nombre: 'Internet y fibra', icono: 'internet', categoria: 'Casa', tipo: 'gasto' },
+      { id: 'movil', nombre: 'Móvil', icono: 'movil', categoria: 'Casa', tipo: 'gasto' },
+      { id: 'gimnasio', nombre: 'Gimnasio', icono: 'gimnasio', categoria: 'Salud', tipo: 'gasto' },
+      { id: 'streaming', nombre: 'Series y música', icono: 'suscripciones', categoria: 'Suscripciones', tipo: 'gasto' },
+      { id: 'seguro', nombre: 'Seguros', icono: 'seguros', categoria: 'Otros', tipo: 'gasto' },
+      { id: 'coche', nombre: 'Coche', icono: 'coche', categoria: 'Transporte', tipo: 'gasto' },
+      { id: 'nomina', nombre: 'Nómina', icono: 'nomina', categoria: 'Nómina', tipo: 'ingreso' },
+    ],
+    /** Ideas para la primera meta de ahorro. */
+    metas: ['Colchón para imprevistos', 'Un viaje', 'Entrada de un piso', 'Un coche'],
     usos: [
       { id: 'gastos', titulo: 'Controlar mis gastos', desc: 'Saber en qué se va el dinero', icono: 'movimientos' },
       {

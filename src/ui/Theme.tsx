@@ -7,8 +7,13 @@ export function Theme() {
   const ajustes = useAjustes();
   useLayoutEffect(() => {
     const query = matchMedia('(prefers-color-scheme: dark)');
+    // Antes de terminar el alta todavía no hay tema elegido: se sigue el del teléfono.
     const apply = () => {
-      const tema = ajustes?.tema === 'oscuro' || (ajustes?.tema === 'sistema' && query.matches) ? 'oscuro' : 'claro';
+      const tema =
+        ajustes?.tema === 'oscuro' ||
+        ((ajustes?.tema === 'sistema' || ajustes?.inicioCompletado === false) && query.matches)
+          ? 'oscuro'
+          : 'claro';
       document.documentElement.dataset.tema = tema;
       // La barra de estado del móvil toma el color de la parte de arriba de la app, no el del sistema.
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BARRA[tema]);

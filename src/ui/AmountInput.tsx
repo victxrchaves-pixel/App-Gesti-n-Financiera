@@ -16,6 +16,7 @@ export function AmountInput({
   autoFocus = false,
   permitirNegativo = false,
   id,
+  etiqueta,
 }: {
   texto: string;
   onChange: (t: string) => void;
@@ -23,11 +24,14 @@ export function AmountInput({
   autoFocus?: boolean;
   permitirNegativo?: boolean;
   id?: string;
+  /** Nombre para lectores de pantalla cuando el campo no tiene una etiqueta visible. */
+  etiqueta?: string;
 }) {
   return (
     <div className="input-wrap">
       <input
         id={id}
+        aria-label={etiqueta}
         className={`input num${grande ? ' input-amount' : ''}`}
         inputMode="decimal"
         placeholder="0,00"

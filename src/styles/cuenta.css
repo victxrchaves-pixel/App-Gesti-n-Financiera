@@ -571,44 +571,8 @@
   padding-top: calc(var(--titlebar-h, 0px) + clamp(24px, 8vh, 72px));
 }
 
-.onboarding-google,
 .auth-google-btn {
   gap: 10px;
-}
-.onboarding-google {
-  width: 100%;
-  min-height: 54px;
-  border-radius: 999px;
-}
-
-.onboarding-nota {
-  margin: 12px 0 0;
-  color: var(--text-3);
-  font-size: 13px;
-  text-align: center;
-}
-
-.onboarding-otras {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: 28px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-.onboarding-otras .auth-link {
-  padding-inline: 0;
-  color: var(--text-2);
-}
-.onboarding-demos {
-  display: flex;
-  gap: 14px;
-  font-size: 14px;
-}
-.onboarding-demos a {
-  color: var(--text-2);
 }
 
 .onboarding-cargando {
@@ -683,6 +647,32 @@
 }
 .alta-pie {
   margin-top: 28px;
+}
+/* Dentro del alta el pie va al final del paso, no pegado abajo: si no, en los pasos largos
+   los botones quedan flotando encima del texto. */
+.alta-paso .modal-footer,
+[data-tema='oscuro'] .alta-paso .modal-footer {
+  position: static;
+  background: transparent;
+}
+/* El interruptor, a la derecha del texto también en el móvil. */
+.alta-chips + .modal-body {
+  margin-top: 18px;
+}
+/* Con tres botones en el móvil, «Ahora no» y «Atrás» se quedan en su tamaño y la acción ocupa el resto. */
+@media (max-width: 560px) {
+  .alta-pie > .btn-ghost:not(.btn-primary) {
+    flex: 0 0 auto;
+    padding-inline: 12px;
+  }
+  .alta-pie > .btn-primary {
+    flex: 1 1 auto;
+  }
+}
+.alta-paso .setting-row {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 14px;
 }
 
 .alta-opciones {
@@ -884,4 +874,402 @@
 }
 .page .widget.widget-principal strong {
   font-size: 1.15em;
+}
+
+/* ── Bienvenida: tres pantallas en bucle y, abajo, entrar ───────────────── */
+
+.onboarding:has(.bienvenida) {
+  padding-top: calc(var(--titlebar-h, 0px) + 16px);
+}
+.bienvenida {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  min-height: calc(100dvh - var(--titlebar-h, 0px) - 40px);
+  margin-inline: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.bv-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.bv-marca .brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.bv-carrusel {
+  margin-top: clamp(16px, 3vh, 32px);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Las tres pantallas ocupan el mismo sitio: se funden una en otra y el bucle no salta hacia atrás. */
+.bv-pantallas {
+  display: grid;
+}
+.bv-pantalla {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateX(16px);
+  transition:
+    opacity 0.45s var(--ease-out, ease-out),
+    transform 0.45s var(--ease-out, ease-out);
+  pointer-events: none;
+}
+.bv-pantalla[data-activa='true'] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.bv-titulo {
+  margin: 22px 0 8px;
+  font-size: clamp(26px, 7vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.bv-texto {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.bv-ilus {
+  position: relative;
+  display: grid;
+  align-content: start;
+  min-height: 200px;
+  padding: 16px;
+  border-radius: 30px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.35));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 50px rgba(10, 10, 12, 0.08);
+}
+.bv-tarjeta {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--card, #fff);
+  box-shadow: 0 6px 20px rgba(10, 10, 12, 0.06);
+}
+.bv-etiqueta {
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 550;
+}
+.bv-cifra {
+  margin-bottom: 2px;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.bv-fila,
+.bv-barra {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.bv-fila b,
+.bv-barra b {
+  font-variant-numeric: tabular-nums;
+}
+.bv-icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+}
+.bv-barra-texto {
+  display: grid;
+  gap: 6px;
+}
+.bv-pista {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.bv-pista::after {
+  content: '';
+  display: block;
+  width: var(--uso);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+}
+.bv-chip {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--card, #fff);
+  font-size: 13px;
+  font-weight: 550;
+  box-shadow: 0 6px 20px rgba(10, 10, 12, 0.06);
+}
+.bv-espacios {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.bv-espacios span {
+  padding: 6px 0;
+  color: var(--text-3);
+}
+.bv-espacios .activo {
+  border-radius: 999px;
+  background: var(--card, #fff);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(10, 10, 12, 0.1);
+}
+
+.bv-puntos {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+}
+.bv-puntos button {
+  display: grid;
+  align-items: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.bv-puntos button span {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bv-puntos button[aria-current='true'] {
+  width: 44px;
+}
+.bv-puntos button[aria-current='true'] span::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  animation: bv-llenar 5s linear forwards;
+}
+.bv-puntos button span.quieto::after {
+  animation: none;
+  width: 100%;
+}
+@keyframes bv-llenar {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.bv-acciones {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+/* Pantallas bajas (iPhone SE): el dibujo se recorta para que los botones se vean sin desplazar. */
+@media (max-height: 740px) {
+  .bv-ilus {
+    min-height: 0;
+  }
+  .bv-chip,
+  .bv-ilus .bv-fila:nth-of-type(4) {
+    display: none;
+  }
+  .bv-titulo {
+    margin-top: 16px;
+  }
+}
+.bv-acciones .btn {
+  width: 100%;
+  min-height: 54px;
+  gap: 10px;
+  border-radius: 999px;
+}
+.bv-nota {
+  margin: 4px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-pantalla {
+    transform: none;
+  }
+}
+
+:root[data-tema='oscuro'] .bv-ilus {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+:root[data-tema='oscuro'] :is(.bv-tarjeta, .bv-chip, .bv-espacios .activo) {
+  background: #1a1b1f;
+  box-shadow: none;
+}
+
+/* ── Modo autónomo explicado ───────────────────────────────────────────── */
+
+.alta-explica {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alta-explica li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+}
+.alta-explica li + li {
+  border-top: 1px solid var(--line);
+}
+.alta-explica .bv-icono {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+}
+.alta-explica b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 16px;
+}
+.alta-explica span {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.alta-aviso {
+  margin: 14px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* ── Pagos fijos del alta ──────────────────────────────────────────────── */
+
+.alta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.alta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card, #fff);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.alta-chip[aria-pressed='true'] {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+.alta-chip:active {
+  transform: scale(0.97);
+}
+.alta-fijos {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.alta-fijo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 132px) 76px;
+  align-items: center;
+  gap: 10px;
+}
+.alta-fijo .input {
+  min-height: 44px;
+}
+.alta-fijo-nombre {
+  font-size: 14px;
+  font-weight: 600;
+}
+.alta-fijo-dia .input {
+  padding-left: 46px;
+}
+.alta-fijo-prefijo {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  font-size: 14px;
+  pointer-events: none;
+}
+/* En el móvil: icono y nombre arriba; importe y día debajo, a todo el ancho. */
+@media (max-width: 420px) {
+  .alta-fijo {
+    grid-template-columns: 32px minmax(0, 1fr) 96px;
+    gap: 8px 10px;
+  }
+  .alta-fijo .alta-fijo-nombre {
+    grid-column: 2 / 4;
+  }
+  .alta-fijo .alta-fijo-importe {
+    grid-column: 1 / 3;
+  }
+  .alta-fijo + .alta-fijo {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+}
+.alta-bloque {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card-sunken, var(--fill));
+}
+.alta-bloque + .alta-bloque {
+  margin-top: 12px;
+}
+.alta-bloque-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
 }
