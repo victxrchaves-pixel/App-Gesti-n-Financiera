@@ -17,8 +17,11 @@ import {
 } from './claves';
 import { esAppIOS, esEscritorio } from './platform';
 
-const demo = typeof window !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'negocio';
-/** Sin cuenta en la demo ni fuera del navegador. */
+const demo =
+  import.meta.env.DEV &&
+  typeof window !== 'undefined' &&
+  new URLSearchParams(location.search).get('demo') === 'negocio';
+/** Sin cuenta en la demo (solo en desarrollo, para probar) ni fuera del navegador. */
 export const nubeDisponible = typeof window !== 'undefined' && !demo && !!config.nube.url;
 const CLAVE_SESION = 'neto-cuenta';
 /**

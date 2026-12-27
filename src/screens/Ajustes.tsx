@@ -432,7 +432,7 @@ export function Ajustes() {
       categorias: 'Categorías',
       seguridad: 'Seguridad y recuperación',
       copia: 'Copia de seguridad',
-      datos: 'Datos de ejemplo y borrado',
+      datos: 'Borrar datos',
     };
     return (
       <>
@@ -625,18 +625,6 @@ export function Ajustes() {
                 <div className="stack" style={{ gap: 18 }}>
                   <div className="setting-row">
                     <div className="setting-text">
-                      <div className="setting-title">Datos de ejemplo</div>
-                      <div className="setting-desc">Abre una demo independiente de tus cuentas.</div>
-                    </div>
-                    <a href="?demo=negocio#/inicio" className="btn btn-secondary">
-                      Probar Personal
-                    </a>
-                    <a href="?demo=negocio#/negocio" className="btn btn-secondary">
-                      Probar Negocio
-                    </a>
-                  </div>
-                  <div className="setting-row">
-                    <div className="setting-text">
                       <div className="setting-title">Borrar todos los datos</div>
                       <div className="setting-desc">Deja Neto como recién instalada.</div>
                     </div>
@@ -723,7 +711,7 @@ export function Ajustes() {
             }
             onClick={() => abrir('copia')}
           />
-          <Fila icono="papelera" titulo="Datos de ejemplo y borrado" onClick={() => abrir('datos')} />
+          <Fila icono="papelera" titulo="Borrar datos" onClick={() => abrir('datos')} />
         </Grupo>
 
         <Grupo titulo="Ayuda">

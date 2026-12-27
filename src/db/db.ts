@@ -204,6 +204,10 @@ const captura: Middleware<DBCore> = {
   },
 };
 
-export const demo = typeof window !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'negocio';
+/** Datos ficticios para probar la app; solo existe en desarrollo, nunca en la versión publicada. */
+export const demo =
+  import.meta.env.DEV &&
+  typeof window !== 'undefined' &&
+  new URLSearchParams(location.search).get('demo') === 'negocio';
 export const db = new NetoDB(demo ? 'neto-demo-agenda' : undefined);
 db.use(captura);
