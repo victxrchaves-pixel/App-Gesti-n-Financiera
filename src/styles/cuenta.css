@@ -541,8 +541,10 @@
   border: 1px solid transparent;
   font-weight: 600;
 }
-.auth-google:hover:not(:disabled) {
-  background: var(--fill-hover, var(--fill));
+@media (hover: hover) and (pointer: fine) {
+  .auth-google:hover:not(:disabled) {
+    background: var(--fill-hover, var(--fill));
+  }
 }
 
 .auth-o {
@@ -713,8 +715,10 @@
     background-color 0.15s,
     transform 0.12s;
 }
-.alta-opcion:hover {
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .alta-opcion:hover {
+    border-color: var(--line-strong);
+  }
 }
 .alta-opcion:active {
   transform: scale(0.985);

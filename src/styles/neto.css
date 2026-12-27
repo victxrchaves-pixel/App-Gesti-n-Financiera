@@ -60,8 +60,10 @@
   box-shadow: none;
   backdrop-filter: none;
 }
-.page :is(a.card, a.widget, button.widget):hover {
-  background: var(--glass-strong);
+@media (hover: hover) and (pointer: fine) {
+  .page :is(a.card, a.widget, button.widget):hover {
+    background: var(--glass-strong);
+  }
 }
 .page .card.home-hero {
   margin: 0 auto var(--section-gap);
@@ -243,12 +245,18 @@ html[data-tema='oscuro'] body {
     .segmented.has-indicator > .segmented-indicator,
     .segmented button[aria-pressed='true'],
     .round-action:hover .round-action-icon,
-    .glass-icon,
-    .btn-ghost:hover
+    .glass-icon
   ) {
   color: var(--text);
   background: var(--fill);
   border-color: var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-tema='oscuro'] .btn-ghost:hover {
+    color: var(--text);
+    background: var(--fill);
+    border-color: var(--line);
+  }
 }
 [data-tema='oscuro']
   :is(.btn-primary, .btn-primary:hover:not(:disabled), .toast, .biz-month button[aria-pressed='true']) {
@@ -284,8 +292,10 @@ html[data-tema='oscuro'] body {
   background: #fafafa;
   color: black;
 }
-[data-tema='oscuro'] .page :is(.list-row, .invoice-row, .account-row, .category-row):hover {
-  background: var(--fill-hover);
+@media (hover: hover) and (pointer: fine) {
+  [data-tema='oscuro'] .page :is(.list-row, .invoice-row, .account-row, .category-row):hover {
+    background: var(--fill-hover);
+  }
 }
 .biz-month button[aria-pressed='true'] {
   color: white;
@@ -512,8 +522,10 @@ html[data-tema='oscuro'] body {
 [data-tema='oscuro'] .page .btn-primary {
   color: #090909;
 }
-[data-tema='oscuro'] .page .service-tile:hover {
-  background-color: var(--fill-hover);
+@media (hover: hover) and (pointer: fine) {
+  [data-tema='oscuro'] .page .service-tile:hover {
+    background-color: var(--fill-hover);
+  }
 }
 .biz-stack details > summary,
 .biz-note > summary {

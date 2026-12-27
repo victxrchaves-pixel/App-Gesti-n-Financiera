@@ -1,0 +1,158 @@
+/* ── Móvil ─────────────────────────────────────────────────────────────────
+   Se carga la última: aquí manda el aspecto del teléfono (web y app de iPhone). */
+
+@media (max-width: 640px) {
+  /* Barra de abajo: una píldora flotante, separada de los bordes, como un mando. */
+  .mobile-dock {
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: 440px;
+    margin-inline: auto;
+    transform: none;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+    box-shadow:
+      0 12px 32px rgba(10, 10, 12, 0.14),
+      0 1px 3px rgba(10, 10, 12, 0.08);
+  }
+  .mobile-dock .nav-link {
+    height: 52px;
+    gap: 3px;
+    border-radius: var(--radius-pill);
+    color: var(--text-3);
+  }
+  .mobile-dock .nav-link span {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  /* La sección actual: una píldora gris suave dentro de la píldora, no una mancha negra. */
+  .mobile-dock .nav-link.active {
+    background: rgba(10, 10, 12, 0.07);
+    color: var(--text);
+  }
+  .mobile-dock .nav-link.active svg {
+    color: var(--text);
+  }
+  .mobile-dock .crear-movil {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    margin-inline: 4px;
+  }
+  .main {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+  .toasts {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* «Más»: una hoja que sube desde abajo, con las secciones en cuadrícula. */
+  .mobile-menu {
+    margin: auto 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 80px);
+    padding: 18px 16px 16px;
+    border-radius: 30px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .mobile-menu[open] {
+    animation: hoja-sube 0.32s var(--ease-out, ease-out);
+  }
+  .mobile-menu .card-header {
+    margin-bottom: 14px;
+    padding-inline: 4px;
+  }
+  .mobile-menu > nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mobile-menu .nav-link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    height: auto;
+    min-height: 88px;
+    padding: 12px 6px;
+    border-radius: 20px;
+    background: rgba(10, 10, 12, 0.04);
+    color: var(--text);
+    text-align: center;
+  }
+  .mobile-menu .nav-link span {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .mobile-menu .nav-link.active {
+    background: var(--text);
+    color: var(--bg-solid, #fff);
+  }
+  .mobile-menu .nav-link.active svg {
+    color: inherit;
+  }
+
+  /* Filtros: la búsqueda ocupa su fila y cuenta y categoría se reparten la siguiente. */
+  .toolbar > .input-search {
+    flex: 1 1 100%;
+  }
+}
+
+@keyframes hoja-sube {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (max-width: 640px) {
+  [data-tema='oscuro'] .mobile-dock {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: rgba(28, 29, 33, 0.92);
+    box-shadow:
+      0 12px 32px rgba(0, 0, 0, 0.45),
+      0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  [data-tema='oscuro'] .mobile-dock .nav-link {
+    color: #a1a1aa;
+  }
+  [data-tema='oscuro'] .mobile-dock .nav-link.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+  [data-tema='oscuro'] .mobile-dock .nav-link.active svg {
+    color: #fff;
+  }
+  [data-tema='oscuro'] .mobile-menu {
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  [data-tema='oscuro'] .mobile-menu .nav-link {
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4f4f5;
+  }
+  [data-tema='oscuro'] .mobile-menu .nav-link.active {
+    background: #f4f4f5;
+    color: #0b0b0d;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mobile-dock {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #fff;
+  }
+  [data-tema='oscuro'] .mobile-dock {
+    background: #1c1d21;
+  }
+}

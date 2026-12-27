@@ -159,7 +159,7 @@ export function Movimientos() {
         )}
         <Segmented opciones={TIPOS} valor={tipo} onChange={setTipo} etiqueta="Tipo" />
         <select className="select" value={cuentaId} onChange={(e) => setCuentaId(e.target.value)} aria-label="Cuenta">
-          <option value="">Todas las cuentas</option>
+          <option value="">Cuentas</option>
           {cuentas
             .filter((c) => !c.eliminada && !c.cuentaPadreId)
             .map((c) => (
@@ -174,7 +174,7 @@ export function Movimientos() {
           onChange={(e) => setCategoriaId(e.target.value)}
           aria-label="Categoría"
         >
-          <option value="">Todas las categorías</option>
+          <option value="">Categorías</option>
           {categoriasLista.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}
