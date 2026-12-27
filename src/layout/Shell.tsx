@@ -6,7 +6,8 @@ import { useAjustes } from '../db/hooks';
 import { esEscritorio, esMac } from '../lib/platform';
 import { ir, useRuta, type Ruta } from '../router';
 import { rutaAlCambiar, type Espacio } from '../lib/espacio';
-import { BrandMark, Icon } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import { Avatar, useIdentidad } from '../ui/Identidad';
 import { ordenarMenu } from '../lib/personalizar';
 
 type Seccion = { ruta: Ruta; texto: string };
@@ -115,12 +116,7 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
       </a>
       {esEscritorio() && esMac() && <div className="drag-strip" data-tauri-drag-region />}
       <nav className="sidebar" aria-label="Secciones">
-        <div className="brand">
-          <span className="brand-mark">
-            <BrandMark size={26} />
-          </span>
-          <span>Neto</span>
-        </div>
+        <Identidad espacio={espacio} size={32} className="brand" />
         {autonomo && <SelectorEspacio ruta={ruta} espacio={espacio} />}
         <Buscar menu={menuEspacio} negocio={espacio === 'negocio'} />
         {menuEspacio.map((e) => (
@@ -131,10 +127,7 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
       </nav>
       <main id="contenido" className={`main scene-${ruta}`} key={ruta} tabIndex={-1}>
         <div className="mobile-brand">
-          <span className="brand-mark">
-            <BrandMark size={24} />
-          </span>
-          <span>Neto</span>
+          <Identidad espacio={espacio} size={30} className="mobile-identidad" />
           {autonomo ? (
             <SelectorEspacio ruta={ruta} espacio={espacio} compacto />
           ) : (
@@ -221,5 +214,25 @@ export function PageHeader({
       </div>
       {acciones && <div className="page-actions">{acciones}</div>}
     </header>
+  );
+}
+
+/** Arriba a la izquierda: tu foto y tu nombre, o el logotipo y el nombre del negocio. Lleva a editarlos. */
+function Identidad({ espacio, size, className }: { espacio: Espacio; size: number; className: string }) {
+  const { nombre, foto, forma } = useIdentidad(espacio);
+  return (
+    <button
+      type="button"
+      className={`identidad ${className}`}
+      title={espacio === 'negocio' ? 'Nombre y logotipo del negocio' : 'Tu perfil'}
+      onClick={() => {
+        window.location.hash = `#/ajustes?s=${espacio === 'negocio' ? 'negocio' : 'perfil'}`;
+      }}
+    >
+      <span className="brand-mark">
+        <Avatar foto={foto} nombre={nombre} forma={forma} size={size} />
+      </span>
+      <span className="identidad-nombre">{nombre}</span>
+    </button>
   );
 }

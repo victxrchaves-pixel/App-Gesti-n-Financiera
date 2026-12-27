@@ -27,6 +27,8 @@ import { Switch } from '../ui/Switch';
 import { PerfilNegocioCard } from '../ui/PerfilNegocioCard';
 import { FondoAjustes } from '../ui/FondoAjustes';
 import { PerfilInicioCard } from '../ui/PerfilInicioCard';
+import { FotoPerfil, IdentidadNegocio } from '../ui/IdentidadAjustes';
+import { Avatar, useIdentidad } from '../ui/Identidad';
 
 const COLORES = [...config.paleta, config.colorOtros];
 
@@ -297,6 +299,7 @@ export function Ajustes() {
   const espacio = useEspacio();
   const seccion = useSeccion();
   const cuenta = useCuenta();
+  const yo = useIdentidad('personal');
   const ajustes = useAjustes();
   const categorias = useCategorias();
   const movimientos = useMovimientos();
@@ -447,7 +450,8 @@ export function Ajustes() {
           {seccion === 'perfil' && (
             <>
               <section className="card">
-                <div className="field" style={{ maxWidth: 360 }}>
+                <FotoPerfil />
+                <div className="field" style={{ maxWidth: 360, marginTop: 18 }}>
                   <label className="field-label" htmlFor="aj-nombre">
                     Tu nombre
                   </label>
@@ -471,7 +475,12 @@ export function Ajustes() {
               <CuentaAjustes />
             </>
           )}
-          {seccion === 'negocio' && <PerfilNegocioCard perfil={ajustes.negocio} />}
+          {seccion === 'negocio' && (
+            <>
+              <IdentidadNegocio />
+              <PerfilNegocioCard perfil={ajustes.negocio} />
+            </>
+          )}
           {seccion === 'inicio' && <PerfilInicioCard perfil={ajustes.perfil} />}
           {seccion === 'fondo' && <FondoAjustes ajustes={ajustes} />}
           {seccion === 'seguridad' && <Seguridad />}
@@ -647,9 +656,7 @@ export function Ajustes() {
       <div className="ajustes-lista">
         <Grupo>
           <button type="button" className="lista-fila lista-perfil" onClick={() => abrir('perfil')}>
-            <span className="lista-avatar" aria-hidden="true">
-              {(ajustes.nombre.trim()[0] ?? 'N').toUpperCase()}
-            </span>
+            <Avatar foto={yo.foto} nombre={yo.nombre} size={48} />
             <span className="lista-texto">
               <b>{ajustes.nombre.trim() || 'Tu nombre'}</b>
               <small>{cuenta.email ?? 'Tus datos, solo en este dispositivo'}</small>

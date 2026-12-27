@@ -400,3 +400,106 @@ button.lista-fila:focus-visible {
     height: 15px;
   }
 }
+
+/* ── Identidad: tu foto y tu nombre, o el logotipo y el nombre del negocio ── */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #3a3b40, #0c0c0e);
+  color: #fff;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-logo {
+  border-radius: 28%;
+}
+.avatar-logo.con-foto {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.avatar-logo img {
+  object-fit: contain;
+  padding: 12%;
+}
+[data-tema='oscuro'] .avatar:not(.con-foto) {
+  background: linear-gradient(145deg, #f4f4f5, #c9cacd);
+  color: #0c0c0e;
+}
+
+.identidad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.identidad .brand-mark {
+  width: auto;
+  height: auto;
+}
+.identidad-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.identidad:active .avatar {
+  transform: scale(0.95);
+}
+.avatar {
+  transition: transform 0.12s ease-out;
+}
+.brand.identidad {
+  width: 100%;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.mobile-identidad {
+  flex: 1 1 auto;
+  padding: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.mobile-brand .identidad .brand-mark {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
+
+/* En Ajustes: la foto o el logotipo con sus botones. */
+.identidad-editar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.identidad-editar-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.identidad-editar-texto small {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.identidad-editar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

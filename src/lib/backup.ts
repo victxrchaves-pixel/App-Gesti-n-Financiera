@@ -218,6 +218,8 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
         new Set(a.ofertas.map((o) => o.id)).size !== a.ofertas.length)
     )
       return { ok: false, error: 'Presupuestos comerciales no válidos.' };
+    if (a.foto !== undefined && (typeof a.foto !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(a.foto)))
+      return { ok: false, error: 'Foto de perfil no válida.' };
     const e = a.emisor;
     if (
       e !== undefined &&

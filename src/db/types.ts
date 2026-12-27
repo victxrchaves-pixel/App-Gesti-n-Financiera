@@ -96,6 +96,8 @@ export interface Ajustes {
   /** Tres tonos del fondo, del más claro al más intenso, o null para la paleta por defecto. */
   fondoColores?: [string, string, string] | null;
   nombre: string;
+  /** Foto de perfil subida por la persona (data:image/jpeg, cuadrada). Sin ella, la de Google o la inicial. */
+  foto?: string;
   autonomo: boolean;
   inicioCompletado: boolean;
   /** Datos fiscales del modo autónomo. Sin ellos se usan los valores por defecto. */

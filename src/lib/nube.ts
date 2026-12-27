@@ -102,6 +102,8 @@ export interface EstadoCuenta {
   email: string | null;
   /** Nombre de la cuenta de Google, si lo hay (para no volver a preguntarlo). */
   nombre: string | null;
+  /** Foto de la cuenta de Google (https), si la hay. */
+  foto: string | null;
   userId: string | null;
   /** La clave de datos está en este dispositivo. */
   desbloqueada: boolean;
@@ -115,6 +117,7 @@ let estado: EstadoCuenta = {
   listo: !nubeDisponible || !hayRastroDeSesion(),
   email: null,
   nombre: null,
+  foto: null,
   userId: null,
   desbloqueada: false,
   errorEnlace: null,
@@ -140,7 +143,9 @@ async function actualizar(sesion: Session | null) {
   }
   const meta = (sesion?.user.user_metadata ?? {}) as Record<string, unknown>;
   const nombre = [meta.full_name, meta.name].find((n): n is string => typeof n === 'string' && !!n.trim()) ?? null;
-  fijar({ listo: true, email: sesion?.user.email ?? null, nombre, userId, desbloqueada });
+  const foto =
+    [meta.avatar_url, meta.picture].find((f): f is string => typeof f === 'string' && f.startsWith('https://')) ?? null;
+  fijar({ listo: true, email: sesion?.user.email ?? null, nombre, foto, userId, desbloqueada });
 }
 
 let iniciado: Promise<void> | null = null;
@@ -403,7 +408,7 @@ export async function cerrarSesion() {
   const c = await cliente();
   await c.auth.signOut({ scope: 'local' });
   await local().clave.clear();
-  fijar({ email: null, nombre: null, userId: null, desbloqueada: false });
+  fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false });
 }
 
 /** Borra la cuenta y todo lo guardado en el servidor. Los datos de este dispositivo se quedan. */
@@ -412,5 +417,5 @@ export async function borrarCuenta() {
   await comprobar(c.rpc('borrar_mi_cuenta'));
   await c.auth.signOut({ scope: 'local' });
   await local().clave.clear();
-  fijar({ email: null, nombre: null, userId: null, desbloqueada: false });
+  fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false });
 }
