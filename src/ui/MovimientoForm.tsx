@@ -328,7 +328,15 @@ export function MovimientoForm({
           }}
         >
           <div className="rapido-importe">
-            <output className="rapido-cifra num" aria-live="polite" aria-label="Importe" data-largo={largo}>
+            <output
+              // Una clave por cifra hace que el pulso se repita con cada tecla.
+              key={importe.texto}
+              className="rapido-cifra num"
+              aria-live="polite"
+              aria-label="Importe"
+              data-largo={largo}
+              data-pulso={importe.texto ? '' : undefined}
+            >
               {visible}
               <span className="rapido-moneda"> {simboloMoneda()}</span>
             </output>

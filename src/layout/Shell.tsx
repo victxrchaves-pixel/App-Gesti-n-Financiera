@@ -7,6 +7,7 @@ import { esEscritorio, esMac } from '../lib/platform';
 import { ir, useRuta, type Ruta } from '../router';
 import { rutaAlCambiar, type Espacio } from '../lib/espacio';
 import { Icon } from '../ui/Icon';
+import { useHoja } from '../ui/hoja';
 import { Avatar, useIdentidad } from '../ui/Identidad';
 import { ordenarMenu } from '../lib/personalizar';
 
@@ -103,6 +104,7 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
   const ajustes = useAjustes();
   const autonomo = ajustes?.autonomo ?? false;
   const menu = useRef<HTMLDialogElement>(null);
+  const { cerrarAnimado: cerrarMenu } = useHoja(menu, () => menu.current?.close());
   const dock = DOCK[espacio].slice(0, 3);
   // Lo que se eligió en el alta va primero en el menú personal; lo demás sigue ahí, detrás.
   const menuEspacio = espacio === 'personal' ? ordenarMenu(MENU.personal, ajustes?.perfil) : MENU.negocio;
@@ -164,28 +166,27 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
       <dialog
         ref={menu}
         className="mobile-menu"
+        onCancel={(e) => {
+          e.preventDefault();
+          cerrarMenu();
+        }}
         aria-labelledby="menu-title"
         onClick={(e) => {
-          if (e.target === e.currentTarget) menu.current?.close();
+          if (e.target === e.currentTarget) cerrarMenu();
         }}
       >
         <div className="card-header">
           <h2 id="menu-title" className="card-title">
             {espacio === 'negocio' ? 'Más del negocio' : 'Explora Neto'}
           </h2>
-          <button
-            type="button"
-            className="btn btn-secondary btn-icon"
-            aria-label="Cerrar menú"
-            onClick={() => menu.current?.close()}
-          >
+          <button type="button" className="btn btn-secondary btn-icon" aria-label="Cerrar menú" onClick={cerrarMenu}>
             <Icon name="cerrar" size={18} />
           </button>
         </div>
         <nav
           aria-label="Más secciones"
           onClick={(e) => {
-            if ((e.target as HTMLElement).closest('a')) menu.current?.close();
+            if ((e.target as HTMLElement).closest('a')) cerrarMenu();
           }}
         >
           {resto.map((e) => (

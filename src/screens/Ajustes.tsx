@@ -1,3 +1,4 @@
+import { useDeslizarAtras } from '../ui/atras';
 import { db } from '../db/db';
 import { CuentaAjustes } from '../ui/CuentaAjustes';
 import { newId } from '../lib/id';
@@ -301,6 +302,8 @@ function Fila({
 export function Ajustes() {
   const espacio = useEspacio();
   const seccion = useSeccion();
+  // En una subpágina, deslizar desde el borde izquierdo vuelve a la lista de Ajustes.
+  useDeslizarAtras(volver, !!seccion);
   const cuenta = useCuenta();
   const yo = useIdentidad('personal');
   const ajustes = useAjustes();

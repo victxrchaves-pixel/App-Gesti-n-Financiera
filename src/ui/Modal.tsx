@@ -1,5 +1,15 @@
 import { Icon } from './Icon';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { dejarFantasma, useHoja } from './hoja';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 export function Modal({
   titulo,
@@ -21,6 +31,22 @@ export function Modal({
   cabecera?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Si se cierra con la animación (X, fuera, Escape o arrastrando), ya ha bajado: no hace falta la copia.
+  const salidaHecha = useRef(false);
+  const { cerrarAnimado } = useHoja(ref, () => {
+    salidaHecha.current = true;
+    onClose();
+  });
+  // Cerrada desde fuera (al guardar, Cancelar…): una copia baja en su lugar. Va en un efecto de
+  // diseño porque su limpieza corre antes de que React quite la ventana de la página. El margen
+  // de tiempo evita la copia en el montaje doble de React en desarrollo.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    const abiertaEn = performance.now();
+    return () => {
+      if (dialog && !salidaHecha.current && performance.now() - abiertaEn > 150) dejarFantasma(dialog);
+    };
+  }, []);
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -50,12 +76,12 @@ export function Modal({
       onCancel={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        cerrarAnimado();
       }}
       onClick={(e) => {
         if (e.target !== e.currentTarget) return;
         const r = e.currentTarget.getBoundingClientRect();
-        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) cerrarAnimado();
       }}
     >
       <div className="modal-heading">
@@ -65,7 +91,7 @@ export function Modal({
           type="button"
           className="btn btn-ghost btn-icon modal-close"
           aria-label="Cerrar ventana"
-          onClick={onClose}
+          onClick={cerrarAnimado}
         >
           <Icon name="cerrar" size={20} />
         </button>
@@ -127,18 +153,20 @@ export const useConfirm = () => useContext(ConfirmContext);
 const ToastContext = createContext<(texto: string) => void>(() => {});
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<{ id: number; texto: string }[]>([]);
+  const [toasts, setToasts] = useState<{ id: number; texto: string; saliendo?: boolean }[]>([]);
   const avisar = useCallback((texto: string) => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t, { id, texto }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2800);
+    // Primero se va animado y después se quita.
+    setTimeout(() => setToasts((t) => t.map((x) => (x.id === id ? { ...x, saliendo: true } : x))), 2600);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2850);
   }, []);
   return (
     <ToastContext.Provider value={avisar}>
       {children}
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className="toast">
+          <div key={t.id} className={`toast${t.saliendo ? ' toast-saliendo' : ''}`}>
             {t.texto}
           </div>
         ))}

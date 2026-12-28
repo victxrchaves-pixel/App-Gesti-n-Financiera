@@ -241,6 +241,7 @@ form.rapido {
   gap: 6px;
 }
 .rapido-cifra {
+  display: inline-block;
   font-size: 60px;
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -418,4 +419,153 @@ form.rapido {
   width: 44px;
   justify-content: center;
   padding-inline: 0;
+}
+
+/* ── Hojas: entrar, salir y arrastrar ──────────────────────────────────── */
+/* Suben desde abajo con la curva de iOS; el fondo se aclara a la vez que se arrastran (--hoja-fondo
+   lo pone src/ui/hoja.ts). Bajar y cerrar lo hace el mismo archivo con una transición. */
+@media (max-width: 640px) {
+  .modal[open],
+  .mobile-menu[open] {
+    animation: hoja-entra 0.44s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .modal::backdrop,
+  .mobile-menu::backdrop {
+    opacity: var(--hoja-fondo, 1);
+    transition: opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+    animation: fade 0.3s ease-out;
+  }
+  .hoja-arrastrando::backdrop {
+    transition: none;
+  }
+  /* Mientras se arrastra, nada de lo de dentro se hunde ni se selecciona. */
+  .hoja-arrastrando,
+  .hoja-arrastrando * {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .hoja-arrastrando .modal-heading,
+  .modal-heading,
+  .mobile-menu .card-header {
+    touch-action: none;
+  }
+}
+@keyframes hoja-entra {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* Copia que baja cuando la ventana se cierra desde fuera (al guardar, Cancelar…). */
+.hoja-fantasma {
+  position: fixed !important;
+  inset: auto 0 auto 0;
+  z-index: 1000;
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: none !important;
+}
+.hoja-fantasma.modal-rapido {
+  display: flex;
+}
+.hoja-fantasma-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(30, 20, 24, 0.24);
+  pointer-events: none;
+  transition: opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal[open],
+  .mobile-menu[open] {
+    animation: fade 0.15s ease-out;
+  }
+}
+
+/* ── Subpáginas y avisos ───────────────────────────────────────────────── */
+/* Una subpágina de Ajustes entra desde la derecha, como al avanzar en el iPhone. */
+@media (max-width: 640px) {
+  .ajustes-cabecera,
+  .ajustes-sub {
+    animation: entrar-derecha 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .pagina-arrastrando {
+    box-shadow: -12px 0 30px rgba(0, 0, 0, 0.08);
+  }
+}
+@keyframes entrar-derecha {
+  from {
+    opacity: 0.4;
+    transform: translateX(36px);
+  }
+}
+/* Los avisos breves se van bajando y desvaneciéndose, más deprisa de lo que llegan. */
+.toast.toast-saliendo {
+  animation: toast-sale 0.22s ease-in forwards;
+}
+@keyframes toast-sale {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ajustes-cabecera,
+  .ajustes-sub {
+    animation: none;
+  }
+  .toast.toast-saliendo {
+    animation: fade-sale 0.15s linear forwards;
+  }
+  @keyframes fade-sale {
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+/* Respuesta al pulsar en los controles del alta rápida, igual que en el resto de la app. */
+.rapido-tipos button,
+.rapido-pastilla,
+.rapido-guardar {
+  transition-property: transform, background-color, color, opacity;
+  transition-duration: var(--dur-press, 0.12s);
+  transition-timing-function: var(--ease-out, ease-out);
+}
+.rapido-tipos button:active,
+.rapido-pastilla:active {
+  transform: scale(0.96);
+}
+.rapido-guardar:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.rapido-tecla {
+  transition:
+    background-color 0.16s ease-out,
+    transform 0.12s ease-out;
+}
+.rapido-tecla:active {
+  transform: scale(0.94);
+  transition-duration: 0s;
+}
+/* La cifra reacciona a cada tecla con un pequeño pulso. */
+.rapido-cifra[data-pulso] {
+  animation: cifra-pulso 0.16s ease-out;
+}
+@keyframes cifra-pulso {
+  50% {
+    transform: scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rapido-tecla:active,
+  .rapido-tipos button:active,
+  .rapido-pastilla:active {
+    transform: none;
+  }
+  .rapido-cifra[data-pulso] {
+    animation: none;
+  }
 }
