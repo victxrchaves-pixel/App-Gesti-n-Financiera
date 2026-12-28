@@ -156,3 +156,31 @@
     background: #1c1d21;
   }
 }
+
+/* ── Hojas en el móvil ─────────────────────────────────────────────────── */
+/* Empiezan debajo de la isla, con margen, y son opacas: lo que se desplaza no se ve en dos capas.
+   El pie de botones queda fijo abajo, de borde a borde y del color de la hoja. */
+@media (max-width: 640px) {
+  .modal {
+    --hoja: #fafafa;
+    max-height: calc(100dvh - max(env(safe-area-inset-top, 0px), 20px) - 14px);
+    background: var(--hoja);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root[data-tema='oscuro'] .modal {
+    --hoja: #141519;
+  }
+  .modal .modal-footer,
+  .modal .modal-body > .modal-footer {
+    position: sticky;
+    bottom: calc(-20px - env(safe-area-inset-bottom, 0px));
+    z-index: 3;
+    margin: 8px -20px calc(-20px - env(safe-area-inset-bottom, 0px));
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 0;
+    background: var(--hoja);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
