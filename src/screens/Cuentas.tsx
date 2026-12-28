@@ -64,6 +64,23 @@ function PieTarjeta({ r, categorias, hoy }: { r: ResumenCuenta; categorias: Map<
   );
 }
 
+/**
+ * Color de la ficha de cada cuenta: el suyo, más vivo. Si no tiene o es gris, uno de la paleta
+ * según su sitio, para que las fichas apiladas se distingan.
+ */
+function colorFicha(color: string | undefined, i: number) {
+  const m = /^#([0-9a-f]{6})$/i.exec(color ?? '');
+  if (m) {
+    const [r, g, b] = [0, 2, 4].map((k) => parseInt(m[1].slice(k, k + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const sat = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+    if (sat >= 0.15) return vivo(color!);
+  }
+  return config.paleta[i % config.paleta.length];
+}
+
 const nombreTipo = (t: string) => config.tiposCuenta.find((x) => x.id === t)?.nombre ?? t;
 
 /**
@@ -220,7 +237,6 @@ export function Cuentas() {
   const total = useMemo(() => patrimonio(cuentas, movimientos, espacio), [cuentas, movimientos, espacio]);
   const esMovil = useEsMovil();
   const [vista, setVista] = useState<'cuentas' | 'evolucion'>('cuentas');
-  const [cerrados, setCerrados] = useState<Set<string>>(() => new Set());
   const modales = (
     <>
       {cuentaDetalle && (
@@ -240,9 +256,6 @@ export function Cuentas() {
 
   if (esMovil) {
     const lista = cuentas.filter((c) => c.ambito === espacio && !c.archivada && !c.cuentaPadreId);
-    const grupos = config.tiposCuenta
-      .map((t) => ({ ...t, cuentas: lista.filter((c) => c.tipo === t.id) }))
-      .filter((g) => g.cuentas.length > 0);
     const partes = [
       { id: 'uso', texto: 'Uso diario', cents: reparto.uso },
       { id: 'ahorro', texto: 'Ahorro', cents: reparto.ahorro },
@@ -253,13 +266,6 @@ export function Cuentas() {
     const mesSale = [...resumenes.values()].reduce((s, r) => s + r.salidas, 0);
     const inicio = evolucion[0]?.valor ?? 0;
     const cambio6 = evolucion.length > 1 ? evolucion[evolucion.length - 1].valor - inicio : 0;
-    const alternar = (id: string) =>
-      setCerrados((prev) => {
-        const n = new Set(prev);
-        if (n.has(id)) n.delete(id);
-        else n.add(id);
-        return n;
-      });
     return (
       <>
         <PageHeader
@@ -344,7 +350,7 @@ export function Cuentas() {
                 alto={160}
               />
             </div>
-          ) : grupos.length === 0 ? (
+          ) : lista.length === 0 ? (
             <div className="cuentas-vacio">
               <strong>{negocio ? 'Aún no tienes cuentas del negocio' : 'Aún no tienes cuentas'}</strong>
               <span>
@@ -357,82 +363,61 @@ export function Cuentas() {
               </button>
             </div>
           ) : (
-            grupos.map((g) => {
-              const abierto = !cerrados.has(g.id);
-              const totalGrupo = g.cuentas.reduce((s, c) => s + (saldos.get(c.id) ?? 0), 0);
-              return (
-                <div key={g.id} className="cuentas-grupo">
-                  <button
-                    type="button"
-                    className="cuentas-grupo-cabeza"
-                    aria-expanded={abierto}
-                    aria-controls={`grupo-${g.id}`}
-                    onClick={() => alternar(g.id)}
-                  >
-                    <span>{g.id === 'otra' ? 'Otras' : g.nombre}</span>
-                    {!abierto && <Cifra className="cuentas-grupo-total" cents={totalGrupo} />}
-                    <Icon name="abajo" size={18} />
-                  </button>
-                  {abierto && (
-                    <div className="cuentas-filas" id={`grupo-${g.id}`}>
-                      {g.cuentas.map((c) => {
-                        const r = resumenes.get(c.id) ?? { serie: [], entradas: 0, salidas: 0 };
-                        const saldo = saldos.get(c.id) ?? 0;
-                        const neto = r.entradas - r.salidas;
-                        const nMetas = metas.filter(
-                          (m) => m.activa && bolsillos.get(m.cuentaAhorroId ?? '') === c.id,
-                        ).length;
-                        const u = r.ultimo;
-                        const ultimo = u
-                          ? `${u.nota || (u.categoriaId ? categorias.get(u.categoriaId)?.nombre : null) || 'Transferencia'} · ${dayHeader(u.fecha, hoy)}`
-                          : 'Sin movimientos todavía';
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            className="cuentas-fila"
-                            onClick={() => setDetalle(c.id)}
-                            aria-label={`Ver la cuenta ${c.nombre}`}
-                          >
-                            <span
-                              className="cuentas-fila-icono"
-                              style={{ '--c': vivo(c.color || '#94A3B8') } as CSSProperties}
-                              aria-hidden="true"
-                            >
-                              <Icon name={c.ahorroGeneral ? 'ahorro' : c.tipo} size={20} />
-                            </span>
-                            <span className="cuentas-fila-texto">
-                              <span className="cuentas-fila-nombre">{c.nombre}</span>
-                              <span className="cuentas-fila-sub">
-                                {c.ahorroGeneral && nMetas > 0
-                                  ? `${nMetas} meta${nMetas === 1 ? '' : 's'} dentro`
-                                  : ultimo}
-                              </span>
-                            </span>
-                            <span className="cuentas-fila-cifras">
-                              <Cifra className={saldo < 0 ? 'danger-text' : undefined} cents={saldo} />
-                              <span
-                                className="cuentas-pastilla"
-                                data-tono={neto > 0 ? 'sube' : neto < 0 ? 'baja' : 'igual'}
-                              >
-                                <i aria-hidden="true" />
-                                {neto === 0 ? 'Sin cambios' : formatMoney(neto, { signo: 'siempre' })}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                      {g.id === 'ahorro' && lista.some((c) => c.ahorroGeneral) && (
-                        <a className="cuentas-metas" href="#/metas">
-                          Ver metas
-                          <Icon name="derecha" size={16} />
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })
+            <>
+              <div className="presu-pila cuentas-pila">
+                {lista.map((c, i) => {
+                  const r = resumenes.get(c.id) ?? { serie: [], entradas: 0, salidas: 0 };
+                  const saldo = saldos.get(c.id) ?? 0;
+                  const neto = r.entradas - r.salidas;
+                  const nMetas = metas.filter((m) => m.activa && bolsillos.get(m.cuentaAhorroId ?? '') === c.id).length;
+                  const u = r.ultimo;
+                  const ultimo = u
+                    ? `${u.nota || (u.categoriaId ? categorias.get(u.categoriaId)?.nombre : null) || 'Transferencia'} · ${dayHeader(u.fecha, hoy)}`
+                    : 'Sin movimientos todavía';
+                  const tipo = c.ahorroGeneral ? 'Ahorro general' : nombreTipo(c.tipo);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="presu-ficha cuenta-ficha"
+                      style={{ '--ficha': colorFicha(c.color, i) } as CSSProperties}
+                      onClick={() => setDetalle(c.id)}
+                      aria-label={`${c.nombre}, ${tipo}: ${formatMoney(saldo)}. ${neto === 0 ? 'Sin cambios' : `${formatMoney(neto, { signo: 'siempre' })}`} este mes. Ver la cuenta`}
+                    >
+                      <span className="cuenta-ficha-cima">
+                        <span className="presu-ficha-icono" aria-hidden="true">
+                          <Icon name={c.ahorroGeneral ? 'ahorro' : c.tipo} size={17} stroke={2} />
+                        </span>
+                        <span className="presu-ficha-etiqueta">
+                          {tipo}
+                          {c.ahorroGeneral && nMetas > 0 && ` · ${nMetas} meta${nMetas === 1 ? '' : 's'}`}
+                        </span>
+                        <span className="cuenta-ficha-mes">
+                          {neto === 0 ? 'Sin cambios' : formatMoney(neto, { signo: 'siempre' })}
+                        </span>
+                      </span>
+                      <span className="presu-ficha-fila">
+                        <span className="presu-ficha-nombre">{c.nombre}</span>
+                        <Cifra
+                          className={`presu-ficha-cifra${saldo < 0 ? ' cuenta-ficha-negativo' : ''}`}
+                          cents={saldo}
+                        />
+                      </span>
+                      <span className="cuenta-ficha-pie">
+                        <span className="cuenta-ficha-ultimo">{ultimo}</span>
+                        <Sparkline puntos={r.serie} dias={DIAS_MINI} width={76} height={26} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {lista.some((c) => c.ahorroGeneral) && (
+                <a className="cuentas-metas" href="#/metas">
+                  Ver metas
+                  <Icon name="derecha" size={16} />
+                </a>
+              )}
+            </>
           )}
         </section>
         {modales}

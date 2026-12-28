@@ -2676,141 +2676,66 @@ form.rapido {
     margin-bottom: 8px;
     background: var(--hoja-relleno);
   }
-  .cuentas-grupo + .cuentas-grupo {
-    border-top: 1px solid var(--line);
+  /* Fichas de cuenta apiladas, como las de presupuestos: tipo y cambio del mes arriba,
+     nombre y saldo en medio, el último movimiento y la tendencia de 30 días al pie. */
+  .cuentas-pila {
+    margin-top: 10px;
   }
-  .cuentas-grupo-cabeza {
+  .cuenta-ficha {
+    padding-top: 14px;
+  }
+  .cuenta-ficha-cima {
     display: flex;
     align-items: center;
     gap: 10px;
-    width: 100%;
-    min-height: 56px;
-    padding: 0 2px;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-size: 19px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    text-align: left;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
+    margin-bottom: 16px;
   }
-  .cuentas-grupo-cabeza > span:first-child {
+  .cuenta-ficha-cima .presu-ficha-icono {
+    margin-bottom: 0;
+  }
+  .cuenta-ficha-cima .presu-ficha-etiqueta {
     flex: 1;
-  }
-  .cuentas-grupo-total {
-    color: var(--text-2);
-    font-size: 15px;
-    font-variant-numeric: tabular-nums;
-  }
-  .cuentas-grupo-cabeza svg {
-    color: var(--text-2);
-    transition: transform 200ms var(--ease-out);
-  }
-  .cuentas-grupo-cabeza[aria-expanded='true'] svg {
-    transform: rotate(180deg);
-  }
-  .cuentas-filas {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-bottom: 14px;
-  }
-  .cuentas-fila {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 68px;
-    padding: 10px 14px 10px 10px;
-    border: 0;
-    border-radius: 18px;
-    background: var(--hoja-relleno);
-    color: var(--text);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform 140ms var(--ease-out);
-  }
-  .cuentas-fila:active {
-    transform: scale(0.98);
-  }
-  .cuentas-fila-icono {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 14px;
-    background: var(--c);
-    color: #111113;
-  }
-  .cuentas-fila-texto {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
     min-width: 0;
-  }
-  .cuentas-fila-nombre {
     overflow: hidden;
-    font-size: 16px;
-    font-weight: 600;
-    white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .cuentas-fila-sub {
-    overflow: hidden;
-    color: var(--text-2);
-    font-size: 13px;
     white-space: nowrap;
-    text-overflow: ellipsis;
   }
-  .cuentas-fila-cifras {
-    display: flex;
+  .cuenta-ficha-mes {
     flex: none;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
-    font-size: 16px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(17 17 19 / 0.1);
+    font-size: 12.5px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-  }
-  /* Pastilla de estado: lo que ha cambiado la cuenta este mes. */
-  .cuentas-pastilla {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 22px;
-    padding: 0 9px 0 7px;
-    border-radius: 999px;
-    background: #e4e4e7;
-    color: #111113;
-    font-size: 12px;
-    font-weight: 600;
     white-space: nowrap;
   }
-  .cuentas-pastilla i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: 0.7;
+  .cuenta-ficha-negativo {
+    color: #8f1116;
   }
-  .cuentas-pastilla[data-tono='sube'] {
-    background: #3ddc84;
+  .cuenta-ficha-pie {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
   }
-  .cuentas-pastilla[data-tono='baja'] {
-    background: #ffb08a;
+  .cuenta-ficha-ultimo {
+    min-width: 0;
+    overflow: hidden;
+    color: rgb(17 17 19 / 0.6);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  :root[data-tema='oscuro'] .cuentas-pastilla[data-tono='igual'] {
-    background: #3f3f46;
-    color: #f4f4f5;
+  .cuenta-ficha .sparkline {
+    flex: none;
+  }
+  .page .cuenta-ficha .sparkline .sparkline-line {
+    stroke: #111113 !important;
+  }
+  .page .cuenta-ficha .sparkline .sparkline-area {
+    fill: rgb(17 17 19 / 0.08) !important;
   }
   .cuentas-metas {
     display: flex;
@@ -2818,6 +2743,7 @@ form.rapido {
     justify-content: flex-end;
     gap: 4px;
     min-height: 44px;
+    margin-top: 6px;
     padding: 0 6px;
     color: var(--text);
     font-size: 15px;
