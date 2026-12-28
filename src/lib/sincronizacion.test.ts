@@ -13,6 +13,10 @@ function servidor() {
   const s = {
     filas,
     peticiones: 0,
+    /** Mientras no se resuelve, las lecturas esperan (para cortar la bajada a mitad). */
+    espera: null as Promise<void> | null,
+    /** Error que devuelve el servidor al guardar (p. ej., un 500). */
+    falloAlGuardar: null as { message: string } | null,
     cliente: {
       from() {
         const filtros: ((f: Fila) => boolean)[] = [];
@@ -42,6 +46,7 @@ function servidor() {
           },
           async upsert(nuevas: Omit<Fila, 'user_id' | 'actualizado'>[]) {
             s.peticiones++;
+            if (s.falloAlGuardar) return { data: null, error: s.falloAlGuardar };
             for (const n of nuevas) {
               reloj += 1000;
               filas.set(`${n.tabla}/${n.id}`, { ...n, user_id: 'u1', actualizado: new Date(reloj).toISOString() });
@@ -49,6 +54,7 @@ function servidor() {
             return { data: null, error: null };
           },
           then(ok: (r: { data: unknown; error: null }) => void) {
+            if (s.espera) return void s.espera.then(() => q.then(ok));
             let r = [...filas.values()].filter((f) => filtros.every((p) => p(f)));
             r.sort((x, y) => {
               for (const [c, asc] of orden) {
@@ -78,15 +84,20 @@ let clave: CryptoKey;
 let srv: ReturnType<typeof servidor>;
 const abiertos: Disp[] = [];
 
-/** Un dispositivo: su propia memoria y su propia copia de los módulos. */
+/** Un dispositivo: su propia memoria, su propia copia de los módulos y su propia sesión. */
 async function dispositivo() {
   Dexie.dependencies.indexedDB = new IDBFactory();
   vi.resetModules();
+  const sesion = { listo: true, userId: 'u1' as string | null, desbloqueada: true };
+  const oyentes = new Set<() => void>();
   vi.doMock('./nube', () => ({
     nubeDisponible: true,
     hayRastroDeSesion: () => true,
-    leerEstado: () => ({ listo: true, userId: 'u1', desbloqueada: true }),
-    suscribir: () => () => undefined,
+    leerEstado: () => sesion,
+    suscribir: (f: () => void) => {
+      oyentes.add(f);
+      return () => void oyentes.delete(f);
+    },
     claveLocal: async () => clave,
     cliente: async () => srv.cliente,
   }));
@@ -95,7 +106,12 @@ async function dispositivo() {
   const repo = await import('../db/repo');
   await dbm.db.open();
   await sync._pruebas.sdb().open();
-  const d = { db: dbm.db, dbm, sync, repo };
+  /** Salir de la cuenta en este dispositivo. */
+  const salir = () => {
+    Object.assign(sesion, { userId: null, desbloqueada: false });
+    oyentes.forEach((f) => f());
+  };
+  const d = { db: dbm.db, dbm, sync, repo, salir };
   abiertos.push(d);
   return d;
 }
@@ -104,6 +120,7 @@ type Disp = {
   dbm: typeof import('../db/db');
   sync: typeof import('./sincronizacion');
   repo: typeof import('../db/repo');
+  salir: () => void;
 };
 
 /** Entra en la cuenta: escucha los cambios y baja los datos. */
@@ -274,6 +291,67 @@ describe('datos solo en la cuenta', () => {
     expect((await a.db.presupuestos.toArray()).map((p) => p.id)).toEqual(['p-a']);
     expect((await b.db.presupuestos.toArray()).map((p) => p.id)).toEqual(['p-a']);
     expect(srv.filas.get('presupuestos/p-b')?.borrado).toBe(true);
+  });
+
+  it('si se sale de la cuenta mientras bajan los datos, no se quedan en memoria', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    await a.sync.ciclo();
+
+    const b = await dispositivo();
+    let soltar!: () => void;
+    srv.espera = new Promise((r) => (soltar = r));
+    b.sync.iniciarSincronizacion();
+    const bajando = b.sync.ciclo();
+    await esperar();
+    b.salir();
+    srv.espera = null;
+    soltar();
+    await bajando;
+    await esperar();
+    expect(await b.db.cuentas.count()).toBe(0);
+    expect(await b.db.ajustes.count()).toBe(0);
+    expect(b.sync.leerSync().fase).toBe('apagada');
+  });
+
+  it('si el servidor falla al guardar, el cambio sigue pendiente y se sube al reintentar', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    await a.sync.ciclo();
+    srv.falloAlGuardar = { message: 'Internal Server Error' };
+    await a.db.cuentas.update('c1', { nombre: 'Tras el fallo' });
+    await esperar();
+    await a.sync.ciclo();
+    expect(a.sync.leerSync()).toMatchObject({ fase: 'error', sinConexion: false });
+    expect(a.sync.leerSync().pendientes).toBe(1);
+    // Un fallo del servidor no es falta de conexión: se puede seguir apuntando.
+    await a.db.cuentas.update('c1', { nombre: 'Tras el fallo 2' });
+    srv.falloAlGuardar = null;
+    await esperar();
+    await a.sync.ciclo();
+    expect(a.sync.leerSync()).toMatchObject({ fase: 'al-dia', pendientes: 0 });
+    const b = await dispositivo();
+    await abrir(b);
+    expect((await b.db.cuentas.get('c1'))?.nombre).toBe('Tras el fallo 2');
+  });
+
+  it('salir de la cuenta desde la app vacía la memoria y para de subir', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    await a.sync.ciclo();
+    a.salir();
+    await esperar();
+    expect(await a.db.cuentas.count()).toBe(0);
+    const antes = srv.peticiones;
+    // Lo que se apunte sin cuenta (no debería poder) no se sube a ninguna.
+    await a.db.cuentas.put({ id: 'x', nombre: 'Sin cuenta', tipo: 'banco', ambito: 'personal', orden: 0 } as never);
+    await esperar();
+    await a.sync.ciclo();
+    expect(srv.peticiones).toBe(antes);
+    expect(srv.filas.has('cuentas/x')).toBe(false);
   });
 
   it('al salir de la cuenta no queda nada en memoria', async () => {
