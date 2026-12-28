@@ -1686,3 +1686,295 @@ form.rapido {
   place-items: start center;
   padding-top: calc(max(env(safe-area-inset-top, 0px), 20px) + 48px);
 }
+
+/* ── Dirección nueva: hojas blancas sobre una banda negra ───────────────── */
+/* Céntimos en gris en toda la app: la parte entera es la que se lee. */
+.cifra-dec {
+  opacity: 0.45;
+}
+:root {
+  --hoja-fondo: #ffffff;
+  --hoja-banda: #0c0c0e;
+  --hoja-relleno: #f4f4f5;
+}
+/* En oscuro, a la inversa: las hojas en negro y la banda de las acciones en blanco. */
+:root[data-tema='oscuro'] {
+  --hoja-fondo: #0c0c0e;
+  --hoja-banda: #fafafa;
+  --hoja-relleno: #1c1c1f;
+}
+
+@media (max-width: 640px) {
+  /* El Inicio va en blanco de arriba abajo; la banda negra separa las dos hojas. */
+  .main:has(.inicio-cima) {
+    background: var(--hoja-fondo);
+  }
+  .main:has(.inicio-cima) .barra-titulo[data-fondo='true'] {
+    background: color-mix(in srgb, var(--hoja-fondo) 88%, transparent);
+  }
+  .inicio-cima {
+    position: relative;
+    z-index: 1;
+    margin: 0 -18px;
+    padding: 0 18px 22px;
+    border-radius: 0 0 32px 32px;
+    background: var(--hoja-fondo);
+  }
+  .inicio-cima .aviso-negocio {
+    margin-bottom: 18px;
+    background: var(--hoja-relleno);
+    border: 0;
+    box-shadow: none;
+  }
+  .inicio-cima-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .inicio-cima-label {
+    color: var(--text-2);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .inicio-pastilla {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 12px 0 14px;
+    border-radius: 999px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .inicio-pastilla::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+  .page .inicio-saldo {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .page .inicio-saldo .big-amount small {
+    color: var(--text-3);
+  }
+  .inicio-fichas {
+    display: flex;
+    gap: 10px;
+    margin: 20px -18px 0;
+    padding: 0 18px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 18px;
+    scrollbar-width: none;
+  }
+  .inicio-fichas::-webkit-scrollbar {
+    display: none;
+  }
+  .inicio-ficha {
+    display: flex;
+    flex: 0 0 150px;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 22px;
+    min-height: 124px;
+    padding: 14px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    scroll-snap-align: start;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 140ms var(--ease-out);
+  }
+  .inicio-ficha:active {
+    transform: scale(0.97);
+  }
+  .inicio-ficha-cabeza {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .inicio-ficha-icono {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--hoja-fondo);
+    color: var(--text);
+  }
+  .inicio-ficha-cifra {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .inicio-ficha-mas {
+    flex-basis: 112px;
+  }
+
+  .inicio-banda {
+    display: flex;
+    gap: 8px;
+    margin: -32px -18px;
+    padding: 46px 18px;
+    overflow-x: auto;
+    background: var(--hoja-banda);
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .inicio-banda::-webkit-scrollbar {
+    display: none;
+  }
+  .inicio-accion {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 18px 0 6px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.04);
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 140ms var(--ease-out),
+      background-color 140ms var(--ease-out);
+  }
+  .inicio-accion:active {
+    transform: scale(0.97);
+    background: rgb(255 255 255 / 0.1);
+  }
+  .inicio-accion-icono {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 50%;
+  }
+
+  .inicio-hoja {
+    position: relative;
+    z-index: 1;
+    margin: 0 -18px;
+    padding: 10px 18px 8px;
+    border-radius: 32px 32px 0 0;
+    background: var(--hoja-fondo);
+  }
+  .inicio-asa {
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 0 auto 16px;
+    border-radius: 3px;
+    background: var(--line-strong, #d4d4d8);
+  }
+  .inicio-hoja-cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .inicio-hoja-cabeza h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .inicio-filtros {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0 6px;
+  }
+  .inicio-filtros .chip {
+    border-color: transparent;
+    background: var(--hoja-relleno);
+  }
+  .inicio-filtros .chip[aria-pressed='true'] {
+    border-color: #0c0c0e;
+    background: #0c0c0e;
+    color: #fff;
+  }
+  :root[data-tema='oscuro'] .inicio-filtros .chip[aria-pressed='true'] {
+    border-color: #f4f4f5;
+    background: #f4f4f5;
+    color: #0c0c0e;
+  }
+  .inicio-vacio {
+    margin: 14px 0 4px;
+    color: var(--text-2);
+  }
+  /* Dentro de la hoja no hay tarjetas: cada bloque es una sección separada por una línea. */
+  .page .inicio-hoja > :is(.card, .budget-review-notice) {
+    margin: 26px 0 0;
+    padding: 24px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media (max-width: 640px) {
+  /* Las filas se alinean con el título de la hoja, como en la referencia. */
+  .page .inicio-hoja .list-row {
+    width: 100%;
+    margin-inline: 0;
+  }
+  /* Los avisos dentro de la hoja son un relleno gris, no otra tarjeta. */
+  .page .inicio-hoja .backup-reminder {
+    margin-top: 26px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--hoja-relleno);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (max-width: 640px) {
+  :root[data-tema='oscuro'] .inicio-accion {
+    border-color: rgb(12 12 14 / 0.14);
+    background: rgb(12 12 14 / 0.03);
+    color: #0c0c0e;
+  }
+  :root[data-tema='oscuro'] .inicio-accion:active {
+    background: rgb(12 12 14 / 0.08);
+  }
+  :root[data-tema='oscuro'] .inicio-accion-icono {
+    border-color: rgb(12 12 14 / 0.2);
+  }
+}

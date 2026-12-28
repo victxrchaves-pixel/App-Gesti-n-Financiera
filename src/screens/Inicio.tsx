@@ -13,9 +13,11 @@ import { gastoPorCategoria, ordenarMovimientos, resumenMes } from '../lib/stats'
 import { PageHeader } from '../layout/Shell';
 import { Donut, type Porcion } from '../ui/Donut';
 import { Icon } from '../ui/Icon';
-import { AccionesRedondas, ImporteGrande, TarjetaLista } from '../ui/Panel';
+import { AccionesRedondas, Cifra, ImporteGrande, TarjetaLista } from '../ui/Panel';
 import { MovimientoForm } from '../ui/MovimientoForm';
 import { MovimientoRow } from '../ui/MovimientoRow';
+import { useEsMovil } from '../ui/hoja';
+import type { IconName } from '../ui/Icon';
 import type { Movimiento, TipoMovimiento } from '../db/types';
 
 export function Inicio() {
@@ -27,6 +29,8 @@ export function Inicio() {
 
   const hoy = useHoy();
   const [verDisponible, setVerDisponible] = useState(false);
+  const esMovil = useEsMovil();
+  const [filtro, setFiltro] = useState<'todos' | 'gasto' | 'ingreso'>('todos');
   const mes = monthKey(hoy);
   const ahora = new Date();
 
@@ -97,6 +101,180 @@ export function Inicio() {
       </>
     );
 
+  const acciones = [
+    { icono: 'gasto', texto: 'Gasto', onClick: () => setForm({ tipo: 'gasto' }) },
+    { icono: 'ingreso', texto: 'Ingreso', onClick: () => setForm({ tipo: 'ingreso' }) },
+    { icono: 'transferencia', texto: 'Mover', onClick: () => setForm({ tipo: 'transferencia' }) },
+    { icono: acceso.icono, texto: acceso.texto, href: acceso.href },
+  ] as const;
+
+  if (esMovil) {
+    // Móvil: una hoja blanca arriba, la banda negra con las acciones y la hoja de movimientos encima.
+    const fichas: { id: string; icono: IconName; texto: string; cents: number; href?: string; onClick?: () => void }[] =
+      ordenWidgets(ajustes?.perfil).map((w) =>
+        w === 'disponible'
+          ? {
+              id: w,
+              icono: 'cuentas',
+              texto: 'Disponible',
+              cents: disponible.disponible,
+              onClick: () => setVerDisponible(true),
+            }
+          : w === 'gastado'
+            ? {
+                id: w,
+                icono: 'gastos',
+                texto: `Gastado en ${monthLabel(mes, false)}`,
+                cents: resumen.gastos,
+                href: '#/movimientos',
+              }
+            : w === 'ahorro'
+              ? { id: w, icono: 'metas', texto: 'Ahorro', cents: disponible.ahorro, href: '#/metas' }
+              : { id: w, icono: 'informes', texto: 'Balance del mes', cents: resumen.neto, href: '#/informes' },
+      );
+    const lista = recientes.filter((m) => filtro === 'todos' || m.tipo === filtro);
+    return (
+      <>
+        <h1 className="sr-only">Inicio</h1>
+        <section className="inicio-cima" aria-label="Tu patrimonio">
+          <AvisoNegocio />
+          <div className="inicio-cima-fila">
+            <span className="inicio-cima-label">
+              {greeting(ahora.getHours())}
+              {nombre}
+            </span>
+            <a className="inicio-pastilla" href="#/cuentas">
+              {cuentasPersonales.length === 1 ? '1 cuenta' : `${cuentasPersonales.length} cuentas`}
+              <Icon name="derecha" size={14} stroke={2.2} />
+            </a>
+          </div>
+          <div className="neto-balance inicio-saldo">
+            <ImporteGrande cents={total} ocultable />
+          </div>
+          <div className="inicio-fichas" role="list" aria-label="Resumen">
+            {fichas.map((f) => {
+              const dentro = (
+                <>
+                  <span className="inicio-ficha-cabeza">
+                    <span className="inicio-ficha-icono" aria-hidden="true">
+                      <Icon name={f.icono} size={16} stroke={2} />
+                    </span>
+                    {f.texto}
+                  </span>
+                  <Cifra className={`inicio-ficha-cifra${f.cents < 0 ? ' expense-text' : ''}`} cents={f.cents} />
+                </>
+              );
+              return f.href ? (
+                <a key={f.id} role="listitem" className="inicio-ficha" href={f.href}>
+                  {dentro}
+                </a>
+              ) : (
+                <button key={f.id} role="listitem" type="button" className="inicio-ficha" onClick={f.onClick}>
+                  {dentro}
+                </button>
+              );
+            })}
+            <a role="listitem" className="inicio-ficha inicio-ficha-mas" href="#/presupuestos">
+              <span className="inicio-ficha-cabeza">Presupuestos</span>
+              <Icon name="derecha" size={22} stroke={1.8} />
+            </a>
+          </div>
+        </section>
+
+        <div className="inicio-banda" role="group" aria-label="Acciones rápidas">
+          {acciones.map((a) => {
+            const dentro = (
+              <>
+                <span className="inicio-accion-icono" aria-hidden="true">
+                  <Icon name={a.icono} size={18} stroke={2} />
+                </span>
+                {a.texto}
+              </>
+            );
+            return 'href' in a ? (
+              <a key={a.texto} className="inicio-accion" href={a.href}>
+                {dentro}
+              </a>
+            ) : (
+              <button key={a.texto} type="button" className="inicio-accion" onClick={a.onClick}>
+                {dentro}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="inicio-hoja">
+          <span className="inicio-asa" aria-hidden="true" />
+          <section className="inicio-movimientos" aria-labelledby="inicio-mov">
+            <div className="inicio-hoja-cabeza">
+              <h2 id="inicio-mov">Movimientos</h2>
+              <a className="inicio-pastilla" href="#/movimientos">
+                Ver todos
+                <Icon name="derecha" size={14} stroke={2.2} />
+              </a>
+            </div>
+            <div className="inicio-filtros" role="group" aria-label="Filtrar movimientos">
+              {(
+                [
+                  ['todos', 'Todos'],
+                  ['gasto', 'Gastos'],
+                  ['ingreso', 'Ingresos'],
+                ] as const
+              ).map(([v, t]) => (
+                <button key={v} type="button" className="chip" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+            {lista.length === 0 ? (
+              <p className="inicio-vacio">
+                {recientes.length === 0
+                  ? 'Aún no has apuntado ningún movimiento.'
+                  : filtro === 'gasto'
+                    ? 'No hay gastos entre los últimos movimientos.'
+                    : 'No hay ingresos entre los últimos movimientos.'}
+              </p>
+            ) : (
+              <div className="list">
+                {lista.map((m) => (
+                  <MovimientoRow
+                    key={m.id}
+                    m={m}
+                    categorias={categorias}
+                    cuentas={mapaCuentas}
+                    onClick={() => setForm({ movimiento: m })}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+          <HomeRecurring />
+          <BudgetReview mes={mes} />
+          <HomeBudgets mes={mes} />
+          <section className="card category-card">
+            <div className="card-header">
+              <div>
+                <h2 className="card-title">Dónde va tu dinero</h2>
+                <div className="card-sub">Gastos de {monthLabel(mes, false)}</div>
+              </div>
+            </div>
+            {porciones.length === 0 ? (
+              <div className="empty">
+                <div>Todavía no hay gastos este mes.</div>
+              </div>
+            ) : (
+              <Donut porciones={porciones} titulo={`Gasto por categoría en ${monthLabel(mes)}`} />
+            )}
+          </section>
+          <BackupReminder />
+        </div>
+
+        {verDisponible && <AvailableDetails cerrar={() => setVerDisponible(false)} />}
+        {form && <MovimientoForm tipoInicial={form.tipo} movimiento={form.movimiento} onClose={() => setForm(null)} />}
+      </>
+    );
+  }
+
   return (
     <>
       <h1 className="sr-only">Inicio</h1>
@@ -113,14 +291,7 @@ export function Inicio() {
           {cuentasPersonales.length === 1 ? '1 cuenta' : `${cuentasPersonales.length} cuentas`}
           <Icon name="derecha" size={16} />
         </a>
-        <AccionesRedondas
-          acciones={[
-            { icono: 'gasto', texto: 'Gasto', onClick: () => setForm({ tipo: 'gasto' }) },
-            { icono: 'ingreso', texto: 'Ingreso', onClick: () => setForm({ tipo: 'ingreso' }) },
-            { icono: 'transferencia', texto: 'Mover', onClick: () => setForm({ tipo: 'transferencia' }) },
-            { icono: acceso.icono, texto: acceso.texto, href: acceso.href },
-          ]}
-        />
+        <AccionesRedondas acciones={acciones} />
       </section>
 
       <div className="home-columns">

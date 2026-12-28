@@ -44,6 +44,21 @@ export function ImporteGrande({
   );
 }
 
+/** Un importe con los céntimos en gris («1.234,56 €»): la parte entera es la que se lee. */
+export function Cifra({ cents, className, signo }: { cents: number; className?: string; signo?: 'siempre' | 'auto' }) {
+  return <TextoCifra texto={formatMoney(cents, signo ? { signo } : undefined)} className={className} />;
+}
+export function TextoCifra({ texto, className }: { texto: string; className?: string }) {
+  const coma = texto.lastIndexOf(',');
+  if (coma < 0) return <span className={className}>{texto}</span>;
+  return (
+    <span className={className}>
+      {texto.slice(0, coma)}
+      <span className="cifra-dec">{texto.slice(coma)}</span>
+    </span>
+  );
+}
+
 /** Un importe que cuenta hasta su valor (ver useCifraAnimada); el lector de pantalla oye solo el final. */
 export function CifraAnimada({
   cents,

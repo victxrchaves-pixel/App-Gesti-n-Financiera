@@ -2,6 +2,7 @@ import { todayISO } from '../lib/dates';
 import { colorCategoria } from '../config/neto.config';
 import type { Categoria, Cuenta, Movimiento } from '../db/types';
 import { formatMoney } from '../lib/money';
+import { TextoCifra } from './Panel';
 import { CategoryIcon } from './CategoryIcon';
 import { iconoCategoria, reconocerIcono } from '../lib/iconos';
 
@@ -57,9 +58,11 @@ export function MovimientoRow({
       <span
         className={`row-amount${m.tipo === 'ingreso' ? ' positive' : m.tipo === 'gasto' ? ' expense-text' : ''}${esTransfer ? ' faint' : ''}`}
       >
-        {formatMoney(m.tipo === 'gasto' ? -Math.abs(m.importe) : Math.abs(m.importe), {
-          signo: m.tipo === 'ingreso' ? 'siempre' : 'auto',
-        })}
+        <TextoCifra
+          texto={formatMoney(m.tipo === 'gasto' ? -Math.abs(m.importe) : Math.abs(m.importe), {
+            signo: m.tipo === 'ingreso' ? 'siempre' : 'auto',
+          })}
+        />
       </span>
     </button>
   );
