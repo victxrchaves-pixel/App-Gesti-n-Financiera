@@ -601,3 +601,112 @@ button.lista-fila:focus-visible {
   border-radius: 50%;
   background: var(--text);
 }
+
+/* ── Elegir archivo ────────────────────────────────────────────────────── */
+/* Sustituye al «Elegir archivo» del navegador: una fila con icono que se toca entera. */
+.elegir-archivo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-press, 0.12s) var(--ease-out, ease-out),
+    border-color 0.15s;
+}
+.elegir-archivo:active {
+  transform: scale(0.99);
+}
+@media (hover: hover) and (pointer: fine) {
+  .elegir-archivo:hover {
+    border-color: var(--text-3);
+  }
+}
+.elegir-archivo:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.elegir-archivo.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+.elegir-archivo-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.elegir-archivo-texto,
+.foto-elegida-texto {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.elegir-archivo-texto strong,
+.foto-elegida-texto strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.elegir-archivo-texto small,
+.foto-elegida-texto small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+/* El input queda encima, invisible: sigue recibiendo el foco del teclado y los toques. */
+.elegir-archivo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Foto ya elegida: miniatura, texto y acciones en una fila. */
+.foto-elegida {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+.foto-elegida-texto {
+  flex: 1;
+}
+.foto-elegida-miniatura {
+  flex-shrink: 0;
+}
+.foto-elegida-miniatura img {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.foto-elegida > label.btn {
+  position: relative;
+  cursor: pointer;
+}
+.field-error {
+  color: var(--danger);
+  font-size: 13px;
+}
+:root[data-tema='oscuro'] :is(.elegir-archivo, .foto-elegida) {
+  background: #1c1d21;
+}

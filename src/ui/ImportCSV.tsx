@@ -1,3 +1,4 @@
+import { ElegirArchivo } from './ElegirArchivo';
 import { useCategoriasEspacio } from './Espacio';
 import { useMemo, useState } from 'react';
 import { useCuentas, useMovimientos } from '../db/hooks';
@@ -90,10 +91,11 @@ export function ImportCSV({ cerrar }: { cerrar: () => void }) {
           <label className="field-label" htmlFor="csv-file">
             Archivo CSV
           </label>
-          <input
+          <ElegirArchivo
             id="csv-file"
-            type="file"
-            accept=".csv,text/csv,text/plain"
+            titulo={archivo ? 'Elegir otro archivo' : 'Elegir archivo CSV'}
+            detalle="El extracto que descargas de tu banco, hasta 5 MB"
+            aceptar=".csv,text/csv,text/plain"
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;

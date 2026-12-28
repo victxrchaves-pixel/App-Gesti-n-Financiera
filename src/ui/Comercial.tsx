@@ -1,3 +1,4 @@
+import { ElegirArchivo } from './ElegirArchivo';
 import { useState } from 'react';
 import { useAjustes, useClientes, useFacturas, useHoy } from '../db/hooks';
 import { guardarAjustes } from '../db/repo';
@@ -133,11 +134,15 @@ function Perfil({ cerrar }: { cerrar: () => void }) {
             <option value="#63488e">Lavanda</option>
           </select>
         </label>
-        <label className="field">
-          Logotipo · PNG o JPG hasta 1 MB
-          <input
-            type="file"
-            accept="image/png,image/jpeg"
+        <div className="field">
+          <span className="field-label">Logotipo</span>
+          <ElegirArchivo
+            id="comercial-logo"
+            icono="subir"
+            titulo={e.logo ? 'Cambiar logotipo' : 'Subir logotipo'}
+            detalle="PNG o JPG de hasta 1 MB"
+            aceptar="image/png,image/jpeg"
+            ocupado={cargando}
             onChange={async (ev) => {
               const file = ev.target.files?.[0];
               if (!file) return;
@@ -161,7 +166,7 @@ function Perfil({ cerrar }: { cerrar: () => void }) {
               }
             }}
           />
-        </label>
+        </div>
         {e.logo && (
           <div className="biz-line">
             <img width={100} alt="Logotipo" src={e.logo} />
