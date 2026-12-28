@@ -3248,3 +3248,99 @@ form.rapido {
     color: var(--text-3);
   }
 }
+
+/* ── Recurrentes en el móvil: lo que pagas cada mes arriba y fichas grises iguales ── */
+@media (max-width: 640px) {
+  .recur-proxima {
+    margin: 10px 0 0;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .recur-tipos {
+    margin: 0 0 14px;
+  }
+  .recur-ficha {
+    position: relative;
+  }
+  /* Toda la ficha abre la edición; «Pagado» queda encima y hace lo suyo. */
+  .recur-ficha-tocar {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .recur-ficha > :not(.recur-ficha-tocar) {
+    position: relative;
+    pointer-events: none;
+  }
+  .recur-ficha-icono {
+    overflow: hidden;
+  }
+  .recur-ficha-icono > * {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50%;
+  }
+  .recur-ficha-precio {
+    display: inline-flex;
+    flex: none;
+    align-items: baseline;
+    gap: 2px;
+  }
+  .recur-ficha-precio small {
+    color: var(--tinta-2);
+    font-size: 13px;
+  }
+  .page .recur-ficha .recur-ficha-hecho {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--tinta);
+    color: var(--ficha);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .page .recur-ficha .recur-ficha-hecho:active {
+    transform: scale(0.95);
+  }
+  .recur-ficha .cuenta-ficha-pie {
+    align-items: center;
+    min-height: 34px;
+  }
+  .recur-acciones {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .recur-acciones .metas-asignar {
+    margin: 0;
+  }
+  .recur-historial {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .recur-historial-cifra {
+    flex: none;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+}

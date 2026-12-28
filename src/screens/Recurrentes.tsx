@@ -20,6 +20,8 @@ import { FormularioSuscripcion } from './Suscripciones';
 import { MovimientoForm } from '../ui/MovimientoForm';
 import type { Movimiento } from '../db/types';
 import { fichasRecurrentes, type Ficha } from '../lib/recurring';
+import { useEsMovil } from '../ui/hoja';
+import { Cifra } from '../ui/Panel';
 function FormFijo({ actual, tipo, cerrar }: { actual?: PagoFijo; tipo: 'gasto' | 'ingreso'; cerrar: () => void }) {
   const cuentas = useCuentas().filter(
     (c) => !c.eliminada && !c.archivada && !c.cuentaPadreId && !c.ahorroGeneral && c.ambito === 'personal',
@@ -413,6 +415,7 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
   const [historial, setHistorial] = useState(false);
   const [editarMov, setEditarMov] = useState<Movimiento | null>(null);
   const [catalogo, setCatalogo] = useState(false);
+  const esMovil = useEsMovil();
   const fichas = fichasRecurrentes(fijos, subs, cats);
   const confirmar = useConfirm();
   const avisar = useToast();
@@ -431,6 +434,334 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
     (r) => mapMov.has(r.movimientoId) && mapMov.get(r.movimientoId)!.fecha <= todayISO(),
   );
   const esteMes = realizados.filter((r) => monthKey(mapMov.get(r.movimientoId)!.fecha) === monthKey(todayISO()));
+  const historialYCatalogo = (
+    <>
+      {/* El historial no es otra pestaña: va al final, plegado, como un apartado más. */}
+      <button
+        type="button"
+        className="recurring-history-toggle"
+        aria-expanded={historial}
+        onClick={() => setHistorial(!historial)}
+      >
+        <Icon name="movimientos" size={18} />
+        <span>Historial de registros</span>
+        <Icon name="derecha" size={16} />
+      </button>
+      {historial && (
+        <section className="card">
+          <h2 className="card-title">Pagos e ingresos registrados</h2>
+          {!realizados.length ? (
+            <p className="field-hint">Todavía no has confirmado ningún cargo o abono aquí.</p>
+          ) : (
+            realizados.slice(0, 30).map((r) => {
+              const m = mapMov.get(r.movimientoId)!;
+              return (
+                <div className="recurring-history-entry" key={r.id}>
+                  <button className="recurring-history" onClick={() => setEditarMov(m)}>
+                    <span>
+                      {m.nota}
+                      <small>{shortDate(m.fecha)}</small>
+                    </span>
+                    <strong>{formatMoney(m.importe)}</strong>
+                  </button>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    aria-label={`Deshacer confirmación de ${m.nota}`}
+                    onClick={async () => {
+                      if (
+                        !(await confirmar({
+                          titulo: 'Deshacer confirmación',
+                          mensaje:
+                            'Se eliminará este movimiento y el periodo volverá a estar pendiente. Los demás pagos se conservarán.',
+                          confirmar: 'Deshacer',
+                          peligro: true,
+                        }))
+                      )
+                        return;
+                      try {
+                        await deshacerPago(r.id);
+                        avisar('Confirmación deshecha');
+                      } catch (e) {
+                        avisar(e instanceof Error ? e.message : 'No se pudo deshacer.');
+                      }
+                    }}
+                  >
+                    Deshacer
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </section>
+      )}
+      <section className="service-catalog">
+        <div className="card-header">
+          <h2 className="card-title">Catálogo de suscripciones</h2>
+          <button className="btn btn-secondary" onClick={() => setCatalogo(!catalogo)}>
+            {catalogo ? 'Ocultar catálogo' : 'Elegir servicio'}
+          </button>
+        </div>
+        {!catalogo && (
+          <p className="muted catalogo-resumen">
+            Netflix, Spotify, Adobe, iCloud… Elige un servicio y Neto pone su icono y su categoría; tú solo escribes lo
+            que pagas.
+          </p>
+        )}
+        {catalogo && (
+          <>
+            <div className="toolbar">
+              <select
+                className="select"
+                aria-label="Grupo del catálogo"
+                value={grupoServicios}
+                onChange={(e) => setGrupoServicios(e.target.value)}
+              >
+                {[...new Set(SERVICIOS.map((s) => s.grupo))].map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+            </div>
+            <div className="service-shelf">
+              {SERVICIOS.filter((s) => s.grupo === grupoServicios).map((s) => (
+                <button key={s.id} className="service-tile" onClick={() => setSubForm({ servicioInicial: s.id })}>
+                  <ServiceIcon id={s.id} nombre={s.nombre} />
+                  <span>{s.nombre}</span>
+                  <Icon name="mas" size={16} />
+                </button>
+              ))}
+              <button className="service-tile" onClick={() => setSubForm({})}>
+                <Icon name="mas" />
+                <span>Otros</span>
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </>
+  );
+  const modales = (
+    <>
+      {form && <FormFijo {...form} cerrar={() => setForm(null)} />}{' '}
+      {subForm && (
+        <FormularioSuscripcion
+          {...subForm}
+          ambito="personal"
+          categorias={[...new Set([...config.suscripciones.categorias, ...subs.map((s) => s.categoria)])]}
+          cerrar={() => setSubForm(null)}
+        />
+      )}{' '}
+      {pago && <FormPago item={pago} cerrar={() => setPago(null)} />}{' '}
+      {editarMov && <MovimientoForm movimiento={editarMov} onClose={() => setEditarMov(null)} />}
+    </>
+  );
+  const pagadoMes = esteMes
+    .filter((r) => mapMov.get(r.movimientoId)?.tipo === 'gasto')
+    .reduce((t, r) => t + mapMov.get(r.movimientoId)!.importe, 0);
+  const cobradoMes = esteMes
+    .filter((r) => mapMov.get(r.movimientoId)?.tipo === 'ingreso')
+    .reduce((t, r) => t + mapMov.get(r.movimientoId)!.importe, 0);
+
+  if (esMovil) {
+    const alMes = (f: Ficha) =>
+      Math.round(f.importe / (f.periodo === 'anual' ? 12 : f.periodo === 'trimestral' ? 3 : 1));
+    const activasTab = fichas.filter((f) => f.tipo === tab && f.activo);
+    const fijoMes = activasTab.reduce((t, f) => t + alMes(f), 0);
+    const proxima = [...activasTab].sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))[0];
+    const porPeriodo = (f: Ficha) => (f.periodo === 'mensual' ? 'mes' : f.periodo === 'anual' ? 'año' : 'trimestre');
+    return (
+      <>
+        <PageHeader
+          titulo="Recurrentes"
+          acciones={
+            <button
+              type="button"
+              className="cuentas-nueva"
+              aria-label={tab === 'gasto' ? 'Nuevo pago fijo' : 'Nuevo ingreso'}
+              onClick={() => setForm({ tipo: tab })}
+            >
+              <Icon name="mas" size={20} />
+            </button>
+          }
+        />
+        <section className="cuentas-cima" aria-label="Resumen de recurrentes">
+          <div className="cuentas-cima-fila">
+            <span>{tab === 'gasto' ? 'Pagas cada mes' : 'Cobras cada mes'}</span>
+            <span>Al año</span>
+          </div>
+          <div className="cuentas-cima-fila cuentas-cima-cifras">
+            <Cifra className="cuentas-cifra" cents={fijoMes} />
+            <Cifra className="cuentas-cambio" cents={fijoMes * 12} />
+          </div>
+          <p className="recur-proxima">
+            {proxima
+              ? `Próximo: ${proxima.nombre} · ${shortDate(proxima.proximaFecha)} · ${formatMoney(proxima.importe)}`
+              : tab === 'gasto'
+                ? 'Aún no tienes pagos fijos ni suscripciones.'
+                : 'Aún no tienes ingresos habituales.'}
+          </p>
+          <div className="informes-periodo">
+            <Segmented
+              block
+              etiqueta="Tipo de recurrente"
+              opciones={[
+                { valor: 'gasto', texto: 'Pagos' },
+                { valor: 'ingreso', texto: 'Ingresos' },
+              ]}
+              valor={tab}
+              onChange={(v) => {
+                setTab(v);
+                setFiltro('todos');
+                setCategoriaFiltro('');
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="cuentas-mes" aria-label="Este mes">
+          <div>
+            <span>Pagado este mes</span>
+            <Cifra className="cuentas-mes-cifra" cents={pagadoMes} />
+          </div>
+          <div>
+            <span>Cobrado este mes</span>
+            <Cifra className="cuentas-mes-cifra" cents={cobradoMes} />
+          </div>
+        </section>
+
+        <section className="cuentas-hoja recur-hoja">
+          {tab === 'gasto' && fichas.some((f) => f.tipo === 'gasto') && (
+            <div className="movs-tipos recur-tipos" role="group" aria-label="Qué pagos ver">
+              {(
+                [
+                  ['todos', 'Todos'],
+                  ['fijo', 'Pagos fijos'],
+                  ['suscripcion', 'Suscripciones'],
+                ] as const
+              ).map(([v, t]) => (
+                <button key={v} type="button" className="chip" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+          {!visibles.length ? (
+            <div className="cuentas-vacio">
+              <strong>
+                {tab === 'gasto' ? 'Organiza tus pagos habituales' : 'Ten tus ingresos habituales a mano'}
+              </strong>
+              <span>Guarda una ficha con + y confirma cada cargo o abono cuando se produzca.</span>
+            </div>
+          ) : (
+            <div className="presu-pila cuentas-pila">
+              {visibles.map((f) => {
+                const ultimo = realizados.find((r) => r.origen === f.origen && r.recurrenteId === f.id);
+                const editar = () =>
+                  f.origen === 'suscripcion'
+                    ? setSubForm({ actual: subs.find((x) => x.id === f.id) })
+                    : setForm({ actual: fijos.find((p) => p.id === f.id), tipo: f.tipo });
+                return (
+                  <article key={f.origen + f.id} className="presu-ficha cuenta-ficha recur-ficha">
+                    <button
+                      type="button"
+                      className="recur-ficha-tocar"
+                      aria-label={`Editar ${f.nombre}`}
+                      onClick={editar}
+                    />
+                    <span className="cuenta-ficha-cima">
+                      <span className="presu-ficha-icono recur-ficha-icono" aria-hidden="true">
+                        {f.origen === 'suscripcion' ? (
+                          <ServiceIcon id={f.servicioId} nombre={f.nombre} />
+                        ) : (
+                          <RecurrenteIcon
+                            nombre={f.nombre}
+                            tipo={f.tipo === 'ingreso' ? 'ingreso' : 'gasto'}
+                            categoriaId={f.categoriaId}
+                          />
+                        )}
+                      </span>
+                      <span className="presu-ficha-etiqueta">
+                        {f.origen === 'suscripcion' ? 'Suscripción' : f.tipo === 'ingreso' ? 'Ingreso' : 'Pago fijo'} ·{' '}
+                        {f.categoria}
+                      </span>
+                      <span className="cuenta-ficha-mes">
+                        {!f.activo
+                          ? 'Pausado'
+                          : `${f.automatico ? 'Se apunta el' : 'Toca el'} ${shortDate(f.proximaFecha)}`}
+                      </span>
+                    </span>
+                    <span className="presu-ficha-fila">
+                      <span className="presu-ficha-nombre">{f.nombre}</span>
+                      <span className="recur-ficha-precio">
+                        <Cifra className="presu-ficha-cifra" cents={f.importe} />
+                        <small>/{porPeriodo(f)}</small>
+                      </span>
+                    </span>
+                    <span className="cuenta-ficha-pie">
+                      <span className="cuenta-ficha-ultimo">
+                        {ultimo
+                          ? `Último ${f.tipo === 'gasto' ? 'pago' : 'cobro'}: ${shortDate(mapMov.get(ultimo.movimientoId)!.fecha)}`
+                          : `Sin ${f.tipo === 'gasto' ? 'pagos' : 'cobros'} confirmados`}
+                      </span>
+                      {f.activo && (
+                        <button
+                          type="button"
+                          className="recur-ficha-hecho"
+                          aria-label={`${f.tipo === 'gasto' ? 'Pagado' : 'Cobrado'} ${f.nombre}`}
+                          onClick={() => setPago(f)}
+                        >
+                          <Icon name="check" size={14} />
+                          {f.tipo === 'gasto' ? 'Pagado' : 'Cobrado'}
+                        </button>
+                      )}
+                    </span>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          <div className="recur-acciones">
+            <button type="button" className="metas-asignar" onClick={() => setSubForm({})}>
+              <Icon name="suscripciones" size={18} />
+              <span>Añadir suscripción</span>
+              <Icon name="derecha" size={16} />
+            </button>
+            <button
+              type="button"
+              className="metas-asignar"
+              aria-expanded={historial}
+              onClick={() => setHistorial(!historial)}
+            >
+              <Icon name="movimientos" size={18} />
+              <span>Historial de registros</span>
+              <Icon name={historial ? 'abajo' : 'derecha'} size={16} />
+            </button>
+          </div>
+          {historial && (
+            <div className="recur-historial">
+              {!realizados.length ? (
+                <p className="metas-nota">Todavía no has confirmado ningún cargo o abono aquí.</p>
+              ) : (
+                realizados.slice(0, 30).map((r) => {
+                  const m = mapMov.get(r.movimientoId)!;
+                  return (
+                    <button key={r.id} type="button" className="metas-idea" onClick={() => setEditarMov(m)}>
+                      <span className="metas-idea-texto">
+                        <b>{m.nota}</b>
+                        <small>{shortDate(m.fecha)}</small>
+                      </span>
+                      <Cifra className="recur-historial-cifra" cents={m.importe} />
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </section>
+        {modales}
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
@@ -647,119 +978,9 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
             })}
           </div>
         )}
-        {/* El historial no es otra pestaña: va al final, plegado, como un apartado más. */}
-        <button
-          type="button"
-          className="recurring-history-toggle"
-          aria-expanded={historial}
-          onClick={() => setHistorial(!historial)}
-        >
-          <Icon name="movimientos" size={18} />
-          <span>Historial de registros</span>
-          <Icon name="derecha" size={16} />
-        </button>
-        {historial && (
-          <section className="card">
-            <h2 className="card-title">Pagos e ingresos registrados</h2>
-            {!realizados.length ? (
-              <p className="field-hint">Todavía no has confirmado ningún cargo o abono aquí.</p>
-            ) : (
-              realizados.slice(0, 30).map((r) => {
-                const m = mapMov.get(r.movimientoId)!;
-                return (
-                  <div className="recurring-history-entry" key={r.id}>
-                    <button className="recurring-history" onClick={() => setEditarMov(m)}>
-                      <span>
-                        {m.nota}
-                        <small>{shortDate(m.fecha)}</small>
-                      </span>
-                      <strong>{formatMoney(m.importe)}</strong>
-                    </button>
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      aria-label={`Deshacer confirmación de ${m.nota}`}
-                      onClick={async () => {
-                        if (
-                          !(await confirmar({
-                            titulo: 'Deshacer confirmación',
-                            mensaje:
-                              'Se eliminará este movimiento y el periodo volverá a estar pendiente. Los demás pagos se conservarán.',
-                            confirmar: 'Deshacer',
-                            peligro: true,
-                          }))
-                        )
-                          return;
-                        try {
-                          await deshacerPago(r.id);
-                          avisar('Confirmación deshecha');
-                        } catch (e) {
-                          avisar(e instanceof Error ? e.message : 'No se pudo deshacer.');
-                        }
-                      }}
-                    >
-                      Deshacer
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </section>
-        )}
-        <section className="service-catalog">
-          <div className="card-header">
-            <h2 className="card-title">Catálogo de suscripciones</h2>
-            <button className="btn btn-secondary" onClick={() => setCatalogo(!catalogo)}>
-              {catalogo ? 'Ocultar catálogo' : 'Elegir servicio'}
-            </button>
-          </div>
-          {!catalogo && (
-            <p className="muted catalogo-resumen">
-              Netflix, Spotify, Adobe, iCloud… Elige un servicio y Neto pone su icono y su categoría; tú solo escribes
-              lo que pagas.
-            </p>
-          )}
-          {catalogo && (
-            <>
-              <div className="toolbar">
-                <select
-                  className="select"
-                  aria-label="Grupo del catálogo"
-                  value={grupoServicios}
-                  onChange={(e) => setGrupoServicios(e.target.value)}
-                >
-                  {[...new Set(SERVICIOS.map((s) => s.grupo))].map((g) => (
-                    <option key={g}>{g}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="service-shelf">
-                {SERVICIOS.filter((s) => s.grupo === grupoServicios).map((s) => (
-                  <button key={s.id} className="service-tile" onClick={() => setSubForm({ servicioInicial: s.id })}>
-                    <ServiceIcon id={s.id} nombre={s.nombre} />
-                    <span>{s.nombre}</span>
-                    <Icon name="mas" size={16} />
-                  </button>
-                ))}
-                <button className="service-tile" onClick={() => setSubForm({})}>
-                  <Icon name="mas" />
-                  <span>Otros</span>
-                </button>
-              </div>
-            </>
-          )}
-        </section>
+        {historialYCatalogo}
       </div>
-      {form && <FormFijo {...form} cerrar={() => setForm(null)} />}{' '}
-      {subForm && (
-        <FormularioSuscripcion
-          {...subForm}
-          ambito="personal"
-          categorias={[...new Set([...config.suscripciones.categorias, ...subs.map((s) => s.categoria)])]}
-          cerrar={() => setSubForm(null)}
-        />
-      )}{' '}
-      {pago && <FormPago item={pago} cerrar={() => setPago(null)} />}{' '}
-      {editarMov && <MovimientoForm movimiento={editarMov} onClose={() => setEditarMov(null)} />}
+      {modales}
     </>
   );
 }
