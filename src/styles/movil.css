@@ -2281,7 +2281,8 @@ form.rapido {
 }
 /* En las pantallas del ordenador ya pasadas al diseño nuevo, la barra lateral va del color del fondo. */
 @media (min-width: 641px) {
-  .shell:has(> .main :is(.inicio-escena, .movs-escena, .presu-escena, .metas-escena, .cuentas-escena)) > .sidebar {
+  .shell:has(> .main :is(.inicio-escena, .movs-escena, .presu-escena, .metas-escena, .cuentas-escena, .ajustes-sub))
+    > .sidebar {
     background: var(--mac-fondo);
     border-color: transparent;
   }
@@ -5960,5 +5961,47 @@ form.rapido {
 @media (min-width: 641px) and (max-width: 900px) {
   .ajustes-escena {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── Páginas de Ajustes en el ordenador: fondo del Mac y cada bloque como hoja gris, sin sombra;
+   los campos y las opciones, blancos (o gris oscuro en el modo oscuro) dentro de la hoja. ── */
+@media (min-width: 641px) {
+  .main:has(.ajustes-sub) {
+    --hoja-fondo: var(--mac-hoja);
+    --hoja-relleno: var(--mac-relleno);
+    background: var(--mac-fondo);
+  }
+  .page .ajustes-sub > .card {
+    --fill: var(--mac-relleno);
+    --card: var(--mac-relleno);
+    --card-sunken: var(--mac-relleno);
+    padding: 24px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--mac-hoja);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Las listas de una página (Notificaciones): filas grises con separadores del color del fondo, como
+   en la pantalla principal de Ajustes. */
+@media (min-width: 641px) {
+  .page .ajustes-sub .lista-grupo .lista {
+    border: 0;
+    border-radius: 20px;
+    background: var(--mac-hoja);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .page .ajustes-sub .lista-grupo .lista-fila + .lista-fila::before {
+    left: 0;
+    border-top-width: 2px;
+    border-top-color: var(--mac-fondo);
+  }
+  .page .ajustes-sub .lista-grupo .lista-icono {
+    background: var(--mac-relleno);
   }
 }
