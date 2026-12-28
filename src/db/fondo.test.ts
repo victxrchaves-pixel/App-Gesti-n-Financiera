@@ -16,10 +16,11 @@ afterEach(async () => {
   await d.delete();
 });
 
-it('empieza con el fondo animado y la paleta por defecto', async () => {
+it('empieza con el fondo liso #FAFAFA, sin degradado', async () => {
   const a = await d.ajustes.get('ajustes');
-  expect(estiloFondo(a)).toBe('animado');
+  expect(estiloFondo(a)).toBe('plano');
   expect(tonosFondo(a)).toEqual(TONOS_POR_DEFECTO);
+  expect(colorPlano(tonosFondo(a))).toBe('#fafafa');
 });
 
 it('guarda el estilo y los colores del fondo, y viajan en las copias', async () => {

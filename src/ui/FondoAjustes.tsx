@@ -1,6 +1,14 @@
 import type { Ajustes } from '../db/types';
 import { guardarAjustes } from '../db/repo';
-import { ESTILOS_FONDO, PALETAS_FONDO, estiloFondo, mismosTonos, muestraCss, tonosFondo } from '../lib/fondo';
+import {
+  ESTILOS_FONDO,
+  PALETAS_FONDO,
+  colorPlano,
+  estiloFondo,
+  mismosTonos,
+  muestraCss,
+  tonosFondo,
+} from '../lib/fondo';
 
 import { Segmented } from './Segmented';
 
@@ -32,8 +40,8 @@ export function FondoAjustes({ ajustes }: { ajustes: Ajustes }) {
         />
       </div>
       <p className="muted">
-        El color que se ve detrás de las tarjetas. «Quieto» mantiene el degradado sin movimiento y gasta menos batería;
-        «Plano» usa un solo color suave.
+        El color que se ve detrás de las tarjetas. «Plano» es un solo color liso (con Blanco, el de por defecto);
+        «Animado» y «Quieto» usan un degradado, con o sin movimiento.
       </p>
 
       <div className="fondo-seccion">
@@ -55,9 +63,13 @@ export function FondoAjustes({ ajustes }: { ajustes: Ajustes }) {
                 type="button"
                 className="fondo-paleta"
                 aria-pressed={elegida?.id === p.id}
-                onClick={() => void guardarAjustes({ fondoColores: p.id === 'grafito' ? null : p.tonos })}
+                onClick={() => void guardarAjustes({ fondoColores: p.id === 'blanco' ? null : p.tonos })}
               >
-                <span className="fondo-paleta-muestra" style={{ background: muestraCss(p.tonos) }} aria-hidden="true" />
+                <span
+                  className="fondo-paleta-muestra"
+                  style={{ background: estilo === 'plano' ? colorPlano(p.tonos) : muestraCss(p.tonos) }}
+                  aria-hidden="true"
+                />
                 {p.nombre}
               </button>
             </li>

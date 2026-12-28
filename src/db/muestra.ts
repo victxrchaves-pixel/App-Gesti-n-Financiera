@@ -46,7 +46,6 @@ export async function muestra() {
       saldoInicial: 2140000,
     });
     await guardarAjustes({
-      fondoColores: ['#e5e7eb', '#9ca3af', '#374151'],
       emisor: {
         nombre: 'Estudio Norte',
         nif: 'DEMO-01',
