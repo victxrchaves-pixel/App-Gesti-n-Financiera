@@ -3093,3 +3093,119 @@ form.rapido {
     }
   }
 }
+
+/* ── Ajustes en el móvil: tu perfil y el tema arriba, y los grupos como filas grises en la hoja ── */
+@media (max-width: 640px) {
+  .ajustes-perfil {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .ajustes-perfil-texto {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ajustes-perfil-texto b {
+    overflow: hidden;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ajustes-perfil-texto small {
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ajustes-perfil-editar {
+    flex: none;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--hoja-relleno);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ajustes-perfil:active .ajustes-perfil-editar {
+    transform: scale(0.96);
+  }
+  .ajustes-tema {
+    margin-top: 18px;
+  }
+  .ajustes-tema .segmented {
+    width: 100%;
+    background: var(--hoja-relleno);
+  }
+  .ajustes-estado > button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ajustes-estado b {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .ajustes-estado > button:active {
+    opacity: 0.6;
+  }
+  .ajustes-hoja .ajustes-lista {
+    gap: 22px;
+  }
+  .ajustes-hoja .lista-grupo-titulo {
+    margin-left: 4px;
+  }
+  .ajustes-hoja .lista-pie {
+    margin: 8px 4px 0;
+  }
+  /* Filas grises dentro de la hoja blanca: sin borde ni sombra, nada de tarjeta sobre tarjeta. */
+  .page .ajustes-hoja .lista {
+    border: 0;
+    border-radius: 20px;
+    background: var(--hoja-relleno);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .page .ajustes-hoja .lista-fila + .lista-fila::before {
+    border-top-color: var(--hoja-fondo);
+    border-top-width: 2px;
+    left: 0;
+  }
+  .page .ajustes-hoja .lista-icono {
+    background: var(--hoja-fondo);
+  }
+  .page .ajustes-hoja button.lista-fila:active {
+    background: rgba(10, 10, 12, 0.05);
+  }
+  :root[data-tema='oscuro'] .page .ajustes-hoja button.lista-fila:active {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}

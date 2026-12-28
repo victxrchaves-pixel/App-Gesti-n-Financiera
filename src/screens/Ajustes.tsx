@@ -29,6 +29,8 @@ import { AvisosAjustes, useEstadoAvisos } from '../ui/AvisosAjustes';
 import { Switch } from '../ui/Switch';
 import { PerfilNegocioCard } from '../ui/PerfilNegocioCard';
 import { FondoAjustes } from '../ui/FondoAjustes';
+import { useEsMovil } from '../ui/hoja';
+import { Segmented } from '../ui/Segmented';
 import { PerfilInicioCard } from '../ui/PerfilInicioCard';
 import { FotoPerfil, IdentidadNegocio } from '../ui/IdentidadAjustes';
 import { Avatar, useIdentidad } from '../ui/Identidad';
@@ -302,6 +304,7 @@ function Fila({
 export function Ajustes() {
   const espacio = useEspacio();
   const seccion = useSeccion();
+  const esMovil = useEsMovil();
   // En una subpágina, deslizar desde el borde izquierdo vuelve a la lista de Ajustes.
   useDeslizarAtras(volver, !!seccion);
   const cuenta = useCuenta();
@@ -659,6 +662,131 @@ export function Ajustes() {
     );
   }
 
+  const grupos = (
+    <>
+      <Grupo
+        titulo="General"
+        pie="El modo autónomo añade un espacio Negocio, separado del personal, con sus cuentas, facturas, gastos e impuestos. No se borra nada al desactivarlo."
+      >
+        <Fila icono="negocio" titulo="Modo autónomo">
+          <Switch activo={ajustes.autonomo} onChange={(v) => void cambiarAutonomo(v)} etiqueta="Modo autónomo" />
+        </Fila>
+        {ajustes.autonomo && (
+          <Fila
+            icono="facturas"
+            titulo="Tu negocio"
+            valor={perfilNegocio(ajustes.negocio).actividad === 'empresarial' ? 'Empresarial' : 'Profesional'}
+            onClick={() => abrir('negocio')}
+          />
+        )}
+        <Fila icono="inicio" titulo="Tu Inicio" valor={prioridad?.titulo} onClick={() => abrir('inicio')} />
+        <Fila icono="avisos" titulo="Notificaciones" valor={estadoAvisos} onClick={() => abrir('avisos')} />
+        <label className="lista-fila">
+          <span className="lista-icono" aria-hidden="true">
+            <Icon name="efectivo" size={17} />
+          </span>
+          <span className="lista-texto">Moneda</span>
+          <select
+            className="lista-select"
+            aria-label="Moneda"
+            value={ajustes.moneda ?? 'EUR'}
+            onChange={(e) => void guardarAjustes({ moneda: e.target.value })}
+          >
+            {config.fiscal.monedas.map((m) => (
+              <option key={m.codigo} value={m.codigo}>
+                {m.nombre} ({simboloDe(m.codigo)})
+              </option>
+            ))}
+          </select>
+        </label>
+      </Grupo>
+
+      <Grupo titulo="Apariencia">
+        <Fila icono="montana" titulo="Fondo" valor={TEMAS[ajustes.tema ?? 'sistema']} onClick={() => abrir('fondo')} />
+        <Fila icono="diseno" titulo="Colores" onClick={() => abrir('apariencia')} />
+        <Fila
+          icono="presupuestos"
+          titulo="Categorías"
+          valor={String(categorias.length)}
+          onClick={() => abrir('categorias')}
+        />
+      </Grupo>
+
+      <Grupo titulo="Privacidad y datos">
+        <Fila
+          icono="escudo"
+          titulo="Seguridad"
+          valor={pinActivo ? 'PIN activado' : undefined}
+          onClick={() => abrir('seguridad')}
+        />
+        <Fila
+          icono="descargar"
+          titulo="Copia de seguridad"
+          valor={
+            ajustes.ultimaCopiaEn
+              ? new Date(ajustes.ultimaCopiaEn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+              : 'Nunca'
+          }
+          onClick={() => abrir('copia')}
+        />
+        <Fila icono="papelera" titulo="Borrar datos" onClick={() => abrir('datos')} />
+      </Grupo>
+
+      <Grupo titulo="Ayuda">
+        <Fila icono="check" titulo="Ver la guía de Neto" onClick={() => iniciarGuia(espacio)} />
+      </Grupo>
+    </>
+  );
+  const copia = ajustes.ultimaCopiaEn
+    ? new Date(ajustes.ultimaCopiaEn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+    : 'Nunca';
+
+  if (esMovil) {
+    return (
+      <>
+        <PageHeader titulo="Ajustes" />
+        <section className="cuentas-cima ajustes-cima" aria-label="Tu perfil">
+          <button type="button" className="ajustes-perfil" onClick={() => abrir('perfil')}>
+            <Avatar foto={yo.foto} nombre={yo.nombre} size={64} />
+            <span className="ajustes-perfil-texto">
+              <b>{ajustes.nombre.trim() || 'Tu nombre'}</b>
+              <small>{cuenta.email ?? 'Tus datos, solo en este dispositivo'}</small>
+            </span>
+            <span className="ajustes-perfil-editar">Editar</span>
+          </button>
+          <div className="ajustes-tema">
+            <Segmented
+              opciones={
+                [
+                  { valor: 'claro', texto: 'Claro' },
+                  { valor: 'oscuro', texto: 'Oscuro' },
+                  { valor: 'sistema', texto: 'Automático' },
+                ] as const
+              }
+              valor={ajustes.tema ?? 'sistema'}
+              onChange={(tema) => void guardarAjustes({ tema })}
+              block
+              etiqueta="Apariencia"
+            />
+          </div>
+        </section>
+        <section className="cuentas-mes ajustes-estado" aria-label="Estado">
+          <button type="button" onClick={() => abrir('copia')}>
+            <span>Última copia</span>
+            <b>{copia}</b>
+          </button>
+          <button type="button" onClick={() => abrir('seguridad')}>
+            <span>Bloqueo</span>
+            <b>{pinActivo ? 'Activado' : 'Sin bloqueo'}</b>
+          </button>
+        </section>
+        <section className="cuentas-hoja ajustes-hoja">
+          <div className="ajustes-lista">{grupos}</div>
+        </section>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader titulo="Ajustes" />
@@ -676,82 +804,7 @@ export function Ajustes() {
           </button>
         </Grupo>
 
-        <Grupo
-          titulo="General"
-          pie="El modo autónomo añade un espacio Negocio, separado del personal, con sus cuentas, facturas, gastos e impuestos. No se borra nada al desactivarlo."
-        >
-          <Fila icono="negocio" titulo="Modo autónomo">
-            <Switch activo={ajustes.autonomo} onChange={(v) => void cambiarAutonomo(v)} etiqueta="Modo autónomo" />
-          </Fila>
-          {ajustes.autonomo && (
-            <Fila
-              icono="facturas"
-              titulo="Tu negocio"
-              valor={perfilNegocio(ajustes.negocio).actividad === 'empresarial' ? 'Empresarial' : 'Profesional'}
-              onClick={() => abrir('negocio')}
-            />
-          )}
-          <Fila icono="inicio" titulo="Tu Inicio" valor={prioridad?.titulo} onClick={() => abrir('inicio')} />
-          <Fila icono="avisos" titulo="Notificaciones" valor={estadoAvisos} onClick={() => abrir('avisos')} />
-          <label className="lista-fila">
-            <span className="lista-icono" aria-hidden="true">
-              <Icon name="efectivo" size={17} />
-            </span>
-            <span className="lista-texto">Moneda</span>
-            <select
-              className="lista-select"
-              aria-label="Moneda"
-              value={ajustes.moneda ?? 'EUR'}
-              onChange={(e) => void guardarAjustes({ moneda: e.target.value })}
-            >
-              {config.fiscal.monedas.map((m) => (
-                <option key={m.codigo} value={m.codigo}>
-                  {m.nombre} ({simboloDe(m.codigo)})
-                </option>
-              ))}
-            </select>
-          </label>
-        </Grupo>
-
-        <Grupo titulo="Apariencia">
-          <Fila
-            icono="montana"
-            titulo="Fondo"
-            valor={TEMAS[ajustes.tema ?? 'sistema']}
-            onClick={() => abrir('fondo')}
-          />
-          <Fila icono="diseno" titulo="Colores" onClick={() => abrir('apariencia')} />
-          <Fila
-            icono="presupuestos"
-            titulo="Categorías"
-            valor={String(categorias.length)}
-            onClick={() => abrir('categorias')}
-          />
-        </Grupo>
-
-        <Grupo titulo="Privacidad y datos">
-          <Fila
-            icono="escudo"
-            titulo="Seguridad"
-            valor={pinActivo ? 'PIN activado' : undefined}
-            onClick={() => abrir('seguridad')}
-          />
-          <Fila
-            icono="descargar"
-            titulo="Copia de seguridad"
-            valor={
-              ajustes.ultimaCopiaEn
-                ? new Date(ajustes.ultimaCopiaEn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
-                : 'Nunca'
-            }
-            onClick={() => abrir('copia')}
-          />
-          <Fila icono="papelera" titulo="Borrar datos" onClick={() => abrir('datos')} />
-        </Grupo>
-
-        <Grupo titulo="Ayuda">
-          <Fila icono="check" titulo="Ver la guía de Neto" onClick={() => iniciarGuia(espacio)} />
-        </Grupo>
+        {grupos}
       </div>
     </>
   );
