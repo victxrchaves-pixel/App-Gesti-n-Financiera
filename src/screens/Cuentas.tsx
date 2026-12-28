@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
 import { vivo } from '../lib/colors';
 import { config } from '../config/neto.config';
 import { useCuentas, useMapaCategorias, useMetas, useMovimientos, useSaldos } from '../db/hooks';
@@ -62,23 +62,6 @@ function PieTarjeta({ r, categorias, hoy }: { r: ResumenCuenta; categorias: Map<
       </span>
     </span>
   );
-}
-
-/**
- * Color de la ficha de cada cuenta: el suyo, más vivo. Si no tiene o es gris, uno de la paleta
- * según su sitio, para que las fichas apiladas se distingan.
- */
-function colorFicha(color: string | undefined, i: number) {
-  const m = /^#([0-9a-f]{6})$/i.exec(color ?? '');
-  if (m) {
-    const [r, g, b] = [0, 2, 4].map((k) => parseInt(m[1].slice(k, k + 2), 16) / 255);
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    const l = (max + min) / 2;
-    const sat = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
-    if (sat >= 0.15) return vivo(color!);
-  }
-  return config.paleta[i % config.paleta.length];
 }
 
 const nombreTipo = (t: string) => config.tiposCuenta.find((x) => x.id === t)?.nombre ?? t;
@@ -365,7 +348,7 @@ export function Cuentas() {
           ) : (
             <>
               <div className="presu-pila cuentas-pila">
-                {lista.map((c, i) => {
+                {lista.map((c) => {
                   const r = resumenes.get(c.id) ?? { serie: [], entradas: 0, salidas: 0 };
                   const saldo = saldos.get(c.id) ?? 0;
                   const neto = r.entradas - r.salidas;
@@ -380,7 +363,6 @@ export function Cuentas() {
                       key={c.id}
                       type="button"
                       className="presu-ficha cuenta-ficha"
-                      style={{ '--ficha': colorFicha(c.color, i) } as CSSProperties}
                       onClick={() => setDetalle(c.id)}
                       aria-label={`${c.nombre}, ${tipo}: ${formatMoney(saldo)}. ${neto === 0 ? 'Sin cambios' : `${formatMoney(neto, { signo: 'siempre' })}`} este mes. Ver la cuenta`}
                     >

@@ -2681,8 +2681,44 @@ form.rapido {
   .cuentas-pila {
     margin-top: 10px;
   }
+  /* Sin color: grises que se oscurecen hacia abajo para que se vea dónde empieza cada ficha. */
   .cuenta-ficha {
+    --tinta: #111113;
+    --tinta-2: rgb(17 17 19 / 0.58);
+    --velo: rgb(17 17 19 / 0.08);
     padding-top: 14px;
+    color: var(--tinta);
+  }
+  .cuenta-ficha:nth-child(3n + 1) {
+    --ficha: #f4f4f5;
+  }
+  .cuenta-ficha:nth-child(3n + 2) {
+    --ficha: #e4e4e7;
+  }
+  .cuenta-ficha:nth-child(3n) {
+    --ficha: #d4d4d8;
+  }
+  :root[data-tema='oscuro'] .cuenta-ficha {
+    --tinta: #f4f4f5;
+    --tinta-2: rgb(244 244 245 / 0.58);
+    --velo: rgb(244 244 245 / 0.1);
+  }
+  :root[data-tema='oscuro'] .cuenta-ficha:nth-child(3n + 1) {
+    --ficha: #1c1c1f;
+  }
+  :root[data-tema='oscuro'] .cuenta-ficha:nth-child(3n + 2) {
+    --ficha: #27272a;
+  }
+  :root[data-tema='oscuro'] .cuenta-ficha:nth-child(3n) {
+    --ficha: #3f3f46;
+  }
+  .cuenta-ficha .presu-ficha-icono,
+  .cuenta-ficha-mes {
+    background: var(--velo);
+  }
+  .cuenta-ficha .presu-ficha-etiqueta,
+  .cuenta-ficha-ultimo {
+    color: var(--tinta-2);
   }
   .cuenta-ficha-cima {
     display: flex;
@@ -2704,16 +2740,20 @@ form.rapido {
     flex: none;
     padding: 4px 10px;
     border-radius: 999px;
-    background: rgb(17 17 19 / 0.1);
     font-size: 12.5px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .cuenta-ficha-negativo {
-    color: #8f1116;
+    color: var(--danger);
+  }
+  /* Todas del mismo tamaño: la última, que no queda tapada, pierde lo que las demás esconden. */
+  .page .cuenta-ficha:last-child {
+    padding-bottom: 18px;
   }
   .cuenta-ficha-pie {
+    min-height: 26px;
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -2723,7 +2763,6 @@ form.rapido {
   .cuenta-ficha-ultimo {
     min-width: 0;
     overflow: hidden;
-    color: rgb(17 17 19 / 0.6);
     font-size: 13px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2732,10 +2771,10 @@ form.rapido {
     flex: none;
   }
   .page .cuenta-ficha .sparkline .sparkline-line {
-    stroke: #111113 !important;
+    stroke: var(--tinta) !important;
   }
   .page .cuenta-ficha .sparkline .sparkline-area {
-    fill: rgb(17 17 19 / 0.08) !important;
+    fill: var(--velo) !important;
   }
   .cuentas-metas {
     display: flex;
