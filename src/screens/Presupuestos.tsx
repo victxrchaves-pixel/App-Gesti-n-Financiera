@@ -26,6 +26,8 @@ import { crearCategoria } from '../db/repo';
 import { MovimientoForm } from '../ui/MovimientoForm';
 import { MovimientoRow } from '../ui/MovimientoRow';
 import { contar } from '../lib/plural';
+import { useEsMovil } from '../ui/hoja';
+import { Cifra, TextoCifra } from '../ui/Panel';
 
 function Formulario({
   mes,
@@ -198,6 +200,7 @@ function PlanMes({ mes }: { mes: string }) {
   const [error, setError] = useState('');
   const confirmar = useConfirm();
   const avisar = useToast();
+  const esMovil = useEsMovil();
   useEffect(() => {
     void asegurarPlanMes(mes).catch((e) =>
       setError(e instanceof Error ? e.message : 'No se pudo repetir el presupuesto.'),
@@ -231,9 +234,21 @@ function PlanMes({ mes }: { mes: string }) {
           '--budget-color': color,
         } as CSSProperties)
       : undefined;
+  const pctTotal = resumen.limite ? Math.round((resumen.gastado / resumen.limite) * 100) : 0;
   return (
     <div className="stack">
       <BudgetReview mes={mes} />
+      {esMovil && presupuestos.length > 0 && (
+        <section className="presu-total" aria-label="Resumen del plan">
+          <span className="presu-total-label">{resumen.restante < 0 ? 'Te has pasado en' : 'Te queda por gastar'}</span>
+          <strong className="presu-total-cifra">
+            <Cifra cents={Math.abs(resumen.restante)} />
+          </strong>
+          <span className="presu-total-nota">
+            de {formatMoney(resumen.limite)} · {pctTotal} % usado · {contar(presupuestos.length, 'sobre', 'sobres')}
+          </span>
+        </section>
+      )}
       <div className="budget-actions">
         <span className="field-hint">Tus límites se repiten cada mes. Puedes ajustarlos cuando quieras.</span>
         <div>
@@ -281,7 +296,7 @@ function PlanMes({ mes }: { mes: string }) {
           {error}
         </div>
       )}
-      <div className="plan-overview">
+      <div className="plan-overview" hidden={esMovil && presupuestos.length > 0}>
         <div>
           <span className="eyebrow">Tu plan para gastar</span>
           <strong>{formatMoney(resumen.limite)}</strong>
@@ -343,83 +358,124 @@ function PlanMes({ mes }: { mes: string }) {
                   <h2 className="card-title">Tus límites por categoría</h2>
                   <span className="field-hint">Aviso a partir del {config.presupuestos.avisoPorcentaje} %</span>
                 </div>
-                <div className="envelope-grid">
-                  {resumen.filas
-                    .sort((a, b) => (mapa.get(a.categoriaId)?.orden ?? 0) - (mapa.get(b.categoriaId)?.orden ?? 0))
-                    .map((p) => {
-                      const nombre = mapa.get(p.categoriaId)?.nombre ?? 'Categoría';
-                      const restante = p.limite - p.gastado;
-                      const estado = estadoPresupuesto(p.gastado, p.limite);
-                      return (
-                        <article
-                          className="card budget-card"
-                          style={
-                            {
-                              ...estiloColor(p.color ?? mapa.get(p.categoriaId)?.color),
-                              '--category-progress': `${Math.max(0, Math.min(100, (p.gastado / p.limite) * 100))}%`,
-                            } as CSSProperties
-                          }
-                          key={p.id}
-                          aria-label={`Presupuesto de ${nombre}`}
-                        >
-                          <div className="budget-card-top">
-                            <span className="finance-avatar">
-                              <Icon name={iconoCategoria(mapa.get(p.categoriaId) ?? { nombre, tipo: 'gasto' })} />
+                {esMovil ? (
+                  <div className="presu-pila">
+                    {resumen.filas
+                      .sort((a, b) => (mapa.get(a.categoriaId)?.orden ?? 0) - (mapa.get(b.categoriaId)?.orden ?? 0))
+                      .map((p) => {
+                        const cat = mapa.get(p.categoriaId);
+                        const nombre = cat?.nombre ?? 'Categoría';
+                        const restante = p.limite - p.gastado;
+                        const pct = (p.gastado / p.limite) * 100;
+                        return (
+                          <button
+                            type="button"
+                            className="presu-ficha"
+                            key={p.id}
+                            style={{ '--ficha': tinta(colorCategoria(p.color ?? cat?.color)) } as CSSProperties}
+                            onClick={() => setDetalle(p.categoriaId)}
+                            aria-label={`${nombre}: ${restante < 0 ? `${formatMoney(-restante)} por encima del límite` : `quedan ${formatMoney(restante)} de ${formatMoney(p.limite)}`}. Ver gastos`}
+                          >
+                            <span className="presu-ficha-icono" aria-hidden="true">
+                              <Icon name={iconoCategoria(cat ?? { nombre, tipo: 'gasto' })} size={20} />
                             </span>
-                            <h3>{nombre}</h3>
-                            <button
-                              className="btn btn-ghost btn-sm"
-                              aria-label={`Editar presupuesto de ${nombre}`}
-                              onClick={() => setForm({ actual: p })}
-                            >
-                              Editar
-                            </button>
-                          </div>
-                          <div className="budget-remaining">
-                            <strong>{formatMoney(Math.abs(restante))}</strong>
-                            <span>{restante < 0 ? 'por encima del límite' : 'disponibles'}</span>
-                          </div>
-                          <div className="budget-figures">
-                            <span>
-                              Gastado <b>{formatMoney(p.gastado)}</b>
-                            </span>
-                            <span>
-                              Límite <b>{formatMoney(p.limite)}</b>
-                            </span>
-                          </div>
-                          <Progress
-                            valor={p.gastado}
-                            total={p.limite}
-                            etiqueta={`Consumo de ${nombre}`}
-                            color={p.color ?? mapa.get(p.categoriaId)?.color}
-                          />
-                          <div className="budget-card-bottom">
-                            <span
-                              className={`budget-status${p.gastado >= p.limite ? ' budget-status-attention budget-status-exceeded' : estado === 'Cerca del límite' ? ' budget-status-attention' : ''}`}
-                            >
-                              <i />
-                              {estado}
-                              <span className="budget-status-number">
-                                {' '}
-                                ·{' '}
-                                {((p.gastado / p.limite) * 100).toLocaleString('es-ES', {
-                                  maximumFractionDigits: 1,
-                                })}{' '}
-                                %
+                            <span className="presu-ficha-texto">
+                              <span className="presu-ficha-etiqueta">
+                                {estadoPresupuesto(p.gastado, p.limite)} ·{' '}
+                                {pct.toLocaleString('es-ES', { maximumFractionDigits: 0 })} %
                               </span>
+                              <span className="presu-ficha-nombre">{nombre}</span>
                             </span>
-                            <button
-                              className="btn btn-ghost btn-sm"
-                              aria-label={`Ver gastos de ${nombre}`}
-                              onClick={() => setDetalle(p.categoriaId)}
-                            >
-                              Ver gastos
-                            </button>
-                          </div>
-                        </article>
-                      );
-                    })}
-                </div>
+                            <span className="presu-ficha-cifra">
+                              <TextoCifra texto={formatMoney(Math.abs(restante))} />
+                              <small>{restante < 0 ? 'de más' : `de ${formatMoney(p.limite)}`}</small>
+                            </span>
+                            <span className="presu-ficha-barra" aria-hidden="true">
+                              <i style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                ) : (
+                  <div className="envelope-grid">
+                    {resumen.filas
+                      .sort((a, b) => (mapa.get(a.categoriaId)?.orden ?? 0) - (mapa.get(b.categoriaId)?.orden ?? 0))
+                      .map((p) => {
+                        const nombre = mapa.get(p.categoriaId)?.nombre ?? 'Categoría';
+                        const restante = p.limite - p.gastado;
+                        const estado = estadoPresupuesto(p.gastado, p.limite);
+                        return (
+                          <article
+                            className="card budget-card"
+                            style={
+                              {
+                                ...estiloColor(p.color ?? mapa.get(p.categoriaId)?.color),
+                                '--category-progress': `${Math.max(0, Math.min(100, (p.gastado / p.limite) * 100))}%`,
+                              } as CSSProperties
+                            }
+                            key={p.id}
+                            aria-label={`Presupuesto de ${nombre}`}
+                          >
+                            <div className="budget-card-top">
+                              <span className="finance-avatar">
+                                <Icon name={iconoCategoria(mapa.get(p.categoriaId) ?? { nombre, tipo: 'gasto' })} />
+                              </span>
+                              <h3>{nombre}</h3>
+                              <button
+                                className="btn btn-ghost btn-sm"
+                                aria-label={`Editar presupuesto de ${nombre}`}
+                                onClick={() => setForm({ actual: p })}
+                              >
+                                Editar
+                              </button>
+                            </div>
+                            <div className="budget-remaining">
+                              <strong>{formatMoney(Math.abs(restante))}</strong>
+                              <span>{restante < 0 ? 'por encima del límite' : 'disponibles'}</span>
+                            </div>
+                            <div className="budget-figures">
+                              <span>
+                                Gastado <b>{formatMoney(p.gastado)}</b>
+                              </span>
+                              <span>
+                                Límite <b>{formatMoney(p.limite)}</b>
+                              </span>
+                            </div>
+                            <Progress
+                              valor={p.gastado}
+                              total={p.limite}
+                              etiqueta={`Consumo de ${nombre}`}
+                              color={p.color ?? mapa.get(p.categoriaId)?.color}
+                            />
+                            <div className="budget-card-bottom">
+                              <span
+                                className={`budget-status${p.gastado >= p.limite ? ' budget-status-attention budget-status-exceeded' : estado === 'Cerca del límite' ? ' budget-status-attention' : ''}`}
+                              >
+                                <i />
+                                {estado}
+                                <span className="budget-status-number">
+                                  {' '}
+                                  ·{' '}
+                                  {((p.gastado / p.limite) * 100).toLocaleString('es-ES', {
+                                    maximumFractionDigits: 1,
+                                  })}{' '}
+                                  %
+                                </span>
+                              </span>
+                              <button
+                                className="btn btn-ghost btn-sm"
+                                aria-label={`Ver gastos de ${nombre}`}
+                                onClick={() => setDetalle(p.categoriaId)}
+                              >
+                                Ver gastos
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                  </div>
+                )}
               </section>
             </>
           )}
@@ -523,6 +579,20 @@ function PlanMes({ mes }: { mes: string }) {
               <div className="empty">Todavía no hay gastos en esta categoría este mes.</div>
             )}
             <div className="modal-footer">
+              {(() => {
+                const actual = presupuestos.find((p) => p.categoriaId === detalle);
+                return actual ? (
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setDetalle(null);
+                      setForm({ actual });
+                    }}
+                  >
+                    Editar límite
+                  </button>
+                ) : null;
+              })()}
               <button className="btn btn-secondary" onClick={() => setDetalle(null)}>
                 Cerrar
               </button>

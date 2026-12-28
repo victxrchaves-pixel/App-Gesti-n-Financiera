@@ -1978,3 +1978,146 @@ form.rapido {
     border-color: rgb(12 12 14 / 0.2);
   }
 }
+
+/* ── Presupuestos en el móvil: el total arriba y una ficha de color por sobre, apiladas ── */
+.plan-overview[hidden] {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .presu-total {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 0 6px;
+  }
+  .presu-total-label {
+    color: var(--text-2);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .presu-total-cifra {
+    font-size: 44px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    font-variant-numeric: tabular-nums;
+  }
+  .presu-total-cifra .cifra-dec {
+    font-size: 0.62em;
+    opacity: 0.4;
+  }
+  .presu-total-nota {
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .presu-pila {
+    display: flex;
+    flex-direction: column;
+    margin-top: 4px;
+  }
+  .presu-ficha {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 104px;
+    padding: 20px 18px 46px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--ficha, #3f3f46);
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    box-shadow: 0 -10px 24px rgb(0 0 0 / 0.14);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 160ms var(--ease-out);
+  }
+  /* Cada ficha tapa el pie de la anterior, como una pila de tarjetas. */
+  .presu-ficha + .presu-ficha {
+    margin-top: -26px;
+  }
+  .presu-ficha:first-child {
+    box-shadow: none;
+  }
+  .presu-ficha:last-child {
+    padding-bottom: 24px;
+  }
+  .presu-ficha:active {
+    transform: scale(0.985);
+  }
+  .presu-ficha-icono {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--ficha, #3f3f46);
+  }
+  .presu-ficha-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .presu-ficha-etiqueta {
+    color: rgb(255 255 255 / 0.78);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .presu-ficha-nombre {
+    overflow: hidden;
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .presu-ficha-cifra {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 19px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .presu-ficha-cifra .cifra-dec {
+    opacity: 0.7;
+  }
+  .presu-ficha-cifra small {
+    color: rgb(255 255 255 / 0.78);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .presu-ficha-barra {
+    position: absolute;
+    right: 18px;
+    bottom: 30px;
+    left: 18px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.25);
+  }
+  .presu-ficha:last-child .presu-ficha-barra {
+    bottom: 12px;
+  }
+  .presu-ficha-barra i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #fff;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .presu-ficha {
+      transition: none;
+    }
+  }
+}
