@@ -4219,6 +4219,76 @@ form.rapido {
   }
 }
 
+/* ── Informes en el ordenador: usa la escena de Cuentas; aquí solo lo suyo ── */
+@media (min-width: 641px) {
+  .informes-escena .informes-periodo {
+    margin-top: 18px;
+  }
+  .informes-escena .informes-periodo .segmented {
+    width: 100%;
+    background: var(--hoja-relleno);
+  }
+  .informes-escena .cuentas-cuerpo .capsulas-zona {
+    height: 240px;
+  }
+  .informes-escena .informes-ficha {
+    cursor: default;
+  }
+  .informes-escena .informes-meses-titulo {
+    margin: 4px 6px 12px;
+  }
+  /* La previsión va dentro de su hoja gris: sin tarjeta encima de tarjeta. */
+  .informes-prevision-hoja > .card {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* Previsión: las tres cajas como tres filas sobre blanco, igual que en el móvil. */
+  .informes-prevision-hoja .neto-forecast {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--hoja-relleno);
+  }
+  .informes-prevision-hoja .neto-forecast > .widget {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    justify-content: space-between;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .informes-prevision-hoja .neto-forecast > .widget + .widget {
+    border-top: 1px solid var(--line);
+  }
+  .informes-prevision-hoja .neto-forecast > .widget strong {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Algo más de ancho a la izquierda para que «Ahorrado en los últimos 6 meses» quepa en una línea. */
+  .informes-escena {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  }
+  .informes-escena .cuentas-cima-fila:first-child > span {
+    white-space: nowrap;
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .informes-escena {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ── Informes en el móvil: el periodo arriba, y evolución, meses y previsión en pestañas ── */
 @media (max-width: 640px) {
   .informes-periodo {
