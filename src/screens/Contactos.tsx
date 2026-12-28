@@ -11,6 +11,10 @@ import { shortDate } from '../lib/dates';
 import { FacturaForm } from '../ui/FacturaForm';
 import { CobroForm } from '../ui/CobroForm';
 import { Envio } from '../ui/Comercial';
+import { Icon } from '../ui/Icon';
+import { Segmented } from '../ui/Segmented';
+import { useEsMovil } from '../ui/hoja';
+import type { ReactNode } from 'react';
 const nuevo = (nombre = ''): Cliente => ({ id: '', nombre, nif: '', creadoEn: new Date().toISOString() });
 export function Contactos() {
   const clientes = useClientes(),
@@ -19,7 +23,8 @@ export function Contactos() {
     a = useAjustes(),
     hoy = useHoy(),
     avisar = useToast(),
-    confirmar = useConfirm();
+    confirmar = useConfirm(),
+    movil = useEsMovil();
   const [alta, crear] = useState<'factura' | 'oferta'>(),
     [anterior, origen] = useState('');
   const [prov, tipo] = useState(false),
@@ -35,7 +40,8 @@ export function Contactos() {
   const lista = (prov ? [...proveedores.values()] : [...clientes])
     .filter((c) => clave([c.nombre, c.nif, c.email].join(' ')).includes(clave(busca)))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const c = lista.find((c) => clave(c.nombre) === seleccion) ?? lista[0];
+  // En el ordenador siempre hay una ficha abierta al lado; en el móvil se abre como hoja al tocar.
+  const c = lista.find((c) => clave(c.nombre) === seleccion) ?? (movil ? undefined : lista[0]);
   const fs = facturas.filter((f) => c && f.clienteId === c.id).sort((a, b) => b.fecha.localeCompare(a.fecha));
   const gs = gastos
     .filter((g) => c && (prov ? clave(g.proveedor) === clave(c.nombre) : g.clienteCoste === c.id))
@@ -46,11 +52,141 @@ export function Contactos() {
     tarde = fs.filter((f) => f.cobradaEn && f.cobradaEn > f.vencimiento).length;
   const ventas = fs.reduce((s, f) => s + total(f).base, 0),
     costes = gs.reduce((s, g) => s + g.base, 0);
+  const vencidasSinCobrar = pendientes.filter((f) => f.vencimiento < hoy).length;
+  // Cómo paga este cliente, sin frases vacías del tipo «0 de 0».
+  const notaCobros = [
+    pagadas
+      ? tarde === 0
+        ? pagadas === 1
+          ? 'Pagó a tiempo'
+          : `Pagó a tiempo las ${pagadas}`
+        : `${tarde} de ${pagadas} ${pagadas === 1 ? 'cobro llegó' : 'cobros llegaron'} tarde${tarde >= 2 && tarde * 2 >= pagadas ? ': suele retrasarse' : ''}`
+      : '',
+    vencidasSinCobrar
+      ? vencidasSinCobrar === 1
+        ? '1 vencida sin cobrar'
+        : `${vencidasSinCobrar} vencidas sin cobrar`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const abrirFicha = (v: Cliente) => {
     origen(v.nombre);
     fallo('');
     editar(v);
   };
+  const ficha: ReactNode = c && (
+    <section className={movil ? 'biz-stack biz-ficha' : 'card biz-stack biz-ficha'}>
+      {!movil && (
+        <div className="biz-line">
+          <h2 className="page-title">{c.nombre}</h2>
+          <button className="btn btn-secondary btn-sm" onClick={() => abrirFicha(c)}>
+            Editar ficha
+          </button>
+        </div>
+      )}
+      <div className="muted">
+        {[c.nif, c.direccion, c.telefono, c.email].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
+      </div>
+      {(!prov || movil) && (
+        <div className="biz-actions">
+          {!prov && (
+            <>
+              <button className="btn btn-primary btn-sm" onClick={() => crear('factura')}>
+                Nueva factura
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={() => crear('oferta')}>
+                {movil ? 'Presupuesto' : 'Nuevo presupuesto'}
+              </button>
+            </>
+          )}
+          {/* En la hoja del móvil el nombre ya va en el título: «Editar» se une a las demás acciones. */}
+          {movil && (
+            <button className="btn btn-secondary btn-sm" onClick={() => abrirFicha(c)}>
+              <Icon name="editar" size={15} />
+              Editar
+            </button>
+          )}
+        </div>
+      )}
+      <div className="biz-stats">
+        {(prov
+          ? [
+              ['Total en gastos', gs.reduce((s, g) => s + g.base + g.cuotaIVA, 0)],
+              ['En cuenta', gs.reduce((s, g) => s + (g.movimientoId ? g.base + g.cuotaIVA : 0), 0)],
+            ]
+          : [
+              ['Facturado', fs.reduce((s, f) => s + total(f).total, 0)],
+              ['Por cobrar', pendienteTotal(pendientes)],
+              ['Margen directo', ventas - costes],
+            ]
+        ).map(([k, v]) => (
+          <div key={k}>
+            <small>{k}</small>
+            <strong>{euros(Number(v))}</strong>
+          </div>
+        ))}
+      </div>
+      {!prov && (
+        <>
+          <small>
+            Margen sin IVA · {euros(ventas)} de ventas menos {euros(costes)} en costes asignados. No incluye gastos
+            generales.
+          </small>
+          {notaCobros && <div className="biz-note">{notaCobros}</div>}
+          <h3 className="card-title">Facturas y cobros</h3>
+          {fs.map((f) => (
+            <div className="biz-invoice" key={f.id}>
+              <button type="button" className="biz-invoice-main" onClick={() => abrir(f)}>
+                <span>
+                  <b>{f.numero}</b>
+                  <small>
+                    {shortDate(f.fecha)} ·{' '}
+                    {f.rectifica
+                      ? 'Rectificativa'
+                      : f.anuladaPor
+                        ? 'Rectificada'
+                        : f.cobradaEn
+                          ? `Cobrada el ${shortDate(f.cobradaEn)}`
+                          : f.vencimiento < hoy
+                            ? `Vencida el ${shortDate(f.vencimiento)}`
+                            : `Vence el ${shortDate(f.vencimiento)}`}
+                  </small>
+                  {f.parciales?.map((p, i) => (
+                    <small key={i}>
+                      Anticipo {shortDate(p.fecha)} · {euros(p.importe)}
+                    </small>
+                  ))}
+                </span>
+                <strong>{euros(total(f).total)}</strong>
+              </button>
+              {!f.rectifica && !f.anuladaPor && !f.cobradaEn && (
+                <div className="biz-actions">
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => cobrar(f)}>
+                    <Icon name="check" size={15} />
+                    Cobrar
+                  </button>
+                  <Envio f={f} cliente={c} aviso />
+                </div>
+              )}
+            </div>
+          ))}
+          {!fs.length && <a href="#/facturas">Ir a Facturas</a>}
+        </>
+      )}
+      <h3 className="card-title">{prov ? 'Gastos y pagos' : 'Costes asignados'}</h3>
+      {gs.map((g) => (
+        <div key={g.id} className="biz-line biz-item">
+          <span>
+            {shortDate(g.fecha)} · {g.concepto || g.proveedor} {g.numero}
+          </span>
+          <b>{euros(g.base + (prov ? g.cuotaIVA : 0))}</b>
+          {prov && <small>{g.movimientoId ? 'Pago en cuenta' : 'Sin apunte bancario'}</small>}
+        </div>
+      ))}
+      {!gs.length && <a href="#/gastos">Registrar gastos</a>}
+    </section>
+  );
   return (
     <>
       <PageHeader
@@ -64,21 +200,20 @@ export function Contactos() {
       />
       <div className="biz-layout">
         <section className="card biz-stack">
-          <div className="biz-line">
-            {['Clientes', 'Proveedores'].map((t, i) => (
-              <button
-                key={t}
-                className={'btn btn-sm ' + (prov === !!i ? 'btn-primary' : 'btn-secondary')}
-                onClick={() => {
-                  tipo(!!i);
-                  buscar('');
-                  elegir('');
-                }}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            block
+            etiqueta="Tipo de contacto"
+            opciones={[
+              { valor: 'clientes', texto: 'Clientes' },
+              { valor: 'proveedores', texto: 'Proveedores' },
+            ]}
+            valor={prov ? 'proveedores' : 'clientes'}
+            onChange={(v) => {
+              tipo(v === 'proveedores');
+              buscar('');
+              elegir('');
+            }}
+          />
           <input
             type="search"
             className="input"
@@ -86,114 +221,31 @@ export function Contactos() {
             value={busca}
             onChange={(e) => buscar(e.target.value)}
           />
-          {lista.map((x) => (
-            <button
-              key={x.nombre}
-              className="biz-person"
-              aria-pressed={x === c}
-              onClick={() => elegir(clave(x.nombre))}
-            >
-              <b>{x.nombre}</b>
-              <small>{x.email || x.nif || 'Completar ficha'}</small>
-            </button>
-          ))}
+          <div className="biz-people">
+            {lista.map((x) => (
+              <button
+                key={x.nombre}
+                className="biz-person"
+                aria-pressed={!movil && x === c}
+                onClick={() => elegir(clave(x.nombre))}
+              >
+                <span>
+                  <b>{x.nombre}</b>
+                  <small>{x.email || x.nif || 'Completar ficha'}</small>
+                </span>
+                <Icon name="derecha" size={18} />
+              </button>
+            ))}
+          </div>
           {!lista.length && <p>No hay contactos que mostrar.</p>}
         </section>
-        {c && (
-          <section className="card biz-stack">
-            <div className="biz-line">
-              <h2 className="page-title">{c.nombre}</h2>
-              <button className="btn btn-secondary btn-sm" onClick={() => abrirFicha(c)}>
-                Editar ficha
-              </button>
-            </div>
-            <div className="muted">
-              {[c.nif, c.direccion, c.telefono, c.email].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
-            </div>
-            {!prov && (
-              <div className="biz-actions">
-                <button className="btn btn-primary btn-sm" onClick={() => crear('factura')}>
-                  Nueva factura
-                </button>
-                <button className="btn btn-secondary btn-sm" onClick={() => crear('oferta')}>
-                  Nuevo presupuesto
-                </button>
-              </div>
-            )}
-            <div className="biz-stats">
-              {(prov
-                ? [
-                    ['Total en gastos', gs.reduce((s, g) => s + g.base + g.cuotaIVA, 0)],
-                    ['En cuenta', gs.reduce((s, g) => s + (g.movimientoId ? g.base + g.cuotaIVA : 0), 0)],
-                  ]
-                : [
-                    ['Facturado', fs.reduce((s, f) => s + total(f).total, 0)],
-                    ['Por cobrar', pendienteTotal(pendientes)],
-                    ['Margen directo', ventas - costes],
-                  ]
-              ).map(([k, v]) => (
-                <div key={k}>
-                  <small>{k}</small>
-                  <strong>{euros(Number(v))}</strong>
-                </div>
-              ))}
-            </div>
-            {!prov && (
-              <>
-                <small>
-                  Margen sin IVA · {euros(ventas)} de ventas menos {euros(costes)} en costes asignados. No incluye
-                  gastos generales.
-                </small>
-                <div className="biz-note">
-                  {tarde >= 2 && tarde * 2 >= pagadas ? 'Retrasos frecuentes · ' : ''}
-                  {tarde} de {pagadas} cobros fuera de plazo · Vencidas sin cobrar ·{' '}
-                  {pendientes.filter((f) => f.vencimiento < hoy).length}
-                </div>
-                <h3 className="card-title">Facturas y cobros</h3>
-                {fs.map((f) => (
-                  <div className="biz-line biz-item" key={f.id}>
-                    <button className="text-link" onClick={() => abrir(f)}>
-                      {f.numero} · {shortDate(f.fecha)}
-                    </button>
-                    <strong>{euros(total(f).total)}</strong>
-                    {f.parciales?.map((p, i) => (
-                      <small key={i}>
-                        Anticipo {shortDate(p.fecha)} · {euros(p.importe)}
-                      </small>
-                    ))}
-                    {f.rectifica ? (
-                      'Rectificativa'
-                    ) : f.anuladaPor ? (
-                      'Rectificada'
-                    ) : f.cobradaEn ? (
-                      <small>Cobrada el {shortDate(f.cobradaEn)}</small>
-                    ) : (
-                      <>
-                        <button className="btn btn-sm btn-secondary" onClick={() => cobrar(f)}>
-                          Cobrar
-                        </button>
-                        <Envio f={f} cliente={c} aviso />
-                      </>
-                    )}
-                  </div>
-                ))}
-                {!fs.length && <a href="#/facturas">Ir a Facturas</a>}
-              </>
-            )}
-            <h3 className="card-title">{prov ? 'Gastos y pagos' : 'Costes asignados'}</h3>
-            {gs.map((g) => (
-              <div key={g.id} className="biz-line biz-item">
-                <span>
-                  {shortDate(g.fecha)} · {g.concepto || g.proveedor} {g.numero}
-                </span>
-                <b>{euros(g.base + (prov ? g.cuotaIVA : 0))}</b>
-                {prov && <small>{g.movimientoId ? 'Pago en cuenta' : 'Sin apunte bancario'}</small>}
-              </div>
-            ))}
-            {!gs.length && <a href="#/gastos">Registrar gastos</a>}
-          </section>
-        )}
+        {!movil && ficha}
       </div>
+      {movil && c && !edit && !alta && !factura && !cobro && (
+        <Modal titulo={c.nombre} onClose={() => elegir('')}>
+          <div className="modal-body">{ficha}</div>
+        </Modal>
+      )}
       {edit && (
         <Modal titulo={prov ? 'Ficha de proveedor' : 'Ficha de cliente'} onClose={() => editar(undefined)}>
           <form

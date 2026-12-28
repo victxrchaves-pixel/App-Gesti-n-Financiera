@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { vibrar } from '../lib/haptica';
 
 /**
@@ -205,4 +205,18 @@ export function useHoja(ref: RefObject<HTMLDialogElement | null>, cerrar: () => 
   }, [ref]);
 
   return { cerrarAnimado, cerrando };
+}
+
+/** Si la pantalla es de móvil (las ventanas salen como hojas desde abajo); se actualiza al girar o redimensionar. */
+export function useEsMovil(): boolean {
+  return useSyncExternalStore(
+    (avisar) => {
+      if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+      const q = window.matchMedia('(max-width: 640px)');
+      q.addEventListener('change', avisar);
+      return () => q.removeEventListener('change', avisar);
+    },
+    esHojaMovil,
+    () => false,
+  );
 }

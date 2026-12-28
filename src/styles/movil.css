@@ -819,3 +819,441 @@ form.rapido {
     transform: translate(-50%, -50%);
   }
 }
+
+/* ── Inicio del negocio ────────────────────────────────────────────────── */
+/* El plazo de impuestos ocupa todo el ancho ahora que «Pendiente de cobro» está en las cifras. */
+.page .business-deadline {
+  min-width: 0;
+}
+.pay-yourself-toggle {
+  display: none;
+}
+@media (min-width: 760px) {
+  .page .neto-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  /* Cifras del mes más bajas: cuatro en dos filas. */
+  .page .neto-kpis.widget-grid {
+    grid-auto-rows: auto;
+    gap: 10px;
+  }
+  .page .neto-kpis .widget {
+    min-height: 0;
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  /* Todas las cifras a la misma altura, justo bajo su nombre. */
+  .page .neto-kpis .widget strong {
+    margin-top: 0;
+  }
+  /* Sin caja dentro de la caja. */
+  .page .pay-yourself-result {
+    padding: 0;
+    background: none;
+  }
+  .page .pay-yourself-result > strong {
+    font-size: 34px;
+  }
+  /* «Por cobrar» en el inicio: «Cobrar» pequeño bajo el importe, sin una línea más por factura. */
+  .page .business-lists .invoice-row {
+    position: relative;
+    padding: 0;
+  }
+  .page .business-lists .invoice-row-main {
+    align-items: flex-start;
+    padding: 12px 8px 14px;
+  }
+  .page .business-lists .invoice-row-collect {
+    position: absolute;
+    right: 8px;
+    bottom: 10px;
+    min-height: 30px;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .page .business-lists .invoice-row-collect svg {
+    width: 14px;
+    height: 14px;
+  }
+  /* «Me pago a mí» primero y el desglose plegado hasta que se pide. */
+  .pay-yourself-result {
+    order: -1;
+  }
+  .pay-yourself:not([data-calculo='true']) .pay-yourself-steps {
+    display: none;
+  }
+  .pay-yourself-toggle {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 4px;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .pay-yourself-toggle svg {
+    transform: rotate(90deg);
+    transition: transform 0.2s ease-out;
+  }
+  .pay-yourself-toggle[aria-expanded='true'] svg {
+    transform: rotate(-90deg);
+  }
+}
+.page .widget .widget-nota {
+  margin-top: -4px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.page .widget .widget-nota.expense-text {
+  color: var(--danger);
+}
+
+/* ── Sin cajas dentro de tarjetas ──────────────────────────────────────── */
+/* Lo que vive dentro de una tarjeta va directamente sobre ella: filas con una línea fina de
+   separación, o texto suelto. Nunca otra tarjeta gris dentro de la tarjeta. */
+.page .pay-yourself-result {
+  padding: 0 0 0 28px;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.page .business-deadline-amount,
+.page .tax-result {
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+/* Trimestres: columnas separadas por una línea; el actual se marca con una raya encima. */
+.page .tax-calendar {
+  gap: 0;
+}
+.page .tax-calendar > li,
+.page .tax-calendar > li.is-current,
+.page .tax-calendar > li[aria-current] {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.page .tax-calendar > li + li {
+  border-left: 1px solid var(--line);
+}
+.page .tax-calendar button,
+[data-tema='oscuro'] .page .tax-calendar button {
+  height: 100%;
+  border: 0;
+  border-top: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.page .tax-calendar .is-current button,
+[data-tema='oscuro'] .page .tax-calendar .is-current button {
+  border-top-color: var(--text);
+  box-shadow: none;
+}
+/* Previsión: cifras sueltas separadas por una línea. */
+.page .card .neto-forecast > .widget {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.page .card .neto-forecast > .widget + .widget {
+  border-left: 1px solid var(--line);
+}
+/* Contactos: lista de filas y cifras en filas, sin fichas grises. */
+.page .biz-person,
+.page .biz-stats > div,
+.page .biz-note {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.page .biz-person {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.page .biz-person[aria-pressed='true'] {
+  box-shadow: inset 3px 0 0 var(--text);
+  padding-left: 12px;
+}
+.page .biz-stats {
+  gap: 0;
+}
+.page .biz-stats > div {
+  padding: 10px 0;
+}
+.page .biz-note {
+  padding: 0;
+  color: var(--text-2);
+}
+/* Calendario: los días van sueltos; solo el elegido lleva fondo. */
+.page .biz-month button {
+  background: none;
+}
+.page .biz-month button[aria-pressed='true'] {
+  background: var(--text);
+}
+@media (max-width: 760px) {
+  /* En el móvil, una fila por trimestre: nombre y plazo a la izquierda, importe a la derecha. */
+  .page .tax-calendar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page .tax-calendar > li + li {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .page .tax-calendar button,
+  [data-tema='oscuro'] .page .tax-calendar button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 12px 0;
+    border-top: 0;
+  }
+  .page .tax-calendar-q {
+    grid-column: 1;
+  }
+  .page .tax-calendar-date {
+    grid-column: 1;
+  }
+  .page .tax-calendar-amount {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    margin: 0;
+  }
+  .page .tax-calendar .is-current .tax-calendar-q::after {
+    content: 'Ahora';
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--bg-app, #fff);
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: 1px;
+  }
+}
+@media (max-width: 640px) {
+  .page .pay-yourself-result {
+    padding: 0;
+    border-left: 0;
+  }
+  .page .pay-yourself[data-calculo='true'] .pay-yourself-steps {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  /* En el móvil la previsión es una lista: una fila por plazo. */
+  .page .card .neto-forecast {
+    border-radius: 0;
+    background: none;
+  }
+  .page .card .neto-forecast > .widget {
+    padding-inline: 0;
+  }
+  .page .card .neto-forecast > .widget + .widget {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .page .biz-stats > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .page .biz-stats > div + div {
+    border-top: 1px solid var(--line);
+  }
+  .page .biz-stats strong {
+    margin-top: 0;
+    font-size: 17px;
+  }
+}
+
+/* ── Contactos ─────────────────────────────────────────────────────────── */
+.page .biz-people {
+  display: grid;
+}
+.page .biz-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+}
+.page .biz-person > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.page .biz-person > svg {
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+.biz-invoice {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.biz-invoice-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.biz-invoice-main > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.biz-invoice-main strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* La ficha dentro de la hoja del móvil va sin tarjeta: la hoja ya es la superficie. */
+.modal .biz-ficha {
+  padding: 0;
+}
+@media (min-width: 641px) {
+  .page .biz-person > svg {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  /* Sin ficha al lado, la lista no se recorta. */
+  .page .biz-layout > section:first-child {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* ── Calendario ────────────────────────────────────────────────────────── */
+.page .agenda-mes {
+  flex-wrap: nowrap;
+}
+.page .agenda-mes .card-title::first-letter {
+  text-transform: uppercase;
+}
+.agenda-mes-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.agenda-mes-nav .btn-sm {
+  margin-right: 6px;
+}
+/* Días sueltos; hoy con un aro y el día elegido con un círculo lleno. */
+.page .biz-month button,
+.page .biz-month button[aria-current='date'],
+.page .biz-month button[aria-pressed='true'],
+[data-tema='oscuro'] .page .biz-month button[aria-pressed='true'] {
+  border-color: transparent;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+}
+.agenda-dia {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.biz-month button[aria-current='date'] .agenda-dia {
+  box-shadow: inset 0 0 0 1.5px var(--text);
+  font-weight: 750;
+}
+.biz-month button[aria-pressed='true'] .agenda-dia {
+  background: var(--text);
+  color: var(--bg-app, #fff);
+}
+[data-tema='oscuro'] .biz-month button[aria-pressed='true'] .agenda-dia {
+  background: #f4f4f6;
+  color: #090909;
+}
+/* Agenda: una fila por evento; el importe y «Cobrar» a la derecha, sin botón a lo ancho. */
+.agenda-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.page .agenda-fila-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.agenda-fila-main small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.agenda-fila-main small::first-letter {
+  text-transform: uppercase;
+}
+.agenda-fila-main b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.agenda-fila-lado {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.agenda-fila-lado b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.agenda-fila-lado .btn-sm {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .page .biz-month button {
+    min-height: 46px;
+    gap: 2px;
+    padding: 2px 0;
+  }
+  .fila-deslizable > .fila-contenido > .agenda-fila {
+    padding-inline: 12px;
+  }
+  /* El filtro por tipo, en una fila que se desliza en vez de dos líneas de pastillas. */
+  .page .biz-agenda .biz-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -14px;
+    padding-inline: 14px;
+    scrollbar-width: none;
+  }
+  .page .biz-agenda .biz-actions::-webkit-scrollbar {
+    display: none;
+  }
+  .page .biz-agenda .biz-actions .btn {
+    flex-shrink: 0;
+  }
+}

@@ -15,6 +15,8 @@ import { PageHeader } from '../layout/Shell';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CobroForm } from '../ui/CobroForm';
 import type { Factura } from '../db/types';
+import { FilaDeslizable } from '../ui/FilaDeslizable';
+import { Icon } from '../ui/Icon';
 export function Agenda() {
   const hoy = useHoy(),
     [mes, cambiar] = useState(hoy.slice(0, 7)),
@@ -43,32 +45,38 @@ export function Agenda() {
   const punto = (tipo: Evento['tipo']) => <i aria-hidden className={'biz-dot dot-' + clases.indexOf(tipo)} />;
   return (
     <>
-      <PageHeader
-        titulo="Calendario"
-        subtitulo="Cobros, pagos y plazos del negocio"
-        acciones={
-          <button
-            className="btn btn-secondary"
-            onClick={() => {
-              ir(hoy.slice(0, 7));
-              ver(hoy);
-              filtrar('');
-            }}
-          >
-            Hoy
-          </button>
-        }
-      />
+      <PageHeader titulo="Calendario" subtitulo="Cobros, pagos y plazos del negocio" />
       <div className="biz-agenda">
         <section className="card biz-stack">
-          <div className="biz-line">
-            <button className="btn btn-ghost btn-icon" aria-label="Mes anterior" onClick={() => ir(addMonths(mes, -1))}>
-              <ChevronLeft />
-            </button>
+          {/* Como en el Calendario de iOS: el mes a la izquierda; «Hoy» y las flechas, juntos a la derecha. */}
+          <div className="biz-line agenda-mes">
             <h2 className="card-title">{monthLabel(mes)}</h2>
-            <button className="btn btn-ghost btn-icon" aria-label="Mes siguiente" onClick={() => ir(addMonths(mes, 1))}>
-              <ChevronRight />
-            </button>
+            <div className="agenda-mes-nav">
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  ir(hoy.slice(0, 7));
+                  ver(hoy);
+                  filtrar('');
+                }}
+              >
+                Hoy
+              </button>
+              <button
+                className="btn btn-ghost btn-icon"
+                aria-label="Mes anterior"
+                onClick={() => ir(addMonths(mes, -1))}
+              >
+                <ChevronLeft />
+              </button>
+              <button
+                className="btn btn-ghost btn-icon"
+                aria-label="Mes siguiente"
+                onClick={() => ir(addMonths(mes, 1))}
+              >
+                <ChevronRight />
+              </button>
+            </div>
           </div>
           <div className="biz-month">
             {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
@@ -86,7 +94,7 @@ export function Agenda() {
                   style={{ gridColumnStart: i === 0 ? offset + 1 : undefined }}
                   onClick={() => ver(fecha === dia ? '' : fecha)}
                 >
-                  {i + 1}
+                  <b className="agenda-dia">{i + 1}</b>
                   <span>
                     {[...new Set(hitos.map((e) => e.tipo))].map((t) => (
                       <span key={t}>{punto(t)}</span>
@@ -130,22 +138,37 @@ export function Agenda() {
             )}
           </div>
           {!lista.length && <p className="muted">Sin eventos para esta selección.</p>}
-          {lista.map((e, i) => (
-            <div className="biz-item biz-stack" key={i}>
-              <small>
-                {punto(e.tipo)} {longDate(e.fecha)} · {e.tipo}
-              </small>
-              <div className="biz-line">
-                <a href={'#/' + e.ruta}>{e.texto}</a>
-                {e.importe !== undefined && <b>{formatMoney(e.importe)}</b>}
-              </div>
-              {e.factura && !e.factura.cobradaEn && e.factura.fecha <= hoy && (
-                <button className="btn btn-sm btn-secondary" onClick={() => cobrar(e.factura)}>
-                  Registrar cobro
-                </button>
-              )}
-            </div>
-          ))}
+          {lista.map((e, i) => {
+            const porCobrar = e.factura && !e.factura.cobradaEn && e.factura.fecha <= hoy ? e.factura : undefined;
+            return (
+              <FilaDeslizable
+                key={i}
+                acciones={
+                  porCobrar
+                    ? [{ texto: 'Cobrar', icono: 'check', tono: 'exito', alPulsar: () => cobrar(porCobrar) }]
+                    : []
+                }
+              >
+                <div className="agenda-fila">
+                  <a className="agenda-fila-main" href={'#/' + e.ruta}>
+                    <small>
+                      {punto(e.tipo)} {longDate(e.fecha)} · {e.tipo}
+                    </small>
+                    <b>{e.texto}</b>
+                  </a>
+                  <div className="agenda-fila-lado">
+                    {e.importe !== undefined && <b>{formatMoney(e.importe)}</b>}
+                    {porCobrar && (
+                      <button type="button" className="btn btn-sm btn-secondary" onClick={() => cobrar(porCobrar)}>
+                        <Icon name="check" size={14} />
+                        Cobrar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </FilaDeslizable>
+            );
+          })}
         </section>
         {cobro && <CobroForm factura={cobro} onClose={() => cobrar(undefined)} />}
       </div>

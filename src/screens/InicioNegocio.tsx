@@ -50,6 +50,7 @@ export function InicioNegocio() {
     nota?: string;
   } | null>(null);
   const [factura, setFactura] = useState(false);
+  const [verCalculo, setVerCalculo] = useState(false);
   const [elegir, verCobros] = useState(false);
   const [cobro, setCobro] = useState<Factura | null>(null);
   const [nuevaCuenta, setNuevaCuenta] = useState(false);
@@ -170,68 +171,61 @@ export function InicioNegocio() {
         <div className="widget-grid neto-kpis">
           {(
             [
-              ['Facturado este mes', ventas, 'facturas'],
-              ['Gastos del mes', costes, 'gastos'],
-              ['Beneficio del mes', ventas - costes, 'negocio-informes'],
-              ['Próximos impuestos', aPagar, 'impuestos'],
-              ['Pendiente de cobro', pendienteTotal(pendientes), 'facturas'],
-              ['Disponible para mí', real.puedesPasarte, 'negocio-informes'],
+              ['Facturado este mes', ventas, 'facturas', ''],
+              ['Gastos del mes', costes, 'gastos', ''],
+              ['Beneficio del mes', ventas - costes, 'negocio-informes', ''],
+              [
+                'Pendiente de cobro',
+                pendienteTotal(pendientes),
+                'facturas',
+                vencidas
+                  ? contar(vencidas, 'vencida', 'vencidas')
+                  : porCobrar.facturas
+                    ? contar(porCobrar.facturas, 'factura', 'facturas')
+                    : '',
+              ],
             ] as const
-          ).map(([label, v, r]) => (
+          ).map(([label, v, r, nota]) => (
             <a key={label} href={'#/' + r} className="widget">
               <span className="widget-label">{label}</span>
               <strong>{formatMoney(v)}</strong>
+              {nota && <small className={vencidas ? 'widget-nota expense-text' : 'widget-nota'}>{nota}</small>}
             </a>
           ))}
         </div>
         <small className="muted">
           Facturación y gastos sin IVA. Beneficio antes de cuota e IRPF. <a href="#/negocio-informes">Ver informes</a>
         </small>
-        <div className="business-top">
-          <a className="card business-receivable" href="#/facturas">
-            <span className="eyebrow">Pendiente de cobro</span>
-            <strong>{formatMoney(pendienteTotal(pendientes))}</strong>
-            <small className={vencidas ? 'expense-text' : undefined}>
-              {porCobrar.facturas === 0
-                ? 'Todas tus facturas están cobradas.'
-                : `${contar(porCobrar.facturas, 'factura', 'facturas')}${vencidas ? `, ${contar(vencidas, 'vencida', 'vencidas')}` : ''}.`}
-            </small>
-            <span className="business-receivable-link">
-              Ver facturas <Icon name="derecha" size={15} />
+        <section className="card business-deadline" aria-labelledby="proximo-plazo">
+          <div className="hero-heading">
+            <span className="eyebrow" id="proximo-plazo">
+              Próximo plazo de impuestos
             </span>
+            <span className="glass-icon">
+              <Icon name="impuestos" size={21} />
+            </span>
+          </div>
+          <div className="business-deadline-date">
+            <strong>{longDate(plazo.fin, true).replace(/^./, (c) => c.toUpperCase())}</strong>
+            <span className={`business-deadline-left${faltan <= 7 ? ' is-soon' : ''}`}>
+              {faltan === 0 ? 'Termina hoy' : faltan === 1 ? 'Queda 1 día' : `Quedan ${faltan} días`}
+            </span>
+          </div>
+          <div className="business-deadline-amount">
+            <span>Estimado a pagar</span>
+            <strong>{formatMoney(aPagar)}</strong>
+          </div>
+          <p className="muted">
+            IVA (modelo 303) y pago de IRPF (modelo 130) del {nombreTrimestre({ anio: plazo.anio, t: plazo.trimestre })}
+            . {abierto ? 'El plazo ya está abierto.' : `Se puede presentar desde el ${longDate(plazo.inicio)}.`}
+            {plazo.movido ? ' El último día caía en fin de semana y pasa al lunes.' : ''}
+          </p>
+          <a className="business-deadline-link" href="#/impuestos">
+            Ver impuestos <Icon name="flecha" size={18} />
           </a>
-          <section className="card business-deadline" aria-labelledby="proximo-plazo">
-            <div className="hero-heading">
-              <span className="eyebrow" id="proximo-plazo">
-                Próximo plazo de impuestos
-              </span>
-              <span className="glass-icon">
-                <Icon name="impuestos" size={21} />
-              </span>
-            </div>
-            <div className="business-deadline-date">
-              <strong>{longDate(plazo.fin, true).replace(/^./, (c) => c.toUpperCase())}</strong>
-              <span className={`business-deadline-left${faltan <= 7 ? ' is-soon' : ''}`}>
-                {faltan === 0 ? 'Termina hoy' : faltan === 1 ? 'Queda 1 día' : `Quedan ${faltan} días`}
-              </span>
-            </div>
-            <div className="business-deadline-amount">
-              <span>Estimado a pagar</span>
-              <strong>{formatMoney(aPagar)}</strong>
-            </div>
-            <p className="muted">
-              IVA (modelo 303) y pago de IRPF (modelo 130) del{' '}
-              {nombreTrimestre({ anio: plazo.anio, t: plazo.trimestre })}.{' '}
-              {abierto ? 'El plazo ya está abierto.' : `Se puede presentar desde el ${longDate(plazo.inicio)}.`}
-              {plazo.movido ? ' El último día caía en fin de semana y pasa al lunes.' : ''}
-            </p>
-            <a className="business-deadline-link" href="#/impuestos">
-              Ver impuestos <Icon name="flecha" size={18} />
-            </a>
-          </section>
-        </div>
+        </section>
 
-        <section className="card pay-yourself" aria-labelledby="me-pago">
+        <section className="card pay-yourself" aria-labelledby="me-pago" data-calculo={verCalculo}>
           <div className="pay-yourself-steps">
             <h2 className="card-title" id="me-pago">
               Tu beneficio real en {hoy.slice(0, 4)}
@@ -323,6 +317,16 @@ export function InicioNegocio() {
               <small className="muted">Para pasártelo, crea una cuenta en el espacio Personal.</small>
             )}
             <small className="muted">Cálculo orientativo: aparta de más antes que de menos.</small>
+            {/* En el móvil el desglose va plegado: primero lo que puedes pasarte. */}
+            <button
+              type="button"
+              className="pay-yourself-toggle"
+              aria-expanded={verCalculo}
+              onClick={() => setVerCalculo((v) => !v)}
+            >
+              {verCalculo ? 'Ocultar el cálculo' : 'Ver cómo se calcula'}
+              <Icon name="derecha" size={16} />
+            </button>
           </div>
         </section>
 
