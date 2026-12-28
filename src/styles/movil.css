@@ -2922,3 +2922,174 @@ form.rapido {
     font-size: 13px;
   }
 }
+
+/* ── Informes en el móvil: el periodo arriba, y evolución, meses y previsión en pestañas ── */
+@media (max-width: 640px) {
+  .informes-periodo {
+    margin-top: 18px;
+  }
+  .informes-periodo .segmented {
+    width: 100%;
+    background: var(--hoja-relleno);
+  }
+  .informes-grafico {
+    margin-top: 14px;
+  }
+  .page .informes-ficha {
+    cursor: default;
+  }
+  .page .informes-ficha:active {
+    transform: none;
+  }
+  /* La previsión ya va dentro de la hoja: sin tarjeta encima de tarjeta. */
+  .page .informes-hoja > .card {
+    margin: 10px 0 0;
+    padding: 4px 2px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* ── Cápsulas por mes: la gráfica de Informes en el móvil ── */
+@media (max-width: 640px) {
+  .capsulas-cabeza {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 2px 0;
+  }
+  .capsulas-mes {
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .capsulas-cifra {
+    font-size: 34px;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .capsulas-cifra .cifra-dec {
+    font-size: 0.6em;
+    opacity: 0.4;
+  }
+  .capsulas-detalle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 4px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .capsulas-detalle span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .capsulas-detalle i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .capsulas-detalle i[data-tipo='entra'] {
+    background: var(--hoja-relleno);
+    box-shadow: inset 0 0 0 1.5px var(--line-strong, #d4d4d8);
+  }
+  .capsulas-detalle i[data-tipo='sale'] {
+    background: var(--text);
+  }
+  .capsulas-zona {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    height: 220px;
+    margin-top: 18px;
+  }
+  .capsulas-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .capsulas-hueco {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+  }
+  .capsulas-capsula {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    width: min(100%, 44px);
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--hoja-relleno);
+    box-shadow: inset 0 0 0 1.5px var(--line, #e4e4e7);
+    transform-origin: bottom center;
+    transition: opacity 200ms var(--ease-out);
+  }
+  .capsulas-relleno {
+    display: block;
+    width: 100%;
+    border-radius: 999px;
+    background: #a1a1aa;
+    transition: background-color 200ms var(--ease-out);
+  }
+  .capsulas-col[aria-pressed='true'] .capsulas-relleno {
+    background: var(--text);
+  }
+  .capsulas-col[aria-pressed='false'] .capsulas-capsula {
+    opacity: 0.7;
+  }
+  :root[data-tema='oscuro'] .capsulas-relleno {
+    background: #52525b;
+  }
+  :root[data-tema='oscuro'] .capsulas-col[aria-pressed='true'] .capsulas-relleno {
+    background: #f4f4f5;
+  }
+  .capsulas-etiqueta {
+    min-height: 26px;
+    padding: 4px 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  .capsulas-col[aria-pressed='true'] .capsulas-etiqueta {
+    background: var(--text);
+    color: var(--hoja-fondo);
+    font-weight: 600;
+  }
+  .capsulas-col:active .capsulas-capsula {
+    transform: scale(0.96);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .capsulas-zona[data-entrar] .capsulas-capsula {
+      animation: capsula-crece 520ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 40ms);
+    }
+  }
+  @keyframes capsula-crece {
+    from {
+      transform: scaleY(0.2);
+      opacity: 0;
+    }
+  }
+}
