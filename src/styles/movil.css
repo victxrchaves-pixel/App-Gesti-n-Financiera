@@ -5870,3 +5870,11 @@ form.rapido {
     color: var(--text);
   }
 }
+
+/* ── Fichas apiladas (móvil y ordenador): como en la referencia, cada ficha tapa del todo el pie de
+   la anterior. Las que tienen otra debajo van sin redondeo abajo, así sus esquinas inferiores
+   quedan siempre ocultas y solo asoma su lado recto junto a las esquinas de la siguiente. ── */
+.presu-ficha:has(+ .presu-ficha) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
