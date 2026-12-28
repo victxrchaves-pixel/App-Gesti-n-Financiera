@@ -27,6 +27,7 @@ import { MovimientoForm } from '../ui/MovimientoForm';
 import { MovimientoRow } from '../ui/MovimientoRow';
 import { contar } from '../lib/plural';
 import { useEsMovil } from '../ui/hoja';
+import { RuedaPresupuestos } from '../ui/RuedaPresupuestos';
 import { Cifra, TextoCifra } from '../ui/Panel';
 
 function Formulario({
@@ -234,6 +235,29 @@ function PlanMes({ mes }: { mes: string }) {
           '--budget-color': color,
         } as CSSProperties)
       : undefined;
+  const ordenadas = [...resumen.filas].sort(
+    (a, b) => (mapa.get(a.categoriaId)?.orden ?? 0) - (mapa.get(b.categoriaId)?.orden ?? 0),
+  );
+  const rueda = presupuestos.length > 0 && (
+    <div className="rueda-marco">
+      <RuedaPresupuestos
+        porciones={ordenadas.map((p) => {
+          const cat = mapa.get(p.categoriaId);
+          const nombre = cat?.nombre ?? 'Categoría';
+          return {
+            id: p.id,
+            categoriaId: p.categoriaId,
+            nombre,
+            icono: iconoCategoria(cat ?? { nombre, tipo: 'gasto' }),
+            color: tinta(colorCategoria(p.color ?? cat?.color)),
+            gastado: p.gastado,
+            limite: p.limite,
+          };
+        })}
+        onElegir={setDetalle}
+      />
+    </div>
+  );
   const pctTotal = resumen.limite ? Math.round((resumen.gastado / resumen.limite) * 100) : 0;
   return (
     <div className="stack">
@@ -249,6 +273,7 @@ function PlanMes({ mes }: { mes: string }) {
           </span>
         </section>
       )}
+      {esMovil && rueda}
       <div className="budget-actions">
         <span className="field-hint">Tus límites se repiten cada mes. Puedes ajustarlos cuando quieras.</span>
         <div>
@@ -311,6 +336,7 @@ function PlanMes({ mes }: { mes: string }) {
         </div>
         <Progress valor={resumen.gastado} total={resumen.limite} etiqueta="Consumo total del plan" />
       </div>
+      {!esMovil && rueda}
       <div className="budget-workspace budget-with-goals">
         <div className="stack budget-main-column">
           {avisos.length > 0 && (
