@@ -4615,6 +4615,16 @@ form.rapido {
   }
 }
 
+/* El verde de lo ya pagado o cobrado: vivo y claro, el mismo en el móvil y en el ordenador. */
+:root {
+  --pagado-fondo: color-mix(in srgb, #22c55e 24%, #fff);
+  --pagado-fondo-encima: color-mix(in srgb, #22c55e 32%, #fff);
+}
+:root[data-tema='oscuro'] {
+  --pagado-fondo: color-mix(in srgb, #4ade80 20%, #0c0c0e);
+  --pagado-fondo-encima: color-mix(in srgb, #4ade80 27%, #0c0c0e);
+}
+
 /* ── Recurrentes en el móvil: lo que pagas cada mes arriba y fichas grises iguales ── */
 @media (max-width: 640px) {
   .recur-proxima {
@@ -4767,7 +4777,7 @@ form.rapido {
     padding: 10px 14px 10px 10px;
     border: 0;
     border-radius: 18px;
-    background: color-mix(in srgb, var(--positive) 9%, var(--hoja-fondo));
+    background: var(--pagado-fondo);
     color: var(--text);
     font: inherit;
     text-align: left;
@@ -4968,7 +4978,7 @@ form.rapido {
     padding: 10px 14px 10px 10px;
     border: 0;
     border-radius: 18px;
-    background: color-mix(in srgb, var(--positive) 9%, var(--hoja-fondo));
+    background: var(--pagado-fondo);
     color: var(--text);
     font: inherit;
     text-align: left;
@@ -5026,13 +5036,17 @@ form.rapido {
   .recur-lado-acciones .metas-asignar > span {
     flex: 1;
   }
+  /* El número de cada sección en un círculo gris, que sobre el fondo blanco del ordenador no se veía. */
+  .recur-escena .recur-grupo small {
+    background: var(--mac-hoja);
+  }
   .recur-escena .recur-ficha {
     cursor: pointer;
   }
 }
 @media (min-width: 641px) and (hover: hover) and (pointer: fine) {
   .recur-escena .recur-pagada:hover {
-    background: color-mix(in srgb, var(--positive) 14%, var(--hoja-fondo));
+    background: var(--pagado-fondo-encima);
   }
   .page .recur-escena .recur-ficha .recur-ficha-hecho:hover {
     opacity: 0.88;
