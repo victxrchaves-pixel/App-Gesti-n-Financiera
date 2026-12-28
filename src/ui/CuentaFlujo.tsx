@@ -337,9 +337,10 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
           const fallo = fraseError();
           if (fallo) return setError(fallo);
           return hacer(async () => {
-            await crearCuentaConEmail(email, frase);
-            codigoEnviado();
-            setPaso('codigo-alta');
+            if (await crearCuentaConEmail(email, frase)) {
+              codigoEnviado();
+              setPaso('codigo-alta');
+            } else await abrirConContrasena();
           });
         }}
       >

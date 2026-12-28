@@ -323,8 +323,11 @@ export class EmailSinConfirmar extends Error {
   }
 }
 
-/** Crea la cuenta y envía el código de confirmación al email. No abre sesión hasta confirmarlo. */
-export async function crearCuentaConEmail(email: string, contrasena: string) {
+/**
+ * Crea la cuenta. Si el servidor pide confirmar el email, envía un código y devuelve true (aún sin sesión);
+ * si no lo pide, abre la sesión al momento y devuelve false.
+ */
+export async function crearCuentaConEmail(email: string, contrasena: string): Promise<boolean> {
   const c = await cliente();
   const data = await comprobar(
     c.auth.signUp({ email: limpio(email), password: await contrasenaDeAcceso(email, contrasena, vueltas) }),
@@ -333,6 +336,11 @@ export async function crearCuentaConEmail(email: string, contrasena: string) {
   // devuelve un usuario sin identidades y no envía nada.
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
     throw new Error('Ya hay una cuenta con este email. Entra con tu contraseña o con Google.');
+  if (data.session) {
+    await actualizar(data.session);
+    return false;
+  }
+  return true;
 }
 
 /** Comprueba el código del email de alta y abre la sesión. */

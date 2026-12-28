@@ -42,7 +42,7 @@ const EMAIL = 'ana@ejemplo.es';
  * Supabase simulado: una sola cuenta, de Google o con email y contraseña, y la tabla de claves en memoria.
  * Guarda lo que recibe como contraseña para comprobar que nunca es la del usuario.
  */
-function servidor(proveedor: 'google' | 'email' = 'email') {
+function servidor(proveedor: 'google' | 'email' = 'email', sinConfirmar = false) {
   const s = {
     fila: null as Fila | null,
     sesion: false as boolean,
@@ -79,9 +79,15 @@ function servidor(proveedor: 'google' | 'email' = 'email') {
       },
       signUp: async ({ password }: { email: string; password: string }) => {
         s.recibidas.push(password);
+        if (s.contrasena && sinConfirmar)
+          return { data: { user: null, session: null }, error: { code: 'user_already_exists', message: 'x' } };
         if (s.contrasena) return { data: { user: { id: 'falso', identities: [] }, session: null }, error: null };
         s.contrasena = password;
-        return { data: { user: { id: 'u1', identities: [{}] }, session: null }, error: null };
+        if (sinConfirmar) {
+          s.confirmado = true;
+          s.sesion = true;
+        }
+        return { data: { user: { id: 'u1', identities: [{}] }, session: sesion() }, error: null };
       },
       signInWithPassword: async ({ password }: { email: string; password: string }) => {
         s.recibidas.push(password);
@@ -152,7 +158,7 @@ describe('cuenta con email y contraseña', () => {
   });
 
   it('el alta pide confirmar el email con un código y no abre sesión antes', async () => {
-    await crearCuentaConEmail(EMAIL, 'mi contraseña larga');
+    expect(await crearCuentaConEmail(EMAIL, 'mi contraseña larga')).toBe(true);
     expect(leerEstado().userId).toBeNull();
     await expect(confirmarAlta(EMAIL, '000000')).rejects.toThrow('ha caducado');
     await confirmarAlta(EMAIL, '123456');
@@ -169,6 +175,16 @@ describe('cuenta con email y contraseña', () => {
     await cerrarSesion();
     s.sesion = true;
     await expect(desbloquear(s.recibidas[0])).rejects.toThrow('no es correcta');
+  });
+
+  it('sin verificación de email, el alta abre la sesión al momento', async () => {
+    s = servidor('email', true);
+    await cerrarSesion();
+    expect(await crearCuentaConEmail(EMAIL, 'mi contraseña larga')).toBe(false);
+    expect(leerEstado()).toMatchObject({ userId: 'u1', conContrasena: true });
+    expect(await comoAbrir()).toBe('nueva');
+    await cerrarSesion();
+    await expect(crearCuentaConEmail(EMAIL, 'otra contraseña larga')).rejects.toThrow('Ya hay una cuenta');
   });
 
   it('no se puede crear otra cuenta con el mismo email', async () => {
