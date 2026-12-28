@@ -671,7 +671,7 @@ export function Ajustes() {
         <Fila icono="negocio" titulo="Modo autónomo">
           <Switch activo={ajustes.autonomo} onChange={(v) => void cambiarAutonomo(v)} etiqueta="Modo autónomo" />
         </Fila>
-        {ajustes.autonomo && (
+        {ajustes.autonomo && !esMovil && (
           <Fila
             icono="facturas"
             titulo="Tu negocio"
@@ -763,7 +763,7 @@ export function Ajustes() {
                 <b>Ajustes del negocio</b>
                 <small>
                   {perfilNegocio(ajustes.negocio).actividad === 'empresarial' ? 'Empresarial' : 'Profesional'} ·
-                  impuestos, facturas y clientes
+                  impuestos y facturas
                 </small>
               </span>
               <Icon name="derecha" size={16} />
