@@ -13,7 +13,7 @@ import {
   serieSaldoDiaria,
   ultimoMovimiento,
 } from '../lib/cuentas';
-import { addDays, dayHeader, monthKey, monthShortLabel, todayISO } from '../lib/dates';
+import { addDays, dayHeader, monthKey, monthLabel, monthShortLabel, todayISO } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { PageHeader } from '../layout/Shell';
 import { CuentaDetalle } from '../ui/CuentaDetalle';
@@ -24,6 +24,7 @@ import { useEsMovil } from '../ui/hoja';
 import { Segmented } from '../ui/Segmented';
 import { Sparkline } from '../ui/Sparkline';
 import { TrendChart } from '../ui/TrendChart';
+import { CapsulasValor } from '../ui/CapsulasMes';
 
 /** Días de la mini gráfica de cada cuenta y meses de la evolución del patrimonio. */
 const DIAS_MINI = 30;
@@ -327,10 +328,15 @@ export function Cuentas() {
                 En {MESES_EVOLUCION} meses has {cambio6 >= 0 ? 'ganado' : 'perdido'}{' '}
                 <Cifra className="cuentas-evolucion-cifra" cents={Math.abs(cambio6)} />
               </p>
-              <TrendChart
-                puntos={evolucion.map((e) => ({ etiqueta: monthShortLabel(e.mes), valor: e.valor }))}
+              <CapsulasValor
                 titulo={`Evolución ${negocio ? 'del dinero del negocio' : 'del patrimonio'} en los últimos ${MESES_EVOLUCION} meses`}
-                alto={160}
+                datos={evolucion.map((e) => ({
+                  clave: e.mes,
+                  etiqueta: monthShortLabel(e.mes),
+                  nombre: monthLabel(e.mes),
+                  enCurso: e.mes === mes,
+                  valor: e.valor,
+                }))}
               />
             </div>
           ) : lista.length === 0 ? (

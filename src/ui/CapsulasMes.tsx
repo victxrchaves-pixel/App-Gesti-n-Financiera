@@ -72,3 +72,64 @@ export function CapsulasMes({ datos, titulo }: { datos: MesCapsula[]; titulo: st
     </div>
   );
 }
+
+export interface ValorCapsula {
+  clave: string;
+  etiqueta: string;
+  nombre: string;
+  enCurso?: boolean;
+  valor: number;
+}
+
+/**
+ * La misma gráfica de cápsulas para un solo valor por mes (el patrimonio): la cápsula entera es lo
+ * que tenías al cerrar el mes y arriba sale su cifra y cuánto cambió respecto al anterior.
+ */
+export function CapsulasValor({ datos, titulo }: { datos: ValorCapsula[]; titulo: string }) {
+  const [elegido, setElegido] = useState(datos.length - 1);
+  const entrar = usePrimeraVez('CapsulasValor');
+  const tope = Math.max(1, ...datos.map((d) => d.valor));
+  const i = Math.min(elegido, datos.length - 1);
+  const actual = datos[i];
+  if (!actual) return null;
+  const cambio = i > 0 ? actual.valor - datos[i - 1].valor : null;
+  return (
+    <div className="capsulas">
+      <div className="capsulas-cabeza" aria-live="polite">
+        <span className="capsulas-mes primera-mayuscula">
+          {actual.nombre}
+          {actual.enCurso ? ' · en curso' : ''}
+        </span>
+        <Cifra className="capsulas-cifra" cents={actual.valor} />
+        {cambio !== null && (
+          <span className="capsulas-detalle">
+            <span>{formatMoney(cambio, { signo: 'siempre' })} respecto al mes anterior</span>
+          </span>
+        )}
+      </div>
+      <div className="capsulas-zona" role="group" aria-label={titulo} data-entrar={entrar || undefined}>
+        {datos.map((d, k) => (
+          <button
+            key={d.clave}
+            type="button"
+            className="capsulas-col"
+            aria-pressed={k === i}
+            aria-label={`${d.nombre}: ${formatMoney(d.valor)}`}
+            onClick={() => setElegido(k)}
+            style={{ '--i': k } as CSSProperties}
+          >
+            <span className="capsulas-hueco">
+              <span
+                className="capsulas-capsula"
+                style={{ height: `${d.valor > 0 ? Math.max(8, (d.valor / tope) * 100) : 0}%` }}
+              >
+                <span className="capsulas-relleno" style={{ height: '100%' }} />
+              </span>
+            </span>
+            <span className="capsulas-etiqueta">{d.etiqueta}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
