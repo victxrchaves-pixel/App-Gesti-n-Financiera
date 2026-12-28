@@ -649,6 +649,10 @@
 .alta-hueco {
   width: 44px;
 }
+/* Siempre a la altura del botón Atrás: la barra no se mueve en los pasos que no lo tienen. */
+.alta-arriba-fila {
+  min-height: 44px;
+}
 .alta-volver,
 .alta-saltar {
   display: grid;
@@ -668,6 +672,18 @@
 }
 .alta-volver {
   width: 44px;
+}
+/* Atrás: solo la flecha, sin círculo ni sombra, alineada con el texto; la zona táctil sigue siendo de 44 px. */
+.alta-volver,
+:root[data-tema='oscuro'] .alta-volver {
+  justify-items: start;
+  /* El dibujo de la flecha trae aire a la izquierda: así queda en línea con el título. */
+  margin-left: -6px;
+  background: none;
+  box-shadow: none;
+}
+.alta-volver:active {
+  opacity: 0.5;
 }
 .alta-saltar {
   padding: 0 16px;
