@@ -170,7 +170,11 @@ export async function envolverConServidor(clave: CryptoKey, secreto: string): Pr
   return base64(iv) + '.' + base64(new Uint8Array(envuelta));
 }
 
-export async function desenvolverConServidor(envuelta: string, secreto: string): Promise<CryptoKey> {
+export async function desenvolverConServidor(
+  envuelta: string,
+  secreto: string,
+  exportable = false,
+): Promise<CryptoKey> {
   const [iv, cifrada] = envuelta.split('.');
   return crypto.subtle.unwrapKey(
     'raw',
@@ -178,7 +182,7 @@ export async function desenvolverConServidor(envuelta: string, secreto: string):
     await claveDeServidor(secreto),
     { name: 'AES-GCM', iv: bytes(iv) },
     { name: 'AES-GCM', length: 256 },
-    false,
+    exportable,
     ['encrypt', 'decrypt'],
   );
 }

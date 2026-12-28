@@ -35,6 +35,7 @@ import { Impuestos } from './screens/Impuestos';
 import { ConfirmProvider, ToastProvider } from './ui/Modal';
 import { establecerMoneda } from './lib/money';
 import { CuentaGlobal } from './ui/CuentaGlobal';
+import { AvisoConexion, PuertaCuenta } from './ui/PuertaCuenta';
 
 if (esEscritorio() && esMac()) document.documentElement.classList.add('is-mac');
 
@@ -123,7 +124,10 @@ export function App() {
       {!demo && esAppIOS() && <WidgetSync />}
       <ConfirmProvider>
         <Bloqueo>
-          <Pantalla />
+          <PuertaCuenta>
+            <Pantalla />
+            <AvisoConexion />
+          </PuertaCuenta>
           <CuentaGlobal />
         </Bloqueo>
       </ConfirmProvider>

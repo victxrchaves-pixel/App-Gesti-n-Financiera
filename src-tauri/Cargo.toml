@@ -22,6 +22,8 @@ tauri-plugin-notification = "2"
 tauri-plugin-haptics = "2"
 # Face ID / Touch ID para desbloquear Neto (en Windows y Linux dice que no hay).
 tauri-plugin-biometric = "2"
+# La clave de datos en el llavero (Keychain), abierta con Face ID o Touch ID.
+tauri-plugin-llavero = { path = "plugins/tauri-plugin-llavero" }
 
 [profile.release]
 codegen-units = 1

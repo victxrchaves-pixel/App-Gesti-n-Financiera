@@ -19,12 +19,10 @@ import { BrandMark, Icon } from '../ui/Icon';
 import { Opcion } from '../ui/Opcion';
 import { Segmented } from '../ui/Segmented';
 import { Switch } from '../ui/Switch';
-import { puedeEntrar } from '../lib/nube';
 import { CuentaFlujo } from '../ui/CuentaFlujo';
 import { preferenciasAvisos } from '../lib/avisos';
 import { comoLleganAvisos, estadoPermiso, pedirPermiso, type Permiso } from '../lib/notificaciones';
 import { useCuenta } from '../ui/useCuenta';
-import { useSync } from '../ui/useSync';
 
 // Categorías con las que empieza la app, para enseñar el reparto antes de crearlas.
 const CATEGORIAS_INICIALES: Categoria[] = config.categoriasIniciales.gasto.map((c, i) => ({
@@ -188,10 +186,8 @@ export function Onboarding() {
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const cuentaNube = useCuenta();
-  const sync = useSync();
   const conCuentaNube = !!cuentaNube.userId && cuentaNube.desbloqueada;
-  // Con cuenta disponible es obligatoria; sin ella (app de escritorio) se empieza en este dispositivo.
-  const [empezado, setEmpezado] = useState(false);
+  // La cuenta es obligatoria: los datos solo se guardan en ella.
   const [entrando, setEntrando] = useState(false);
 
   // El nombre de Google, para no volver a preguntarlo.
@@ -410,28 +406,11 @@ export function Onboarding() {
     }
   };
 
-  // Recién entrado en una cuenta con datos: se bajan y la app se abre sola al terminar.
-  if (conCuentaNube && !sync.lista)
+  // Neto siempre va con cuenta: sin ella no se empieza.
+  if (!conCuentaNube)
     return (
       <div className="onboarding">
-        <div className="card onboarding-card onboarding-cargando" aria-live="polite">
-          <span className="auth-spinner" aria-hidden="true" />
-          <h1 className="onboarding-title">Trayendo tus datos…</h1>
-          <p className="onboarding-text">Se descifran en este dispositivo. Tarda solo unos segundos.</p>
-        </div>
-      </div>
-    );
-
-  if (!conCuentaNube && (puedeEntrar || !empezado))
-    return (
-      <div className="onboarding">
-        <Bienvenida
-          conCuenta={puedeEntrar}
-          abriendo={false}
-          error={error}
-          onCuenta={() => setEntrando(true)}
-          onEmpezar={() => setEmpezado(true)}
-        />
+        <Bienvenida abriendo={false} error={error} onCuenta={() => setEntrando(true)} />
         {entrando && <CuentaFlujo onClose={() => setEntrando(false)} />}
       </div>
     );
@@ -447,11 +426,7 @@ export function Onboarding() {
     contenido = (
       <PasoAlta
         titulo="¿Cómo quieres que te llamemos?"
-        texto={
-          conCuentaNube
-            ? 'Tu cuenta está lista. Ahora, unas preguntas rápidas para dejar Neto a tu medida.'
-            : 'Unas preguntas rápidas para dejar Neto a tu medida. Son un par de minutos.'
-        }
+        texto="Tu cuenta está lista. Ahora, unas preguntas rápidas para dejar Neto a tu medida."
         accion="Continuar"
         deshabilitada={!nombre.trim()}
         onSubmit={siguiente}

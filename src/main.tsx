@@ -16,11 +16,8 @@ import { iniciarSincronizacion } from './lib/sincronizacion';
 
 // Si volvemos del enlace del email, canjea el código cuanto antes (y recupera la sesión guardada).
 if (!demo && hayRastroDeSesion()) void iniciar();
-// Anota los cambios locales y sincroniza en cuanto la cuenta esté desbloqueada.
+// Trae los datos de la cuenta en cuanto esté desbloqueada y sube cada cambio.
 iniciarSincronizacion();
-
-// Pide al sistema que no borre los datos de Neto si falta espacio (en el navegador).
-void navigator.storage?.persist?.();
 
 instalarHaptica();
 

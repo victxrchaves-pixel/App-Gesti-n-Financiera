@@ -572,7 +572,7 @@ export function Inversiones() {
       <strong>Empieza a reunir tus inversiones</strong>
       <span>
         Añade cripto, divisas, acciones, fondos u otros activos y verás cuánto valen hoy y cómo cambian. Todo se guarda
-        en tu dispositivo.
+        cifrado en tu cuenta.
       </span>
       <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
         Añadir inversión

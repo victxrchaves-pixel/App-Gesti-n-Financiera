@@ -6428,40 +6428,9 @@ input[type='checkbox'] {
 }
 
 .budget-review-notice,
-.backup-reminder {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 24px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: #f0f2f5;
-}
-
 .budget-review-notice > div,
-.backup-reminder > div {
-  flex: 1;
-  min-width: 0;
-}
-
 .budget-review-notice strong,
-.backup-reminder strong {
-  font-size: 15px;
-}
-
 .budget-review-notice p,
-.backup-reminder p {
-  margin: 5px 0 0;
-  color: var(--text-2);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.backup-reminder {
-  background: white;
-  padding: 16px 20px;
-}
-
 .review-totals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -6689,19 +6658,11 @@ input[type='checkbox'] {
     gap: 12px;
   }
   .budget-review-notice,
-  .backup-reminder {
-    flex-wrap: wrap;
-    padding: 16px;
-    gap: 12px;
-  }
   .budget-review-notice > div {
     flex-basis: calc(100% - 60px);
   }
   .budget-review-notice > .btn {
     margin-left: 58px;
-  }
-  .backup-reminder > .btn-secondary {
-    margin-left: 32px;
   }
   .review-totals {
     grid-template-columns: 1fr;
@@ -7937,21 +7898,8 @@ button.list-row:active,
 
 /* Recordatorio de copia en móvil: icono, texto y cerrar en una fila; el botón debajo del texto. */
 @media (max-width: 640px) {
-  .backup-reminder {
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
-    align-items: start;
-    column-gap: 12px;
-    row-gap: 12px;
-  }
   .backup-reminder > svg {
     margin-top: 2px;
-  }
-  .backup-reminder > .btn-secondary {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
-    margin-left: 0;
   }
   .backup-reminder > .btn-ghost {
     grid-column: 3;

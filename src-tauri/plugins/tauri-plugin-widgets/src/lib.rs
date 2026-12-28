@@ -31,7 +31,10 @@ fn guardar<R: Runtime>(app: AppHandle<R>, datos: String) -> Result<(), String> {
         let movil = app.state::<Movil<R>>();
         movil
             .0
-            .run_mobile_plugin::<serde_json::Value>("guardar", serde_json::json!({ "datos": datos }))
+            .run_mobile_plugin::<serde_json::Value>(
+                "guardar",
+                serde_json::json!({ "datos": datos }),
+            )
             .map_err(|e| e.to_string())?;
     }
     #[cfg(not(target_os = "ios"))]

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import Dexie from 'dexie';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { generarClaveDatos } from './claves';
 
 type Fila = { user_id: string; tabla: string; id: string; datos: string; borrado: boolean; actualizado: string };
@@ -76,8 +76,9 @@ function servidor() {
 
 let clave: CryptoKey;
 let srv: ReturnType<typeof servidor>;
+const abiertos: Disp[] = [];
 
-/** Un dispositivo: su propia IndexedDB y su propia copia de los módulos. */
+/** Un dispositivo: su propia memoria y su propia copia de los módulos. */
 async function dispositivo() {
   Dexie.dependencies.indexedDB = new IDBFactory();
   vi.resetModules();
@@ -94,161 +95,258 @@ async function dispositivo() {
   const repo = await import('../db/repo');
   await dbm.db.open();
   await sync._pruebas.sdb().open();
-  sync.iniciarSincronizacion();
-  return { db: dbm.db, sync, repo };
+  const d = { db: dbm.db, dbm, sync, repo };
+  abiertos.push(d);
+  return d;
 }
-type Disp = Awaited<ReturnType<typeof dispositivo>>;
+type Disp = {
+  db: import('../db/db').NetoDB;
+  dbm: typeof import('../db/db');
+  sync: typeof import('./sincronizacion');
+  repo: typeof import('../db/repo');
+};
+
+/** Entra en la cuenta: escucha los cambios y baja los datos. */
+async function abrir(d: Disp) {
+  d.sync.iniciarSincronizacion();
+  await d.sync.ciclo();
+}
+const esperar = () => new Promise((r) => setTimeout(r, 20));
 
 async function conDatos(d: Disp, nombre = 'Ana') {
   await d.db.ajustes.put({ id: 'ajustes', nombre, autonomo: false, inicioCompletado: true });
   await d.db.cuentas.put({ id: 'c1', nombre: 'Banco', tipo: 'banco', ambito: 'personal', orden: 0 } as never);
+  await esperar();
 }
 
-/** Arranca, hace una vuelta y para (sin temporizadores pendientes). */
-async function vuelta(d: Disp) {
-  await d.sync._pruebas.arrancar();
-  await d.sync.ciclo();
-  d.sync._pruebas.parar();
+/** Lo que guardaban en el dispositivo las versiones anteriores (en la IndexedDB del navegador). */
+async function datosAntiguos(opciones: { vinculado?: string; pendientes?: string[]; nombre?: string } = {}) {
+  const real = { indexedDB: globalThis.indexedDB, IDBKeyRange: globalThis.IDBKeyRange };
+  const { NetoDB } = await import('../db/db');
+  const vieja = new NetoDB('neto', real);
+  await vieja.ajustes.put({
+    id: 'ajustes',
+    nombre: opciones.nombre ?? 'De antes',
+    autonomo: false,
+    inicioCompletado: true,
+  });
+  await vieja.cuentas.put({
+    id: 'vieja',
+    nombre: 'Cuenta de antes',
+    tipo: 'banco',
+    ambito: 'personal',
+    orden: 0,
+  } as never);
+  vieja.close();
+  const sync = new Dexie('neto-sync', real);
+  sync.version(1).stores({ pendientes: 'k', estado: 'id' });
+  if (opciones.vinculado) await sync.table('estado').put({ id: 'vinculado', userId: opciones.vinculado, cursor: null });
+  for (const k of opciones.pendientes ?? []) {
+    const [tabla, id] = k.split('/');
+    await sync.table('pendientes').put({ k, tabla, id, n: 1 });
+  }
+  sync.close();
+  const cuenta = new Dexie('neto-cuenta', real);
+  cuenta.version(1).stores({ clave: 'id' });
+  await cuenta.table('clave').put({ id: 'datos', userId: 'u1' });
+  cuenta.close();
 }
+const basesDelDispositivo = async () => (await globalThis.indexedDB.databases()).map((d) => d.name).sort();
 
 beforeEach(async () => {
   clave = await generarClaveDatos();
   srv = servidor();
+  for (const n of ['neto', 'neto-sync', 'neto-cuenta'])
+    await new Promise((r) => (indexedDB.deleteDatabase(n).onsuccess = r));
+});
+afterEach(() => {
+  for (const d of abiertos.splice(0)) d.sync._pruebas.parar();
 });
 
-describe('sincronización', () => {
-  it('sube cifrado lo de un dispositivo y lo baja en otro', async () => {
+describe('datos solo en la cuenta', () => {
+  it('baja los datos al entrar, sube cifrado cada cambio y lo baja en otro dispositivo', async () => {
     const a = await dispositivo();
+    await abrir(a);
+    expect(a.sync.leerSync().lista).toBe(true);
     await conDatos(a);
-    await vuelta(a);
-    expect(a.sync.leerSync().fase).toBe('apagada');
+    await a.sync.ciclo();
     expect(srv.filas.has('cuentas/c1')).toBe(true);
     expect(srv.filas.get('cuentas/c1')!.datos).not.toContain('Banco');
+    expect(a.sync.leerSync().pendientes).toBe(0);
 
     const b = await dispositivo();
-    await vuelta(b);
+    expect(await b.db.cuentas.count()).toBe(0);
+    await abrir(b);
     expect((await b.db.cuentas.get('c1'))?.nombre).toBe('Banco');
     expect((await b.db.ajustes.get('ajustes'))?.nombre).toBe('Ana');
     // Lo que baja no se vuelve a subir.
     expect(await b.sync._pruebas.sdb().pendientes.count()).toBe(0);
   });
 
+  it('antes de tener los datos de la cuenta no acepta cambios', async () => {
+    const a = await dispositivo();
+    a.sync.iniciarSincronizacion();
+    await expect(a.db.cuentas.put({ id: 'x', nombre: 'X' } as never)).rejects.toThrow('trayendo tus datos');
+    await a.sync.ciclo();
+    await a.db.cuentas.put({ id: 'x', nombre: 'X', tipo: 'banco', ambito: 'personal', orden: 0 } as never);
+  });
+
+  it('sin conexión queda en solo lectura y al volver sube lo pendiente', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    const subir = srv.cliente.from;
+    srv.cliente.from = () => {
+      throw new TypeError('Failed to fetch');
+    };
+    await a.db.cuentas.update('c1', { nombre: 'Sin red' });
+    await esperar();
+    await a.sync.ciclo();
+    expect(a.sync.leerSync().sinConexion).toBe(true);
+    expect(a.sync.leerSync().pendientes).toBeGreaterThan(0);
+    await expect(a.db.cuentas.update('c1', { nombre: 'Otra' })).rejects.toThrow('modo lectura');
+
+    srv.cliente.from = subir;
+    await a.sync.ciclo();
+    expect(a.sync.leerSync().sinConexion).toBe(false);
+    expect(a.sync.leerSync().pendientes).toBe(0);
+    const b = await dispositivo();
+    await abrir(b);
+    expect((await b.db.cuentas.get('c1'))?.nombre).toBe('Sin red');
+  });
+
   it('los cambios y borrados de un dispositivo llegan al otro', async () => {
     const a = await dispositivo();
+    await abrir(a);
     await conDatos(a);
-    await vuelta(a);
+    await a.sync.ciclo();
     const b = await dispositivo();
-    await vuelta(b);
+    await abrir(b);
 
     await b.db.cuentas.put({ id: 'c2', nombre: 'Ahorro', tipo: 'banco', ambito: 'personal', orden: 1 } as never);
     await b.db.cuentas.update('c1', { nombre: 'Banco nuevo' });
-    await new Promise((r) => setTimeout(r, 20));
-    expect(await b.sync._pruebas.sdb().pendientes.count()).toBe(2);
-    await vuelta(b);
+    await esperar();
+    await b.sync.ciclo();
     expect(await b.sync._pruebas.sdb().pendientes.count()).toBe(0);
 
-    await vuelta(a);
+    await a.sync.ciclo();
     expect((await a.db.cuentas.get('c1'))?.nombre).toBe('Banco nuevo');
     expect((await a.db.cuentas.get('c2'))?.nombre).toBe('Ahorro');
 
     await a.db.cuentas.delete('c2');
-    await new Promise((r) => setTimeout(r, 20));
-    await vuelta(a);
+    await esperar();
+    await a.sync.ciclo();
     expect(srv.filas.get('cuentas/c2')?.borrado).toBe(true);
-    await vuelta(b);
+    await b.sync.ciclo();
     expect(await b.db.cuentas.get('c2')).toBeUndefined();
   });
 
   it('vaciar una tabla borra en el servidor lo que ya no está', async () => {
     const a = await dispositivo();
+    await abrir(a);
     await conDatos(a);
     await a.db.cuentas.put({ id: 'c2', nombre: 'Ahorro', tipo: 'banco', ambito: 'personal', orden: 1 } as never);
-    await vuelta(a);
+    await esperar();
+    await a.sync.ciclo();
     await a.db.cuentas.clear();
     await a.db.cuentas.put({ id: 'c3', nombre: 'Nueva', tipo: 'banco', ambito: 'personal', orden: 0 } as never);
-    await new Promise((r) => setTimeout(r, 20));
-    await vuelta(a);
+    await esperar();
+    await a.sync.ciclo();
     expect(srv.filas.get('cuentas/c1')?.borrado).toBe(true);
     expect(srv.filas.get('cuentas/c2')?.borrado).toBe(true);
     expect(srv.filas.get('cuentas/c3')?.borrado).toBe(false);
   });
 
-  it('lo pendiente en este dispositivo gana a lo que baja', async () => {
-    const a = await dispositivo();
-    await conDatos(a);
-    await vuelta(a);
-    const b = await dispositivo();
-    await vuelta(b);
-
-    await a.db.cuentas.update('c1', { nombre: 'Desde A' });
-    await new Promise((r) => setTimeout(r, 20));
-    await vuelta(a);
-    await b.db.cuentas.update('c1', { nombre: 'Desde B' });
-    await new Promise((r) => setTimeout(r, 20));
-    await vuelta(b);
-    expect((await b.db.cuentas.get('c1'))?.nombre).toBe('Desde B');
-    await vuelta(a);
-    expect((await a.db.cuentas.get('c1'))?.nombre).toBe('Desde B');
-  });
-
-  it('si hay datos en los dos lados, pregunta cuáles usar', async () => {
-    const a = await dispositivo();
-    await conDatos(a, 'Ana');
-    await vuelta(a);
-    const b = await dispositivo();
-    await conDatos(b, 'Otra');
-    await b.db.cuentas.put({ id: 'solo-b', nombre: 'Solo B', tipo: 'banco', ambito: 'personal', orden: 1 } as never);
-    await b.sync._pruebas.arrancar();
-    await b.sync.ciclo();
-    expect(b.sync.leerSync().fase).toBe('elegir');
-    expect(b.sync.leerSync().lista).toBe(false);
-
-    await b.sync.elegirDatos('cuenta');
-    b.sync._pruebas.parar();
-    expect((await b.db.ajustes.get('ajustes'))?.nombre).toBe('Ana');
-    expect(await b.db.cuentas.get('solo-b')).toBeUndefined();
-  });
-
-  it('o sube los de este dispositivo y borra los demás de la cuenta', async () => {
-    const a = await dispositivo();
-    await conDatos(a, 'Ana');
-    await a.db.cuentas.put({ id: 'solo-a', nombre: 'Solo A', tipo: 'banco', ambito: 'personal', orden: 1 } as never);
-    await vuelta(a);
-    const b = await dispositivo();
-    await conDatos(b, 'Otra');
-    await b.sync._pruebas.arrancar();
-    await b.sync.ciclo();
-    await b.sync.elegirDatos('dispositivo');
-    b.sync._pruebas.parar();
-    expect(srv.filas.get('cuentas/solo-a')?.borrado).toBe(true);
-
-    await vuelta(a);
-    expect((await a.db.ajustes.get('ajustes'))?.nombre).toBe('Otra');
-    expect(await a.db.cuentas.get('solo-a')).toBeUndefined();
-  });
-
   it('dos presupuestos iguales creados a la vez acaban en uno', async () => {
     const a = await dispositivo();
+    await abrir(a);
     await conDatos(a);
-    await vuelta(a);
+    await a.sync.ciclo();
     const b = await dispositivo();
-    await vuelta(b);
+    await abrir(b);
 
     await a.db.presupuestos.put({ id: 'p-b', mes: '2026-05', categoriaId: 'comida', importe: 100 } as never);
     await b.db.presupuestos.put({ id: 'p-a', mes: '2026-05', categoriaId: 'comida', importe: 200 } as never);
-    await new Promise((r) => setTimeout(r, 20));
-    await vuelta(a);
-    await vuelta(b);
-    await vuelta(a);
+    await esperar();
+    await a.sync.ciclo();
+    await b.sync.ciclo();
+    await a.sync.ciclo();
     expect((await a.db.presupuestos.toArray()).map((p) => p.id)).toEqual(['p-a']);
     expect((await b.db.presupuestos.toArray()).map((p) => p.id)).toEqual(['p-a']);
     expect(srv.filas.get('presupuestos/p-b')?.borrado).toBe(true);
   });
 
-  it('no anota nada si el dispositivo nunca se ha vinculado', async () => {
+  it('al salir de la cuenta no queda nada en memoria', async () => {
     const a = await dispositivo();
+    await abrir(a);
     await conDatos(a);
-    await new Promise((r) => setTimeout(r, 20));
-    expect(await a.sync._pruebas.sdb().pendientes.count()).toBe(0);
+    await a.sync.ciclo();
+    a.sync._pruebas.parar();
+    await a.sync._pruebas.olvidar();
+    expect(await a.db.cuentas.count()).toBe(0);
+    expect(await a.db.ajustes.count()).toBe(0);
+  });
+});
+
+describe('datos que guardaban las versiones anteriores', () => {
+  it('con la cuenta vacía, los sube, comprueba que están y los borra del dispositivo', async () => {
+    await datosAntiguos();
+    const a = await dispositivo();
+    await abrir(a);
+    expect(srv.filas.get('cuentas/vieja')?.borrado).toBe(false);
+    expect((await a.db.cuentas.get('vieja'))?.nombre).toBe('Cuenta de antes');
+    expect(await basesDelDispositivo()).toEqual([]);
+  });
+
+  it('si ya estaba vinculado a la cuenta, solo sube lo que no llegó a subirse', async () => {
+    await datosAntiguos({ vinculado: 'u1', pendientes: ['cuentas/vieja'] });
+    const a = await dispositivo();
+    await abrir(a);
+    expect(srv.filas.has('cuentas/vieja')).toBe(true);
+    expect(srv.filas.has('ajustes/ajustes')).toBe(false);
+    expect(await basesDelDispositivo()).toEqual([]);
+  });
+
+  it('los de otra cuenta no se tocan', async () => {
+    await datosAntiguos({ vinculado: 'otra' });
+    const a = await dispositivo();
+    await abrir(a);
+    expect(srv.filas.size).toBe(0);
+    expect(await basesDelDispositivo()).toContain('neto');
+  });
+
+  it('si la cuenta ya tiene datos, pregunta; con «los de mi cuenta» se borran los del dispositivo', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a, 'Ana');
+    await a.sync.ciclo();
+
+    await datosAntiguos({ nombre: 'Otra' });
+    const b = await dispositivo();
+    await abrir(b);
+    expect(b.sync.leerSync().fase).toBe('elegir');
+    expect(b.sync.leerSync().lista).toBe(false);
+    await b.sync.elegirDatos('cuenta');
+    expect(b.sync.leerSync().lista).toBe(true);
+    expect((await b.db.ajustes.get('ajustes'))?.nombre).toBe('Ana');
+    expect(await b.db.cuentas.get('vieja')).toBeUndefined();
+    expect(await basesDelDispositivo()).toEqual([]);
+  });
+
+  it('o sustituye lo de la cuenta por los del dispositivo', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a, 'Ana');
+    await a.sync.ciclo();
+
+    await datosAntiguos({ nombre: 'Otra' });
+    const b = await dispositivo();
+    await abrir(b);
+    await b.sync.elegirDatos('dispositivo');
+    expect(srv.filas.get('cuentas/c1')?.borrado).toBe(true);
+    expect((await b.db.ajustes.get('ajustes'))?.nombre).toBe('Otra');
+    await a.sync.ciclo();
+    expect((await a.db.cuentas.get('vieja'))?.nombre).toBe('Cuenta de antes');
+    expect(await basesDelDispositivo()).toEqual([]);
   });
 });

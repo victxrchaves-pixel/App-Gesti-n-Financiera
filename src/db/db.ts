@@ -1,6 +1,7 @@
 import { agruparAhorro } from './savings';
 import { neutralizarInicial, colorSemanticoInicial } from '../lib/colors';
-import Dexie, { type DBCore, type EntityTable, type Middleware } from 'dexie';
+import Dexie, { type DBCore, type DexieOptions, type EntityTable, type Middleware } from 'dexie';
+import { IDBFactory, IDBKeyRange as IDBKeyRangeMemoria } from 'fake-indexeddb';
 import type {
   Cliente,
   Factura,
@@ -20,7 +21,16 @@ import type {
   PlanMes,
 } from './types';
 
-/** Base de datos local (IndexedDB). Los datos nunca salen del ordenador. */
+/**
+ * Los datos de Neto viven solo en memoria mientras la app está abierta: se bajan de la cuenta al entrar
+ * y desaparecen al cerrarla o salir. Todas las bases de Dexie usan esta IndexedDB en memoria; la del
+ * navegador solo se abre para recoger los datos que guardaban las versiones anteriores (ver
+ * `datosAntiguos` en lib/sincronizacion).
+ */
+Dexie.dependencies.indexedDB = new IDBFactory();
+Dexie.dependencies.IDBKeyRange = IDBKeyRangeMemoria;
+
+/** Base de datos de Neto (en memoria; ver arriba). */
 export class NetoDB extends Dexie {
   papelera!: EntityTable<{ id: string; m: Movimiento; borrado: string }, 'id'>;
   cuentas!: EntityTable<Cuenta, 'id'>;
@@ -43,8 +53,8 @@ export class NetoDB extends Dexie {
   facturas!: EntityTable<Factura, 'id'>;
   gastosNegocio!: EntityTable<GastoNegocio, 'id'>;
 
-  constructor(nombre = 'neto') {
-    super(nombre);
+  constructor(nombre = 'neto', opciones?: DexieOptions) {
+    super(nombre, opciones);
     this.version(1).stores({
       cuentas: 'id, ambito, orden',
       movimientos: 'id, fecha, cuentaId, cuentaDestinoId, categoriaId, tipo',
@@ -151,6 +161,16 @@ export function marcarRemota(tx: unknown) {
   if (idb) (idb as Record<string, boolean>)[MARCA_REMOTA] = true;
 }
 
+/**
+ * Mientras no se puede guardar en la cuenta (sin conexión, o aún bajando los datos), los cambios se
+ * rechazan con este mensaje. Lo que llega del servidor sí se aplica.
+ */
+let bloqueo: string | null = null;
+export function fijarBloqueo(mensaje: string | null) {
+  bloqueo = mensaje;
+}
+export const leerBloqueo = () => bloqueo;
+
 const sincronizables = new Set<string>(TABLAS);
 const porTransaccion = new WeakMap<object, Map<NombreTabla, Set<string> | '*'>>();
 
@@ -183,8 +203,9 @@ const captura: Middleware<DBCore> = {
         return {
           ...t,
           async mutate(req) {
-            const res = await t.mutate(req);
             const trans = req.trans as unknown as Record<string, unknown>;
+            if (bloqueo && !trans[MARCA_REMOTA]) throw new Error(bloqueo);
+            const res = await t.mutate(req);
             if (oyente && !trans[MARCA_REMOTA]) {
               const tabla = nombre as NombreTabla;
               if (req.type === 'deleteRange') anotar(trans, tabla, '*');
@@ -204,7 +225,7 @@ const captura: Middleware<DBCore> = {
   },
 };
 
-/** Datos ficticios para probar la app; solo existe en desarrollo, nunca en la versión publicada. */
+/** Datos ficticios para probar la app (también en memoria); solo existe en desarrollo, nunca en la versión publicada. */
 export const demo =
   import.meta.env.DEV &&
   typeof window !== 'undefined' &&

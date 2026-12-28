@@ -16,7 +16,9 @@ export function RecurringSync() {
   const avisar = useToast();
   const enCurso = useRef(false);
   // Espera a tener los datos de la cuenta para no apuntar dos veces lo que ya apuntó otro dispositivo.
-  const lista = useSync().lista;
+  // Sin conexión Neto está en solo lectura: se apunta al volver.
+  const { lista: sincronizada, sinConexion } = useSync();
+  const lista = sincronizada && !sinConexion;
   useEffect(() => {
     if (!ajustes?.inicioCompletado || !lista || enCurso.current) return;
     enCurso.current = true;

@@ -421,7 +421,7 @@ export function Ajustes() {
     const ok = await confirmar({
       titulo: 'Borrar todos los datos',
       mensaje:
-        'Se borrarán tus cuentas, movimientos y ajustes de este ordenador. No se puede deshacer. Si tienes dudas, haz antes una copia de seguridad.',
+        'Se borrarán tus cuentas, movimientos y ajustes de tu cuenta, también en tus otros dispositivos. No se puede deshacer. Si tienes dudas, haz antes una copia de seguridad.',
       confirmar: 'Borrar todo',
       peligro: true,
     });
@@ -575,8 +575,8 @@ export function Ajustes() {
                   <h2 className="card-title">Copia de seguridad</h2>
                 </div>
                 <p className="muted" style={{ margin: '0 0 18px', maxWidth: 620 }}>
-                  Tus datos solo están en este ordenador. Guarda una copia de vez en cuando (por ejemplo, en un disco
-                  externo o en tu nube) para no perderlos si cambias de ordenador.
+                  Tus datos se guardan cifrados en tu cuenta. Si quieres, guarda además una copia en un archivo (por
+                  ejemplo, en un disco externo).
                 </p>
                 <div className="biz-stack">
                   <label className="field">
@@ -739,7 +739,7 @@ export function Ajustes() {
           <Avatar foto={yo.foto} nombre={yo.nombre} size={64} />
           <span className="ajustes-perfil-texto">
             <b>{ajustes.nombre.trim() || 'Tu nombre'}</b>
-            <small>{cuenta.email ?? 'Tus datos, solo en este dispositivo'}</small>
+            <small>{cuenta.email ?? 'Tu cuenta'}</small>
           </span>
           <span className="ajustes-perfil-editar">Editar</span>
         </button>

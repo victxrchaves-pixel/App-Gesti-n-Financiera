@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-guardar"
+description = "Enables the guardar command without any pre-configured scope."
+commands.allow = ["guardar"]
+
+[[permission]]
+identifier = "deny-guardar"
+description = "Denies the guardar command without any pre-configured scope."
+commands.deny = ["guardar"]

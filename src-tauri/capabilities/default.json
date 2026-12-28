@@ -13,6 +13,7 @@
     "haptics:allow-notification-feedback",
     "haptics:allow-selection-feedback",
     "biometric:allow-status",
-    "biometric:allow-authenticate"
+    "biometric:allow-authenticate",
+    "llavero:default"
   ]
 }

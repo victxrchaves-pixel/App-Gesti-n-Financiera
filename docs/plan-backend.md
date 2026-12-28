@@ -65,25 +65,31 @@ Esta fase no cambia cómo se guardan los datos.
 5. **Clave de los usuarios de Google en Vault,** que solo se puede leer desde una función del servidor y solo para el propio usuario.
 6. **Migraciones en el repositorio** (`supabase/migrations`), para que todo el servidor quede escrito en el código.
 
-## Fase 2 — Datos solo en Supabase
+## Fase 2 — Datos solo en Supabase (hecha)
 
-1. **Al entrar:** se descargan los datos y se descifran en memoria. Nada se escribe en el dispositivo.
-2. **Cada cambio se sube al momento.** Solo se da por guardado cuando el servidor lo confirma. Si falla, se avisa y no se aplica.
+1. **Al entrar:** se descargan los datos y se descifran en memoria (`src/db/db.ts` usa una IndexedDB en memoria). Nada se escribe en el dispositivo.
+   - Hasta tenerlos, la app enseña «Trayendo tus datos…» y no acepta cambios (`src/ui/PuertaCuenta.tsx`).
+2. **Cada cambio se sube al momento** (`src/lib/sincronizacion.ts`).
+   - Mientras el servidor no lo confirma, queda pendiente y se reintenta solo, cada vez con más calma.
+   - Si se cierra con algo pendiente, el navegador avisa.
 3. **Sin internet:**
-   - Si se pierde la conexión con la app abierta, aviso de solo lectura.
-   - Si se abre la app sin conexión, pantalla «Sin conexión».
-4. **Al salir de la cuenta o cerrar la app,** no queda nada de tus datos en el dispositivo.
+   - Con la app abierta: píldora «Sin conexión · Solo lectura» y los cambios se rechazan hasta que vuelve.
+   - Al abrir sin conexión: pantalla «Sin conexión» con «Reintentar».
+   - Recurrentes y ahorro automáticos esperan a que vuelva.
+4. **Al salir de la cuenta o cerrar la app,** no queda nada de tus datos en el dispositivo (se vacía la memoria).
 5. **Paso único para quien ya tiene datos en el dispositivo:**
-   - primero se sube lo que falte;
-   - se comprueba que está en el servidor;
-   - después se borra la copia local.
-6. **La clave de cifrado:**
-   - En iPhone y Mac se guarda en el llavero del sistema, con Face ID o Touch ID.
-   - En la web se pide la contraseña al abrir la app.
-7. **Se quita el modo sin cuenta del Mac.**
-8. **La demo** sigue funcionando en memoria, sin cuenta.
-
-**Duda:** el widget del iPhone necesita guardar en el teléfono las pocas cifras que enseña (saldo, gastado del mes). ¿Lo mantengo así, o el widget deja de mostrar cifras?
+   - Si estaba vinculado a la cuenta, se sube lo que no llegó a subirse.
+   - Si nunca se vinculó y la cuenta está vacía, se sube todo. Si la cuenta ya tiene datos, se pregunta cuáles usar.
+   - Se comprueba que todo está en el servidor y después se borran las bases antiguas (`neto`, `neto-sync`, `neto-cuenta`).
+   - Si eran de otra cuenta, no se tocan.
+6. **La clave de cifrado** vive solo en memoria.
+   - En iPhone y Mac se guarda además en el llavero (plugin `src-tauri/plugins/tauri-plugin-llavero`):
+     - en el iPhone, el Keychain la entrega solo tras Face ID o el código, y no sale del teléfono;
+     - en el Mac, se pide Touch ID antes de leerla.
+   - En la web se pide la contraseña al abrir. Con Google entra solo.
+7. **Se ha quitado el modo sin cuenta:** siempre se entra con cuenta. También se ha quitado el recordatorio de copia de seguridad.
+8. **La demo** (`?demo=negocio`) funciona en memoria, sin cuenta.
+9. **El widget del iPhone** guarda solo sus 2 o 3 cifras en el teléfono, y se vacían al salir de la cuenta.
 
 ## Fase 3 — Comprobar
 

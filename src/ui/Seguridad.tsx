@@ -198,8 +198,8 @@ export function Seguridad() {
           }}
         >
           <small>
-            El PIN bloquea Neto en este dispositivo. Los datos locales siguen sin cifrar. Guarda una copia antes de
-            activarlo. El PIN no se puede recuperar.
+            El PIN bloquea Neto en este dispositivo; tus datos siguen cifrados en tu cuenta. El PIN no se puede
+            recuperar.
           </small>
           <label className="field">
             {activo ? 'PIN actual' : 'Nuevo PIN de 6 a 12 cifras'}

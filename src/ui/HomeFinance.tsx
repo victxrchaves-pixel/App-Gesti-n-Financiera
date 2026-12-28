@@ -1,7 +1,6 @@
 import { useCategoriasEspacio } from './Espacio';
 import { useState } from 'react';
 import {
-  useAjustes,
   useCuentas,
   useMovimientos,
   useMetas,
@@ -147,41 +146,5 @@ export function HomeRecurring() {
       </div>
       {pago && <FormPago item={pago} cerrar={() => setPago(null)} />}
     </section>
-  );
-}
-
-export function BackupReminder() {
-  const ajustes = useAjustes(),
-    movimientos = useMovimientos(),
-    hoy = useHoy(),
-    [oculto, setOculto] = useState(false);
-  if (
-    oculto ||
-    !movimientos.length ||
-    (ajustes?.ultimaCopiaEn && Date.parse(hoy) - Date.parse(ajustes.ultimaCopiaEn) < 30 * 86400000)
-  )
-    return null;
-  return (
-    <aside className="backup-reminder">
-      <Icon name="descargar" size={20} />
-      <div>
-        <strong>
-          {ajustes?.ultimaCopiaEn
-            ? 'Hace más de un mes que no guardas una copia'
-            : 'Guarda tu primera copia de seguridad'}
-        </strong>
-        <p>Tus datos están en este dispositivo. Puedes guardar y restaurar una copia desde Ajustes.</p>
-      </div>
-      <a className="btn btn-secondary btn-sm" href="#/ajustes">
-        Guardar copia
-      </a>
-      <button
-        className="btn btn-ghost btn-icon"
-        aria-label="Ocultar recordatorio de copia"
-        onClick={() => setOculto(true)}
-      >
-        <Icon name="cerrar" size={18} />
-      </button>
-    </aside>
   );
 }

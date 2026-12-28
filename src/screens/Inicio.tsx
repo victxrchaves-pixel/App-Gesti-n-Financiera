@@ -1,5 +1,5 @@
 import { AvisoNegocio } from '../ui/AvisoNegocio';
-import { AvailableDetails, HomeRecurring, BackupReminder } from '../ui/HomeFinance';
+import { AvailableDetails, HomeRecurring } from '../ui/HomeFinance';
 import { BudgetReview } from '../ui/BudgetReview';
 import { HomeBudgets } from '../ui/HomeBudgets';
 import { useMemo, useState } from 'react';
@@ -285,7 +285,6 @@ export function Inicio() {
             <BudgetReview mes={mes} />
             <HomeBudgets mes={mes} />
             {esMovil && dondeVa}
-            <BackupReminder />
           </div>
         </div>
       </div>

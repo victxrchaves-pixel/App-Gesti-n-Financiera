@@ -167,21 +167,17 @@ function Escena({ id }: { id: (typeof PANTALLAS)[number]['id'] }) {
 }
 
 /**
- * Primera pantalla: tres pantallas que pasan solas y, abajo, crear cuenta o iniciar sesión.
- * Sin Google (app de escritorio), un solo botón para empezar en este dispositivo.
+ * Primera pantalla: tres pantallas que pasan solas y, abajo, crear cuenta o iniciar sesión. Neto
+ * siempre va con cuenta: los datos solo se guardan en ella.
  */
 export function Bienvenida({
-  conCuenta,
   abriendo,
   error,
   onCuenta,
-  onEmpezar,
 }: {
-  conCuenta: boolean;
   abriendo: boolean;
   error: string | null;
   onCuenta: () => void;
-  onEmpezar: () => void;
 }) {
   const [actual, setActual] = useState(0);
   const [parado, setParado] = useState(false);
@@ -197,28 +193,17 @@ export function Bienvenida({
 
   const ir = (i: number) => setActual((i + PANTALLAS.length) % PANTALLAS.length);
 
-  let acciones: ReactNode;
-  if (conCuenta)
-    acciones = (
-      <>
-        <button type="button" className="btn btn-primary btn-lg" disabled={abriendo} onClick={onCuenta}>
-          {abriendo ? textoEsperandoGoogle : 'Crear cuenta'}
-        </button>
-        <button type="button" className="btn btn-secondary btn-lg" disabled={abriendo} onClick={onCuenta}>
-          Iniciar sesión
-        </button>
-        <p className="bv-nota">Con Google o con tu email. Tus datos se guardan cifrados.</p>
-      </>
-    );
-  else
-    acciones = (
-      <>
-        <button type="button" className="btn btn-primary btn-lg" onClick={onEmpezar}>
-          Empezar
-        </button>
-        <p className="bv-nota">Tus datos se guardan solo en este dispositivo.</p>
-      </>
-    );
+  const acciones = (
+    <>
+      <button type="button" className="btn btn-primary btn-lg" disabled={abriendo} onClick={onCuenta}>
+        {abriendo ? textoEsperandoGoogle : 'Crear cuenta'}
+      </button>
+      <button type="button" className="btn btn-secondary btn-lg" disabled={abriendo} onClick={onCuenta}>
+        Iniciar sesión
+      </button>
+      <p className="bv-nota">Con Google o con tu email. Tus datos se guardan cifrados.</p>
+    </>
+  );
 
   return (
     <div className="bienvenida">

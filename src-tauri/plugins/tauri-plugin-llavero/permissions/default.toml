@@ -1,0 +1,5 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Permite guardar, leer (con Face ID o Touch ID) y borrar la clave de datos de Neto en el llavero."
+permissions = ["allow-guardar", "allow-leer", "allow-borrar"]

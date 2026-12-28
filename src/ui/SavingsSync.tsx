@@ -13,7 +13,9 @@ export function SavingsSync() {
   const ajustes = useAjustes();
   const avisar = useToast();
   // Espera a tener los datos de la cuenta: si no, crearía planes y reservas que ya existen en otro dispositivo.
-  const lista = useSync().lista;
+  // Sin conexión Neto está en solo lectura: se apunta al volver.
+  const { lista: sincronizada, sinConexion } = useSync();
+  const lista = sincronizada && !sinConexion;
   useEffect(() => {
     let activo = true;
     if (!ajustes?.inicioCompletado || !lista) return;

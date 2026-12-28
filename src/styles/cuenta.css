@@ -1895,3 +1895,38 @@
 :root:has(.onboarding) .app-background {
   display: none;
 }
+
+/* ── Puerta de la cuenta: traer los datos, sin conexión, elegir datos ──── */
+
+.puerta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Sin conexión con la app abierta: una píldora sobre la barra de abajo, sin tapar nada que se toque. */
+.aviso-conexion {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #171717;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+:root[data-tema='oscuro'] .aviso-conexion {
+  background: #fff;
+  color: #171717;
+}
+@media (min-width: 900px) {
+  .aviso-conexion {
+    bottom: 24px;
+  }
+}

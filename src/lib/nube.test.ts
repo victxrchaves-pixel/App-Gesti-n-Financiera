@@ -187,6 +187,14 @@ describe('cuenta con email y contraseña', () => {
     await expect(crearCuentaConEmail(EMAIL, 'otra contraseña larga')).rejects.toThrow('Ya hay una cuenta');
   });
 
+  it('la clave abierta vive solo en memoria: nada en el almacenamiento del dispositivo', async () => {
+    await altaConEmail('mi contraseña larga');
+    expect(leerEstado().desbloqueada).toBe(true);
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('neto-cuenta');
+    await cerrarSesion();
+    expect(await claveLocal()).toBeNull();
+  });
+
   it('no se puede crear otra cuenta con el mismo email', async () => {
     await altaConEmail('mi contraseña larga');
     await expect(crearCuentaConEmail(EMAIL, 'otra contraseña larga')).rejects.toThrow('Ya hay una cuenta');

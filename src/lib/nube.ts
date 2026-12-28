@@ -7,9 +7,9 @@
  *   guarda aparte (Vault) y solo entrega al propio usuario (`clave_servidor`).
  *
  * El cliente de Supabase se carga solo cuando hace falta, para que quien no usa cuenta no lo descargue.
- * La clave de datos se guarda en este dispositivo como CryptoKey no exportable (IndexedDB «neto-cuenta»).
+ * La clave de datos abierta vive solo en memoria (CryptoKey no exportable). En la app se guarda además
+ * en el llavero del sistema, que la entrega con Face ID o Touch ID (ver lib/llavero).
  */
-import Dexie, { type Table } from 'dexie';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { config } from '../config/neto.config';
 import {
@@ -24,6 +24,7 @@ import {
   normalizarCodigo,
 } from './claves';
 import { esAppIOS, esEscritorio } from './platform';
+import { borrarDelLlavero, guardarEnLlavero, hayLlavero, leerDelLlavero } from './llavero';
 import { todayISO } from './dates';
 
 const demo =
@@ -48,15 +49,11 @@ export const conEmail: boolean = nubeDisponible && config.nube.entrarConEmail;
 /** Hay al menos una forma de entrar en este dispositivo. */
 export const puedeEntrar = conGoogle || conEmail;
 
-class CuentaDB extends Dexie {
-  clave!: Table<{ id: 'datos'; userId: string; clave: CryptoKey }, string>;
-  constructor() {
-    super('neto-cuenta');
-    this.version(1).stores({ clave: 'id' });
-  }
-}
-let baseLocal: CuentaDB | null = null;
-const local = () => (baseLocal ??= new CuentaDB());
+/**
+ * La clave de datos abierta, solo en memoria: al cerrar Neto desaparece. En la app se guarda además
+ * en el llavero del sistema para abrir con Face ID o Touch ID (ver lib/llavero).
+ */
+let claveAbierta: { userId: string; clave: CryptoKey } | null = null;
 
 let vueltas: number = config.nube.iteraciones;
 let promesa: Promise<SupabaseClient> | null = null;
@@ -153,8 +150,7 @@ async function actualizar(sesion: Session | null) {
   const userId = sesion?.user.id ?? null;
   let desbloqueada = false;
   if (userId) {
-    const guardada = await local().clave.get('datos');
-    desbloqueada = guardada?.userId === userId;
+    desbloqueada = claveAbierta?.userId === userId;
   }
   const meta = (sesion?.user.user_metadata ?? {}) as Record<string, unknown>;
   const nombre = [meta.full_name, meta.name].find((n): n is string => typeof n === 'string' && !!n.trim()) ?? null;
@@ -447,7 +443,7 @@ export async function abrirConServidor(): Promise<boolean> {
   const fila = await leerFila();
   const secreto = await claveDelServidor();
   if (fila?.clave_con_servidor) {
-    await guardarLocal(await desenvolverConServidor(fila.clave_con_servidor, secreto), userId);
+    await guardarLocal(await desenvolverConServidor(fila.clave_con_servidor, secreto, hayLlavero()), userId);
     return false;
   }
   if (fila) throw new Error('Esta cuenta tiene contraseña de Neto. Escríbela para seguir.');
@@ -463,8 +459,23 @@ export async function abrirConServidor(): Promise<boolean> {
 }
 
 async function guardarLocal(clave: CryptoKey, userId: string) {
-  await local().clave.put({ id: 'datos', userId, clave: await claveNoExportable(clave) });
+  await guardarEnLlavero(userId, clave);
+  claveAbierta = { userId, clave: await claveNoExportable(clave) };
   fijar({ desbloqueada: true });
+}
+
+/**
+ * En la app: abre la clave guardada en el llavero, con Face ID o Touch ID. Funciona también sin
+ * conexión. Devuelve false si no hay, es de otra cuenta o la persona prefiere su contraseña.
+ */
+export async function abrirConLlavero(): Promise<boolean> {
+  const userId = estado.userId;
+  if (!userId) return false;
+  const clave = await leerDelLlavero(userId);
+  if (!clave || estado.userId !== userId) return false;
+  claveAbierta = { userId, clave };
+  fijar({ desbloqueada: true });
+  return true;
 }
 
 export interface ClavesPreparadas {
@@ -588,8 +599,7 @@ export async function actualizarPerfil(cambios: CambiosPerfil = {}) {
 /** La clave de datos de este dispositivo, para cifrar y descifrar al sincronizar. */
 export async function claveLocal(): Promise<CryptoKey | null> {
   if (!estado.userId) return null;
-  const g = await local().clave.get('datos');
-  return g?.userId === estado.userId ? g.clave : null;
+  return claveAbierta?.userId === estado.userId ? claveAbierta.clave : null;
 }
 
 /** Sin sesión, el widget del iPhone deja de enseñar cifras y vuelve a «Abre Neto». */
@@ -602,21 +612,23 @@ async function vaciarWidget() {
 
 // ── Salir ────────────────────────────────────────────────────────────────────
 
-/** Cierra la sesión en este dispositivo. Los datos locales de Neto se quedan. */
+/** Cierra la sesión en este dispositivo. Los datos siguen en la cuenta; aquí no queda nada. */
 export async function cerrarSesion() {
   const c = await cliente();
   await c.auth.signOut({ scope: 'local' });
-  await local().clave.clear();
+  claveAbierta = null;
+  await borrarDelLlavero();
   fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false, conContrasena: false });
   await vaciarWidget();
 }
 
-/** Borra la cuenta y todo lo guardado en el servidor. Los datos de este dispositivo se quedan. */
+/** Borra la cuenta y todo lo guardado en el servidor. */
 export async function borrarCuenta() {
   const c = await cliente();
   await comprobar(c.rpc('borrar_mi_cuenta'));
   await c.auth.signOut({ scope: 'local' });
-  await local().clave.clear();
+  claveAbierta = null;
+  await borrarDelLlavero();
   fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false, conContrasena: false });
   await vaciarWidget();
 }

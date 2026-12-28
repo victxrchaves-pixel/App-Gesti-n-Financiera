@@ -1,15 +1,29 @@
 /**
- * Sincronización cifrada entre dispositivos.
+ * Los datos de la cuenta, en memoria y cifrados en el servidor.
  *
- * Cada fila local se sube cifrada a «registros» (tabla, id, datos). El servidor solo ve texto cifrado.
- * - Los cambios locales se anotan en una bandeja de salida («neto-sync») y se suben en cuanto se puede.
- * - Los cambios de otros dispositivos se bajan desde un cursor (columna «actualizado») y llegan en
- *   directo por Realtime. Lo pendiente en este dispositivo gana a lo que baja.
- * - La primera vez que se vincula un dispositivo se decide qué datos mandan (ver `vincular`).
+ * - Al entrar (con la clave abierta) se baja todo de «registros» y se descifra en la base en memoria.
+ *   Hasta entonces no se aceptan cambios.
+ * - Cada cambio se anota y se sube al momento, cifrado. Mientras el servidor no lo confirma está
+ *   pendiente; si se cierra la app con algo pendiente, se avisa.
+ * - Los cambios de otros dispositivos llegan por Realtime y desde un cursor (columna «actualizado»).
+ *   Lo pendiente en este dispositivo gana a lo que baja.
+ * - Sin conexión, Neto queda en solo lectura hasta que vuelve.
+ * - Una sola vez: los datos que guardaban en el dispositivo las versiones anteriores se suben, se
+ *   comprueba que están en el servidor y se borran del dispositivo (ver `recogerAntiguos`).
  */
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type DexieOptions, type Table } from 'dexie';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
-import { db, demo, escucharCambios, marcarRemota, TABLAS, type Cambio, type NombreTabla } from '../db/db';
+import {
+  db,
+  demo,
+  escucharCambios,
+  fijarBloqueo,
+  marcarRemota,
+  NetoDB,
+  TABLAS,
+  type Cambio,
+  type NombreTabla,
+} from '../db/db';
 import { cifrarRegistro, descifrarRegistro } from './claves';
 import {
   claveLocal,
@@ -39,25 +53,17 @@ interface EstadoSync {
 class SyncDB extends Dexie {
   pendientes!: Table<Pendiente, string>;
   estado!: Table<EstadoSync, string>;
-  constructor() {
-    super('neto-sync');
+  constructor(opciones?: DexieOptions) {
+    super('neto-sync', opciones);
     this.version(1).stores({ pendientes: 'k', estado: 'id' });
   }
 }
 let baseSync: SyncDB | null = null;
 const sdb = () => (baseSync ??= new SyncDB());
 
-/** Este dispositivo se ha vinculado alguna vez a una cuenta: desde entonces se anotan sus cambios. */
-let vinculado: Promise<boolean> | null = null;
-const vinculadoAlgunaVez = () =>
-  (vinculado ??= sdb()
-    .estado.get('vinculado')
-    .then((v) => !!v)
-    .catch(() => false));
-
-/** Anota los cambios locales (solo si este dispositivo se ha vinculado alguna vez a una cuenta). */
+/** Anota los cambios locales para subirlos (solo con la cuenta abierta). */
 async function anotar(cambios: Cambio[]) {
-  if (!(await vinculadoAlgunaVez())) return;
+  if (!activa) return;
   const filas: Pendiente[] = [];
   for (const c of cambios) {
     if (c.ids === '*') filas.push({ k: `${c.tabla}/*`, tabla: c.tabla, id: '*', n: 0 });
@@ -68,7 +74,13 @@ async function anotar(cambios: Cambio[]) {
     const previos = await sdb().pendientes.bulkGet(filas.map((f) => f.k));
     await sdb().pendientes.bulkPut(filas.map((f, i) => ({ ...f, n: (previos[i]?.n ?? 0) + 1 })));
   });
-  programar(1500);
+  await contarPendientes();
+  programar(300);
+}
+
+async function contarPendientes() {
+  const n = await sdb().pendientes.count();
+  if (n !== estado.pendientes) fijar({ pendientes: n });
 }
 
 // ── Estado observable ────────────────────────────────────────────────────────
@@ -79,22 +91,29 @@ export interface EstadoSincronizacion {
   /** Momento de la última sincronización completa (ISO). */
   ultima: string | null;
   error: string | null;
-  /** Ya se ha hecho la primera bajada o vinculación: los procesos automáticos pueden generar datos. */
+  /** Ya se han bajado los datos de la cuenta: se pueden ver y cambiar. */
   lista: boolean;
+  /** No hay conexión con el servidor: Neto está en solo lectura. */
+  sinConexion: boolean;
+  /** Cambios de este dispositivo que el servidor aún no ha confirmado. */
+  pendientes: number;
   /** Filas que no se han podido subir (demasiado grandes) o conflictos de numeración. */
   avisos: string[];
 }
-// Con una sesión guardada, los procesos automáticos esperan a la primera bajada para no duplicar datos.
+// Con una sesión guardada, la app espera a la primera bajada antes de enseñar nada.
 let estado: EstadoSincronizacion = {
   fase: 'apagada',
   ultima: null,
   error: null,
   lista: !(nubeDisponible && !demo && hayRastroDeSesion()),
+  sinConexion: false,
+  pendientes: 0,
   avisos: [],
 };
 const oyentes = new Set<() => void>();
 function fijar(c: Partial<EstadoSincronizacion>) {
   estado = { ...estado, ...c };
+  actualizarBloqueo();
   oyentes.forEach((f) => f());
 }
 export const suscribirSync = (f: () => void) => {
@@ -102,6 +121,16 @@ export const suscribirSync = (f: () => void) => {
   return () => void oyentes.delete(f);
 };
 export const leerSync = () => estado;
+
+export const MENSAJE_SIN_CONEXION = 'Sin conexión: Neto está en modo lectura hasta que vuelva.';
+
+/** Con la cuenta abierta, los cambios solo se aceptan cuando se pueden guardar en ella. */
+function actualizarBloqueo() {
+  if (!activa) fijarBloqueo(null);
+  else if (estado.sinConexion) fijarBloqueo(MENSAJE_SIN_CONEXION);
+  else if (!descargada) fijarBloqueo('Un momento: todavía se están trayendo tus datos.');
+  else fijarBloqueo(null);
+}
 
 // ── Servidor ─────────────────────────────────────────────────────────────────
 
@@ -180,49 +209,58 @@ const tablaValida = (t: string): t is NombreTabla => (TABLAS as readonly string[
 
 // ── Subir ────────────────────────────────────────────────────────────────────
 
-async function cifrarFila(clave: CryptoKey, tabla: NombreTabla, id: string) {
-  const fila = await db.table(tabla).get(id);
+async function cifrarFila(clave: CryptoKey, tabla: NombreTabla, id: string, fuente: NetoDB = db) {
+  const fila = await fuente.table(tabla).get(id);
   if (fila === undefined) return { tabla, id, datos: '', borrado: true };
   return { tabla, id, datos: await cifrarRegistro(clave, tabla, id, fila), borrado: false };
+}
+
+type FilaSubida = { tabla: string; id: string; datos: string; borrado: boolean };
+
+/** Las filas cifradas que corresponden a unos cambios anotados, leídas de `fuente`. */
+async function filasDePendientes(c: SupabaseClient, clave: CryptoKey, pendientes: Pendiente[], fuente: NetoDB) {
+  const filas: FilaSubida[] = [];
+  const grandes: string[] = [];
+  for (const p of pendientes) {
+    if (!tablaValida(p.tabla)) continue;
+    if (p.id === '*') {
+      // Se vació la tabla: sube lo que queda y borra en el servidor lo que ya no está aquí.
+      const locales = (await fuente.table(p.tabla).toCollection().primaryKeys()).map(String);
+      const enServidor = await clavesServidor(c, p.tabla);
+      for (const id of locales) enServidor.delete(`${p.tabla}/${id}`);
+      for (const k of enServidor)
+        filas.push({ tabla: p.tabla, id: k.slice(p.tabla.length + 1), datos: '', borrado: true });
+      for (const id of locales) filas.push(await cifrarFila(clave, p.tabla, id, fuente));
+    } else {
+      const f = await cifrarFila(clave, p.tabla, p.id, fuente);
+      if (f.datos.length > MAX_DATOS) grandes.push(p.k);
+      else filas.push(f);
+    }
+  }
+  return { filas, grandes };
+}
+
+function avisarGrandes(grandes: string[]) {
+  if (grandes.length)
+    fijar({
+      avisos: [
+        `Hay ${grandes.length} elemento(s) demasiado grandes para guardar en la cuenta (p. ej., tickets enormes).`,
+      ],
+    });
 }
 
 async function empujar(c: SupabaseClient, clave: CryptoKey) {
   const pendientes = await sdb().pendientes.toArray();
   if (!pendientes.length) return;
-  const filas: { tabla: string; id: string; datos: string; borrado: boolean }[] = [];
-  const grandes: string[] = [];
-  const hechos = new Map<string, number>();
-  for (const p of pendientes) {
-    if (!tablaValida(p.tabla)) {
-      hechos.set(p.k, p.n);
-      continue;
-    }
-    if (p.id === '*') {
-      // Se vació la tabla: sube lo que queda y borra en el servidor lo que ya no está aquí.
-      const locales = (await db.table(p.tabla).toCollection().primaryKeys()).map(String);
-      const enServidor = await clavesServidor(c, p.tabla);
-      for (const id of locales) enServidor.delete(`${p.tabla}/${id}`);
-      for (const k of enServidor)
-        filas.push({ tabla: p.tabla, id: k.slice(p.tabla.length + 1), datos: '', borrado: true });
-      for (const id of locales) filas.push(await cifrarFila(clave, p.tabla, id));
-    } else {
-      const f = await cifrarFila(clave, p.tabla, p.id);
-      if (f.datos.length > MAX_DATOS) grandes.push(p.k);
-      else filas.push(f);
-    }
-    hechos.set(p.k, p.n);
-  }
+  const { filas, grandes } = await filasDePendientes(c, clave, pendientes, db);
   await subirFilas(c, filas);
+  // Solo se dan por subidos los que no han vuelto a cambiar mientras tanto.
   await sdb().transaction('rw', sdb().pendientes, async () => {
-    const actuales = await sdb().pendientes.bulkGet([...hechos.keys()]);
-    const borrar = [...hechos].filter(([, n], i) => actuales[i]?.n === n).map(([k]) => k);
-    await sdb().pendientes.bulkDelete(borrar);
+    const actuales = await sdb().pendientes.bulkGet(pendientes.map((p) => p.k));
+    await sdb().pendientes.bulkDelete(pendientes.filter((p, i) => actuales[i]?.n === p.n).map((p) => p.k));
   });
-  if (grandes.length) {
-    fijar({
-      avisos: [`Hay ${grandes.length} elemento(s) demasiado grandes para sincronizar (p. ej., tickets enormes).`],
-    });
-  }
+  await contarPendientes();
+  avisarGrandes(grandes);
 }
 
 // ── Bajar y aplicar ──────────────────────────────────────────────────────────
@@ -335,11 +373,9 @@ async function tirar(c: SupabaseClient, clave: CryptoKey, userId: string) {
   if (conflictos.length) fijar({ avisos: conflictos });
 }
 
-// ── Primera vinculación ──────────────────────────────────────────────────────
+// ── Bajada completa ──────────────────────────────────────────────────────────
 
-const tieneDatosLocales = async () => !!(await db.ajustes.get('ajustes'))?.inicioCompletado;
-
-/** Sustituye los datos de este dispositivo por los de la cuenta. */
+/** Sustituye lo que hay en memoria por los datos de la cuenta. */
 async function reemplazarLocal(c: SupabaseClient, clave: CryptoKey, userId: string) {
   const filas = await bajar(c, null);
   const datos = (await descifrarTodas(clave, filas)).filter((d) => d.fila);
@@ -356,79 +392,149 @@ async function reemplazarLocal(c: SupabaseClient, clave: CryptoKey, userId: stri
     },
   );
   await sdb().pendientes.clear();
+  await contarPendientes();
   await sdb().estado.put({ id: 'estado', userId, cursor: filas.length ? filas[filas.length - 1].actualizado : null });
 }
 
-/** Sustituye lo guardado en la cuenta por los datos de este dispositivo. */
-async function reemplazarServidor(c: SupabaseClient, clave: CryptoKey, userId: string) {
-  // El cursor se toma antes: lo que se suba ahora se volverá a bajar, pero es idéntico.
+/** Al salir de la cuenta: no queda nada de sus datos en memoria. */
+async function olvidar() {
+  descargada = false;
+  antiguosRevisados = false;
+  antiguos = null;
+  await db.transaction(
+    'rw',
+    TABLAS.map((t) => db.table(t)),
+    async (tx) => {
+      marcarRemota(tx);
+      for (const t of TABLAS) await db.table(t).clear();
+    },
+  );
+  await sdb().pendientes.clear();
+  await sdb().estado.clear();
+  fijar({ pendientes: 0, avisos: [], ultima: null });
+}
+
+// ── Datos de versiones anteriores ────────────────────────────────────────────
+
+/** Bases que las versiones anteriores guardaban en el dispositivo. */
+const BASES_ANTIGUAS = ['neto', 'neto-sync', 'neto-cuenta'];
+interface Antiguos {
+  db: NetoDB;
+  sync: SyncDB;
+}
+/** Los datos antiguos, abiertos mientras se pregunta cuáles usar. */
+let antiguos: Antiguos | null = null;
+let antiguosRevisados = false;
+
+/** La IndexedDB del navegador (la de la app vive en memoria). */
+function idbDelDispositivo(): DexieOptions | null {
+  const indexedDB = globalThis.indexedDB;
+  const IDBKeyRange = globalThis.IDBKeyRange;
+  return indexedDB && IDBKeyRange ? { indexedDB, IDBKeyRange } : null;
+}
+
+async function abrirAntiguos(): Promise<Antiguos | null> {
+  const real = idbDelDispositivo();
+  if (!real?.indexedDB) return null;
+  const idb = real.indexedDB as IDBFactory;
+  if (typeof idb.databases === 'function') {
+    const nombres = new Set((await idb.databases()).map((d) => d.name));
+    if (!BASES_ANTIGUAS.some((n) => nombres.has(n))) return null;
+  }
+  return { db: new NetoDB('neto', real), sync: new SyncDB(real) };
+}
+
+async function borrarAntiguos(a: Antiguos) {
+  await a.db.delete();
+  await a.sync.delete();
+  const real = idbDelDispositivo();
+  if (real) await new Dexie('neto-cuenta', real).delete();
+}
+
+/** Sube los datos antiguos y comprueba que están en el servidor antes de borrarlos. */
+async function subirYComprobar(c: SupabaseClient, filas: FilaSubida[]) {
+  await subirFilas(c, filas);
   const enServidor = await clavesServidor(c);
-  const filas: { tabla: string; id: string; datos: string; borrado: boolean }[] = [];
+  const faltan = filas.filter((f) => !f.borrado && !enServidor.has(`${f.tabla}/${f.id}`));
+  if (faltan.length) throw new Error('No se han podido guardar en la cuenta todos los datos de este dispositivo.');
+}
+
+/** Todas las filas de `fuente` para sustituir con ellas lo que hay en la cuenta. */
+async function filasParaSustituir(c: SupabaseClient, clave: CryptoKey, fuente: NetoDB) {
+  const enServidor = await clavesServidor(c);
+  const filas: FilaSubida[] = [];
+  const grandes: string[] = [];
   for (const t of TABLAS) {
-    for (const id of (await db.table(t).toCollection().primaryKeys()).map(String)) {
+    for (const id of (await fuente.table(t).toCollection().primaryKeys()).map(String)) {
       enServidor.delete(`${t}/${id}`);
-      const f = await cifrarFila(clave, t, id);
+      const f = await cifrarFila(clave, t, id, fuente);
       if (f.datos.length <= MAX_DATOS) filas.push(f);
+      else grandes.push(`${t}/${id}`);
     }
   }
   for (const k of enServidor) {
     const [tabla, ...resto] = k.split('/');
     filas.push({ tabla, id: resto.join('/'), datos: '', borrado: true });
   }
-  await subirFilas(c, filas);
-  await sdb().pendientes.clear();
-  await sdb().estado.put({ id: 'estado', userId, cursor: await ultimoActualizado(c) });
-}
-
-/** El «actualizado» más reciente del servidor, para no volver a bajar lo que se acaba de subir. */
-async function ultimoActualizado(c: SupabaseClient): Promise<string | null> {
-  const filas = await comprobar<{ actualizado: string }[] | null>(
-    c.from('registros').select('actualizado').order('actualizado', { ascending: false }).range(0, 0),
-  );
-  return filas?.[0]?.actualizado ?? null;
-}
-
-async function marcarVinculado(userId: string) {
-  await sdb().estado.put({ id: 'vinculado', userId, cursor: null });
-  vinculado = Promise.resolve(true);
+  avisarGrandes(grandes);
+  return filas;
 }
 
 /**
- * Decide qué hacer la primera vez que este dispositivo entra en la cuenta:
- * - nada en ningún lado: listo;  - solo aquí: se sube;  - solo en la cuenta: se baja;
- * - en los dos: se pregunta (fase «elegir»).
+ * Antes de la primera bajada, recoge lo que las versiones anteriores dejaron en el dispositivo:
+ * - vinculado a esta cuenta: sube lo que no llegó a subirse;
+ * - nunca vinculado: si la cuenta está vacía se sube todo; si no, se pregunta (fase «elegir»);
+ * - vinculado a otra cuenta: no se toca.
+ * Lo subido se comprueba en el servidor y después se borra del dispositivo.
+ * Devuelve false mientras se espera la respuesta.
  */
-async function vincular(c: SupabaseClient, clave: CryptoKey, userId: string): Promise<boolean> {
-  const local = await tieneDatosLocales();
-  const remoto = (await clavesServidor(c)).size > 0;
-  if (local && remoto) {
+async function recogerAntiguos(c: SupabaseClient, clave: CryptoKey, userId: string): Promise<boolean> {
+  const a = await abrirAntiguos();
+  if (!a) return true;
+  const ajustes = await a.db.ajustes.get('ajustes');
+  if (!ajustes?.inicioCompletado) {
+    await borrarAntiguos(a);
+    return true;
+  }
+  const vinculo = await a.sync.estado.get('vinculado');
+  if (vinculo) {
+    if (vinculo.userId !== userId) {
+      a.db.close();
+      a.sync.close();
+      return true;
+    }
+    const { filas, grandes } = await filasDePendientes(c, clave, await a.sync.pendientes.toArray(), a.db);
+    avisarGrandes(grandes);
+    await subirYComprobar(c, filas);
+    await borrarAntiguos(a);
+    return true;
+  }
+  if ((await clavesServidor(c)).size > 0) {
+    antiguos = a;
     fijar({ fase: 'elegir', lista: false });
     return false;
   }
-  await marcarVinculado(userId);
-  if (remoto) await reemplazarLocal(c, clave, userId);
-  else if (local) await reemplazarServidor(c, clave, userId);
-  else {
-    await sdb().pendientes.clear();
-    await sdb().estado.put({ id: 'estado', userId, cursor: await ultimoActualizado(c) });
-  }
+  await subirYComprobar(c, await filasParaSustituir(c, clave, a.db));
+  await borrarAntiguos(a);
   return true;
 }
 
-/** Respuesta a la pregunta de la primera vinculación. */
+/** Respuesta a «¿qué datos quieres usar?»: los de la cuenta, o los que había en este dispositivo. */
 export async function elegirDatos(cuales: 'cuenta' | 'dispositivo') {
   const ctx = await contexto();
-  if (!ctx) return;
+  const a = antiguos;
+  if (!ctx || !a) return;
   fijar({ fase: 'sincronizando', error: null });
   try {
-    await marcarVinculado(ctx.userId);
-    if (cuales === 'cuenta') await reemplazarLocal(ctx.c, ctx.clave, ctx.userId);
-    else await reemplazarServidor(ctx.c, ctx.clave, ctx.userId);
-    fijar({ lista: true });
-    await ciclo();
+    if (cuales === 'dispositivo') await subirYComprobar(ctx.c, await filasParaSustituir(ctx.c, ctx.clave, a.db));
+    await borrarAntiguos(a);
+    antiguos = null;
+    antiguosRevisados = true;
   } catch (e) {
     fijar({ fase: 'elegir', error: mensaje(e) });
+    return;
   }
+  await ciclo();
 }
 
 // ── Ciclo ────────────────────────────────────────────────────────────────────
@@ -442,10 +548,12 @@ async function contexto() {
 }
 
 let activa = false;
+/** Ya se han bajado los datos de la cuenta en esta sesión. */
+let descargada = false;
 let enCurso: Promise<void> | null = null;
 let otraVez = false;
 
-/** Una vuelta completa: vincular si hace falta, bajar y subir. Nunca hay dos a la vez. */
+/** Una vuelta completa: recoger los datos antiguos y bajar la primera vez, después bajar y subir. Nunca hay dos a la vez. */
 export function ciclo(): Promise<void> {
   if (enCurso) {
     otraVez = true;
@@ -464,33 +572,46 @@ export function ciclo(): Promise<void> {
   return enCurso;
 }
 
+const ESPERAS = [3_000, 10_000, 30_000, 60_000];
+let fallos = 0;
+
 async function unaVuelta() {
   if (!activa || estado.fase === 'elegir') return;
   const ctx = await contexto();
   if (!ctx) return;
   fijar({ fase: 'sincronizando' });
   try {
-    const e = await sdb().estado.get('estado');
-    if (!e || e.userId !== ctx.userId || !(await vinculadoAlgunaVez())) {
-      if (e && e.userId !== ctx.userId) await sdb().pendientes.clear();
-      if (!(await vincular(ctx.c, ctx.clave, ctx.userId))) return;
-    } else {
-      await tirar(ctx.c, ctx.clave, ctx.userId);
+    if (!antiguosRevisados) {
+      if (!(await recogerAntiguos(ctx.c, ctx.clave, ctx.userId))) return;
+      antiguosRevisados = true;
     }
+    if (!descargada) {
+      await reemplazarLocal(ctx.c, ctx.clave, ctx.userId);
+      descargada = true;
+    } else await tirar(ctx.c, ctx.clave, ctx.userId);
     await empujar(ctx.c, ctx.clave);
-    fijar({ fase: 'al-dia', error: null, ultima: new Date().toISOString(), lista: true });
+    fallos = 0;
+    fijar({ fase: 'al-dia', error: null, ultima: new Date().toISOString(), lista: true, sinConexion: false });
   } catch (e) {
-    fijar({ fase: 'error', error: mensaje(e), lista: true });
+    fijar({ fase: 'error', error: mensaje(e), lista: descargada, sinConexion: esDeRed(e) });
+    // Se reintenta solo, cada vez con más calma.
+    programar(ESPERAS[Math.min(fallos++, ESPERAS.length - 1)]);
   }
 }
 
-function mensaje(e: unknown): string {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Sin conexión. Se sincronizará al volver.';
+function esDeRed(e: unknown): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
   const texto = e instanceof Error ? e.message : String(e);
-  if (/fetch|network/i.test(texto)) return 'No hay conexión con el servidor. Se reintentará sola.';
+  return /fetch|network|load failed|conexi/i.test(texto);
+}
+
+function mensaje(e: unknown): string {
+  if (esDeRed(e)) return 'Sin conexión con el servidor. Se reintentará sola.';
+  const texto = e instanceof Error ? e.message : String(e);
   if (/decrypt|operation-specific|OperationError/i.test(texto))
     return 'No se han podido descifrar algunos datos de la cuenta. Vuelve a escribir tu contraseña.';
-  return 'No se ha podido sincronizar. Se reintentará sola.';
+  if (/dispositivo/.test(texto)) return texto;
+  return 'No se ha podido guardar en la cuenta. Se reintentará sola.';
 }
 
 let temporizador: ReturnType<typeof setTimeout> | null = null;
@@ -508,20 +629,28 @@ function programar(ms: number) {
 let canal: RealtimeChannel | null = null;
 let intervalo: ReturnType<typeof setInterval> | null = null;
 const alVolver = () => programar(300);
+const alPerderRed = () => {
+  if (activa) fijar({ sinConexion: true, error: MENSAJE_SIN_CONEXION });
+};
 const alVisible = () => {
   if (document.visibilityState === 'visible') programar(300);
+};
+/** Si se cierra con cambios sin guardar en la cuenta, el navegador pregunta antes. */
+const alCerrar = (e: BeforeUnloadEvent) => {
+  if (estado.pendientes > 0) e.preventDefault();
 };
 
 async function arrancar() {
   if (activa) return;
   activa = true;
-  const e = await sdb().estado.get('estado');
   const userId = leerEstado().userId;
-  // Hasta la primera vuelta, los procesos automáticos esperan para no crear duplicados.
-  fijar({ fase: 'sincronizando', lista: !!e && e.userId === userId && (await vinculadoAlgunaVez()) });
+  // Hasta tener los datos de la cuenta, la app espera y no acepta cambios.
+  fijar({ fase: 'sincronizando', lista: descargada });
   if (typeof window !== 'undefined') {
     window.addEventListener('online', alVolver);
+    window.addEventListener('offline', alPerderRed);
     window.addEventListener('focus', alVolver);
+    window.addEventListener('beforeunload', alCerrar);
     document.addEventListener('visibilitychange', alVisible);
   }
   intervalo = setInterval(() => void ciclo(), 5 * 60_000);
@@ -538,7 +667,7 @@ async function arrancar() {
       )
       .subscribe();
   } catch {
-    // Sin tiempo real: sigue sincronizando al volver a la app y cada 5 minutos.
+    // Sin tiempo real: sigue al día al volver a la app y cada 5 minutos.
   }
 }
 
@@ -554,16 +683,19 @@ function parar() {
   intervalo = null;
   if (typeof window !== 'undefined') {
     window.removeEventListener('online', alVolver);
+    window.removeEventListener('offline', alPerderRed);
     window.removeEventListener('focus', alVolver);
+    window.removeEventListener('beforeunload', alCerrar);
     document.removeEventListener('visibilitychange', alVisible);
   }
   const ch = canal;
   canal = null;
   if (ch) void cliente().then((c) => c.removeChannel(ch));
-  fijar({ fase: 'apagada', error: null, lista: true });
+  fijar({ fase: 'apagada', error: null, lista: true, sinConexion: false });
 }
 
 let iniciada = false;
+let usuarioActivo: string | null = null;
 /** Se llama una vez al cargar la app: escucha los cambios locales y la sesión. */
 export function iniciarSincronizacion() {
   if (iniciada || demo || !nubeDisponible) return;
@@ -571,8 +703,18 @@ export function iniciarSincronizacion() {
   escucharCambios((cambios) => void anotar(cambios));
   const revisar = () => {
     const { listo, userId, desbloqueada } = leerEstado();
-    if (userId && desbloqueada) void arrancar();
-    else if (listo) parar();
+    if (userId && desbloqueada) {
+      // Otra cuenta en la misma sesión de la app: nada de la anterior se queda en memoria.
+      if (usuarioActivo && usuarioActivo !== userId) {
+        parar();
+        void olvidar().then(arrancar);
+      } else void arrancar();
+      usuarioActivo = userId;
+    } else if (listo) {
+      parar();
+      if (usuarioActivo) void olvidar();
+      usuarioActivo = null;
+    }
   };
   suscribirCuenta(revisar);
   revisar();
@@ -582,4 +724,4 @@ export function iniciarSincronizacion() {
 export const sincronizarAhora = () => ciclo();
 
 /** Solo para tests. */
-export const _pruebas = { arrancar, parar, sdb };
+export const _pruebas = { arrancar, parar, olvidar, sdb };

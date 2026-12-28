@@ -13,7 +13,6 @@ import { useConfirm, useToast } from './Modal';
 import { useCuenta } from './useCuenta';
 import { useSync } from './useSync';
 import { sincronizarAhora, type EstadoSincronizacion } from '../lib/sincronizacion';
-import { EVENTO_ELEGIR } from './CuentaGlobal';
 
 function iniciales(email: string) {
   const nombre = email
@@ -46,7 +45,7 @@ export function CuentaAjustes() {
     const ok = await confirmar({
       titulo: 'Cerrar sesión',
       mensaje:
-        'Tus datos se quedan en este dispositivo. Para volver a entrar tendrás que identificarte otra vez y escribir tu contraseña.',
+        'Tus datos siguen en tu cuenta y desaparecen de este dispositivo. Para volver a verlos tendrás que entrar otra vez.',
       confirmar: 'Cerrar sesión',
     });
     if (!ok) return;
@@ -65,7 +64,7 @@ export function CuentaAjustes() {
     const ok = await confirmar({
       titulo: 'Borrar la cuenta',
       mensaje:
-        'Se borran tu cuenta y todo lo guardado en el servidor. No se puede deshacer. Los datos de este dispositivo se quedan.',
+        'Se borran tu cuenta y todos tus datos, en todos tus dispositivos. No se puede deshacer. Si quieres conservarlos, guarda antes una copia desde Ajustes.',
       confirmar: 'Borrar la cuenta',
       peligro: true,
     });
@@ -119,11 +118,6 @@ export function CuentaAjustes() {
             </div>
           </div>
           <div className="account-actions">
-            {cuenta.desbloqueada && sync.fase === 'elegir' && (
-              <button className="btn btn-primary btn-sm" onClick={() => window.dispatchEvent(new Event(EVENTO_ELEGIR))}>
-                Elegir datos
-              </button>
-            )}
             {cuenta.desbloqueada && (sync.fase === 'al-dia' || sync.fase === 'error') && (
               <button className="btn btn-secondary btn-sm" onClick={() => void sincronizarAhora()}>
                 Sincronizar ahora
@@ -158,9 +152,10 @@ const hora = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digi
 
 /** Una línea con el estado de la sincronización. */
 function textoSync(s: EstadoSincronizacion): string {
-  if (s.fase === 'sincronizando') return 'Cifrado activado · Sincronizando…';
-  if (s.fase === 'elegir') return 'Falta elegir qué datos usar: los de tu cuenta o los de este dispositivo.';
-  if (s.fase === 'error') return s.error ?? 'No se ha podido sincronizar.';
-  if (s.fase === 'al-dia' && s.ultima) return `Cifrado activado · Al día (${hora.format(new Date(s.ultima))})`;
-  return 'Cifrado activado en este dispositivo.';
+  if (s.sinConexion) return 'Sin conexión · Solo lectura hasta que vuelva.';
+  if (s.pendientes > 0 || s.fase === 'sincronizando') return 'Cifrado activado · Guardando en tu cuenta…';
+  if (s.fase === 'error') return s.error ?? 'No se ha podido guardar en tu cuenta.';
+  if (s.fase === 'al-dia' && s.ultima)
+    return `Cifrado activado · Guardado en tu cuenta (${hora.format(new Date(s.ultima))})`;
+  return 'Cifrado activado · Tus datos están en tu cuenta.';
 }

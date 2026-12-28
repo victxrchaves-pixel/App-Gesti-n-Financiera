@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { config } from '../config/neto.config';
 import {
   EmailSinConfirmar,
+  abrirConLlavero,
   abrirConServidor,
   actualizarPerfil,
   comoAbrir,
@@ -42,6 +43,19 @@ type Paso =
 const ORDEN_ALTA: Paso[] = ['inicio', 'crear', 'codigo-alta', 'recuperacion'];
 const ORDEN_ENTRAR: Paso[] = ['inicio', 'contrasena'];
 
+/** Cuántas pantallas de cuenta hay abiertas: la puerta de la app no abre otra encima. */
+let flujosAbiertos = 0;
+const oyentesFlujo = new Set<() => void>();
+const avisarFlujo = () => oyentesFlujo.forEach((f) => f());
+export const useFlujoAbierto = () =>
+  useSyncExternalStore(
+    (f) => {
+      oyentesFlujo.add(f);
+      return () => void oyentesFlujo.delete(f);
+    },
+    () => flujosAbiertos > 0,
+  );
+
 /**
  * Crear cuenta o entrar, a pantalla completa: un paso por pantalla, título grande,
  * pocos campos y la acción principal abajo.
@@ -49,7 +63,16 @@ const ORDEN_ENTRAR: Paso[] = ['inicio', 'contrasena'];
  * - Google: se entra sin contraseña; los datos los abre la clave que guarda el servidor.
  * - Email: una sola contraseña para entrar y cifrar. El alta se confirma con un código del email.
  */
-export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => void; errorInicial?: string | null }) {
+export function CuentaFlujo({
+  onClose,
+  errorInicial = null,
+  enLaPuerta = false,
+}: {
+  onClose: () => void;
+  errorInicial?: string | null;
+  /** La abre la puerta de la app (PuertaCuenta): no cuenta como «otra pantalla de cuenta abierta». */
+  enLaPuerta?: boolean;
+}) {
   const inicial = leerEstado();
   const [paso, setPaso] = useState<Paso>(inicial.userId ? 'comprobando' : 'inicio');
   const [alta, setAlta] = useState(false);
@@ -69,17 +92,32 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
   const conCodigo = paso === 'codigo-alta' || paso === 'codigo-cambio';
 
   useEffect(() => {
+    if (enLaPuerta) return;
+    flujosAbiertos++;
+    avisarFlujo();
+    return () => {
+      flujosAbiertos--;
+      avisarFlujo();
+    };
+  }, [enLaPuerta]);
+
+  useEffect(() => {
     if (!conCodigo) return;
     const id = setInterval(() => setAhora(Date.now()), 1000);
     return () => clearInterval(id);
   }, [conCodigo]);
 
-  // Con la sesión abierta (vuelta de Google, o sesión guardada sin la clave en este dispositivo):
-  // Google se abre solo con la clave del servidor; con email hace falta la contraseña.
+  // Con la sesión abierta (vuelta de Google, o al volver a abrir Neto): en la app, primero el llavero
+  // con Face ID o Touch ID; si no, Google se abre solo con la clave del servidor y con email hace
+  // falta la contraseña.
   useEffect(() => {
     if (paso !== 'comprobando') return;
     let vivo = true;
     (async () => {
+      if (await abrirConLlavero()) {
+        if (vivo) setPaso('lista');
+        return;
+      }
       const como = await comoAbrir();
       if (como === 'servidor') {
         const nueva = await abrirConServidor();
