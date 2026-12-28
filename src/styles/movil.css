@@ -3876,3 +3876,116 @@ form.rapido {
     line-height: 1.4;
   }
 }
+
+/* ── Impuestos en el móvil: lo que apartas arriba y cada impuesto paso a paso en la hoja ── */
+@media (max-width: 640px) {
+  .impuestos-plazo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 12px 12px 12px 16px;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+  }
+  .impuestos-plazo > span:first-child {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .impuestos-plazo b {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .impuestos-plazo small {
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .impuestos-nota {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 12px 0 0;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .impuestos-nota svg {
+    flex: none;
+    margin-top: 1px;
+  }
+  .page .impuestos-hoja .card {
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .page .impuestos-hoja .card-header {
+    margin: 0 0 12px;
+    padding: 0;
+  }
+  .page .impuestos-hoja .card-title {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .page .impuestos-hoja .tax-steps {
+    padding: 4px 16px;
+    border-radius: 20px;
+    background: var(--hoja-relleno);
+  }
+  .page .impuestos-hoja .tax-row {
+    padding: 12px 0;
+    border-bottom: 2px solid var(--hoja-fondo);
+  }
+  .page .impuestos-hoja .tax-row:last-child {
+    border-bottom: 0;
+  }
+  .page .impuestos-hoja .tax-result {
+    margin-top: 8px;
+    padding: 14px 18px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--text);
+    color: var(--hoja-fondo);
+  }
+  .page .impuestos-hoja .tax-result.is-favor {
+    background: color-mix(in srgb, var(--positive) 12%, var(--hoja-fondo));
+    color: var(--text);
+  }
+  .page .impuestos-hoja .tax-result strong {
+    font-size: 22px;
+  }
+  .page .impuestos-hoja .tax-foot {
+    margin-top: 10px;
+    padding: 0 4px;
+  }
+  .page .impuestos-hoja .tax-exempt {
+    margin: 0 0 10px;
+    border-radius: 18px;
+  }
+  .page .impuestos-hoja .tax-calendar {
+    gap: 6px;
+  }
+  .page .impuestos-hoja .tax-calendar > li + li {
+    border-top: 0;
+  }
+  .page .impuestos-hoja .tax-calendar button,
+  [data-tema='oscuro'] .page .impuestos-hoja .tax-calendar button {
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+  }
+  .page .impuestos-hoja .tax-calendar .is-current button,
+  [data-tema='oscuro'] .page .impuestos-hoja .tax-calendar .is-current button {
+    background: var(--text);
+    color: var(--hoja-fondo);
+  }
+  .page .impuestos-hoja .tax-calendar .is-current .tax-calendar-date {
+    color: inherit;
+    opacity: 0.7;
+  }
+}
