@@ -3453,3 +3453,212 @@ form.rapido {
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* ── Inicio del negocio en el móvil: lo que puedes pasarte arriba, la banda y la hoja ── */
+@media (max-width: 640px) {
+  .inicio-cima:has(.neg-nota) .inicio-cima-label {
+    white-space: nowrap;
+  }
+  .neg-nota {
+    margin: 2px 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .inicio-accion:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .neg-seccion + .neg-seccion,
+  .neg-sin-cuenta + .neg-seccion {
+    margin-top: 26px;
+  }
+  .neg-sin-cuenta {
+    margin: 0 0 4px;
+  }
+  .neg-vencidas {
+    margin-left: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+    color: var(--danger);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    vertical-align: 3px;
+  }
+  .neg-facturas {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .neg-factura {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'texto cifra' 'texto boton';
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 12px 12px 16px;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+  }
+  .neg-factura-texto {
+    display: grid;
+    grid-area: texto;
+    gap: 2px;
+    min-width: 0;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .neg-factura-texto b {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .neg-factura-texto small {
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .neg-factura[data-estado='vencida'] .neg-factura-vence {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .neg-factura-cifra {
+    grid-area: cifra;
+    justify-self: end;
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .neg-cobrar {
+    display: inline-flex;
+    grid-area: boton;
+    justify-self: end;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--hoja-fondo);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .neg-cobrar:active {
+    transform: scale(0.95);
+  }
+  .neg-plazo {
+    display: grid;
+    gap: 6px;
+    padding: 16px;
+    border-radius: 22px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .neg-plazo:active {
+    transform: scale(0.98);
+  }
+  .neg-plazo-cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  .neg-plazo-dias {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--hoja-fondo);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .neg-plazo-dias.is-soon {
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+    color: var(--danger);
+  }
+  .neg-plazo-fecha {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .neg-plazo-pie {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--text-2);
+    font-size: 13.5px;
+  }
+  .neg-plazo-cifra {
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .neg-calculo {
+    border-radius: 22px;
+    background: var(--hoja-relleno);
+  }
+  .neg-calculo-boton {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px 14px 12px 16px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .neg-calculo-boton > span:first-child {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+  }
+  .neg-calculo-boton b {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .neg-calculo-boton small {
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .neg-calculo-cifra {
+    flex: none;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .neg-calculo-boton > svg {
+    flex: none;
+    color: var(--text-3);
+  }
+  .neg-calculo-cuerpo {
+    display: grid;
+    gap: 8px;
+    padding: 0 16px 16px;
+  }
+  .neg-calculo-cuerpo .tax-steps {
+    margin: 0;
+  }
+}

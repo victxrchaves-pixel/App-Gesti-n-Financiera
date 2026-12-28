@@ -27,7 +27,9 @@ import { CobroForm } from '../ui/CobroForm';
 import { CuentaForm } from '../ui/CuentaForm';
 import { FacturaForm } from '../ui/FacturaForm';
 import { Icon } from '../ui/Icon';
-import { AccionesRedondas, ImporteGrande } from '../ui/Panel';
+import { AccionesRedondas, Cifra, ImporteGrande } from '../ui/Panel';
+import { useEsMovil } from '../ui/hoja';
+import type { IconName } from '../ui/Icon';
 import { MovimientoForm } from '../ui/MovimientoForm';
 import { MovimientoRow } from '../ui/MovimientoRow';
 
@@ -56,6 +58,7 @@ export function InicioNegocio() {
   const [nuevaCuenta, setNuevaCuenta] = useState(false);
   const [gasto, setGasto] = useState(false);
   const gastos = useGastosNegocio();
+  const esMovil = useEsMovil();
 
   const mapaCuentas = useMemo(() => new Map(todasCuentas.map((c) => [c.id, c])), [todasCuentas]);
   const cuentas = todasCuentas.filter(
@@ -109,6 +112,312 @@ export function InicioNegocio() {
   ).slice(0, MAX_MOVIMIENTOS);
 
   const fechaTexto = longDate(hoy);
+
+  const calculo = (
+    <dl className="tax-steps">
+      <div className="tax-row">
+        <dt>
+          <span>
+            Lo que has facturado
+            <small>Sin IVA: el IVA no es tuyo</small>
+          </span>
+        </dt>
+        <dd>{formatMoney(real.ingresos)}</dd>
+      </div>
+      <div className="tax-row">
+        <dt>
+          <span className="tax-sign">−</span>
+          <span>Gastos del negocio</span>
+        </dt>
+        <dd>{formatMoney(real.gastos)}</dd>
+      </div>
+      <div className="tax-row">
+        <dt>
+          <span className="tax-sign">−</span>
+          <span>
+            Cuota de autónomos
+            {perfil.cuotaMensual === 0 && <small>Indícala en Ajustes › Tu negocio</small>}
+          </span>
+        </dt>
+        <dd>{formatMoney(real.cuota)}</dd>
+      </div>
+      <div className="tax-row is-subtotal">
+        <dt>
+          <span>Beneficio real</span>
+        </dt>
+        <dd className={real.beneficio < 0 ? 'expense-text' : undefined}>{formatMoney(real.beneficio)}</dd>
+      </div>
+      <div className="tax-row">
+        <dt>
+          <span className="tax-sign">−</span>
+          <span>
+            Para el IRPF
+            <small>
+              El {perfil.reservaIRPF.toLocaleString('es-ES')} % del beneficio, menos lo que ya te retuvieron tus
+              clientes
+            </small>
+          </span>
+        </dt>
+        <dd>{formatMoney(real.irpfReservar)}</dd>
+      </div>
+      <div className="tax-row">
+        <dt>
+          <span className="tax-sign">−</span>
+          <span>Ya te has pasado este año</span>
+        </dt>
+        <dd>{formatMoney(real.yaTePagaste)}</dd>
+      </div>
+    </dl>
+  );
+  const modales = (
+    <>
+      {form && (
+        <MovimientoForm
+          tipoInicial={form.tipo}
+          destinoPreferido={form.destino}
+          importeInicial={form.importe}
+          notaInicial={form.nota}
+          cuentaPreferida={cuentas.some((c) => c.id === form.destino) ? undefined : cuentas[0]?.id}
+          onClose={() => setForm(null)}
+        />
+      )}
+      {factura && <FacturaForm onClose={() => setFactura(false)} />}
+      {gasto && <GastoNegocioForm onClose={() => setGasto(false)} />}
+      {elegir && (
+        <Modal titulo="Facturas por cobrar" onClose={() => verCobros(false)}>
+          <div className="modal-body">
+            {pendientes.map((f) => (
+              <button
+                type="button"
+                className="btn btn-secondary biz-line"
+                key={f.id}
+                onClick={() => {
+                  verCobros(false);
+                  setCobro(f);
+                }}
+              >
+                <span>
+                  {f.numero} · {f.clienteNombre}
+                </span>
+                <b>{formatMoney(pendienteFactura(f))}</b>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+      {cobro && <CobroForm factura={cobro} onClose={() => setCobro(null)} />}
+      {nuevaCuenta && <CuentaForm ambitoInicial="negocio" onClose={() => setNuevaCuenta(false)} />}
+    </>
+  );
+  const pagarme = () =>
+    setForm({
+      tipo: 'transferencia',
+      destino: personales[0]?.id,
+      importe: real.puedesPasarte || undefined,
+      nota: 'Me pago a mí',
+    });
+
+  if (esMovil) {
+    const fichas: { id: string; icono: IconName; texto: string; cents: number; href: string; aviso?: string }[] = [
+      { id: 'facturado', icono: 'facturas', texto: 'Facturado este mes', cents: ventas, href: '#/facturas' },
+      { id: 'gastos', icono: 'gastos', texto: 'Gastos del mes', cents: costes, href: '#/gastos' },
+      {
+        id: 'beneficio',
+        icono: 'informes',
+        texto: 'Beneficio del mes',
+        cents: ventas - costes,
+        href: '#/negocio-informes',
+      },
+      {
+        id: 'impuestos',
+        icono: 'impuestos',
+        texto: faltan === 0 ? 'Impuestos · hoy' : `Impuestos · ${faltan} días`,
+        cents: aPagar,
+        href: '#/impuestos',
+      },
+    ];
+    const acciones: { icono: IconName; texto: string; onClick: () => void; disabled?: boolean }[] = [
+      {
+        icono: 'transferencia',
+        texto: 'Pagarme',
+        onClick: pagarme,
+        disabled: real.puedesPasarte <= 0 || !cuentas.length || !personales.length,
+      },
+      { icono: 'facturas', texto: 'Factura', onClick: () => setFactura(true) },
+      { icono: 'gasto', texto: 'Gasto', onClick: () => setGasto(true) },
+      { icono: 'ingreso', texto: 'Cobrar', onClick: () => verCobros(true), disabled: !pendientes.length },
+    ];
+    return (
+      <>
+        <h1 className="sr-only">Tu negocio</h1>
+        <section className="inicio-cima" aria-label="Me pago a mí">
+          <div className="inicio-cima-fila">
+            <span className="inicio-cima-label">Puedes pasarte</span>
+            <a className="inicio-pastilla" href="#/negocio-cuentas" aria-label={`En el negocio: ${formatMoney(total)}`}>
+              {cuentas.length === 0 ? 'Sin cuentas' : formatMoney(total)}
+              <Icon name="derecha" size={14} stroke={2.2} />
+            </a>
+          </div>
+          <div className="neto-balance inicio-saldo">
+            <ImporteGrande cents={Math.max(0, real.puedesPasarte)} ocultable />
+          </div>
+          <p className="neg-nota">
+            {real.beneficio <= 0
+              ? 'El negocio aún no da beneficio este año: mejor no sacar dinero.'
+              : real.puedesPasarte <= 0
+                ? 'Ahora no conviene sacar más: lo que hay está apartado para impuestos.'
+                : real.limita === 'caja'
+                  ? 'Lo limita lo que hay en la cuenta, con los impuestos ya apartados.'
+                  : `Con ${formatMoney(real.ivaPendiente + real.irpfReservar)} ya apartados para impuestos.`}
+          </p>
+          <div className="inicio-fichas" role="list" aria-label="Resumen del negocio">
+            {fichas.map((f) => (
+              <a key={f.id} role="listitem" className="inicio-ficha" href={f.href}>
+                <span className="inicio-ficha-cabeza">
+                  <span className="inicio-ficha-icono" aria-hidden="true">
+                    <Icon name={f.icono} size={16} stroke={2} />
+                  </span>
+                  {f.texto}
+                </span>
+                <Cifra className={`inicio-ficha-cifra${f.cents < 0 ? ' expense-text' : ''}`} cents={f.cents} />
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <div className="inicio-banda" role="group" aria-label="Acciones rápidas">
+          {acciones.map((a) => (
+            <button key={a.texto} type="button" className="inicio-accion" onClick={a.onClick} disabled={a.disabled}>
+              <span className="inicio-accion-icono" aria-hidden="true">
+                <Icon name={a.icono} size={18} stroke={2} />
+              </span>
+              {a.texto}
+            </button>
+          ))}
+        </div>
+
+        <div className="inicio-hoja">
+          <span className="inicio-asa" aria-hidden="true" />
+          {cuentas.length === 0 && (
+            <button type="button" className="metas-asignar neg-sin-cuenta" onClick={() => setNuevaCuenta(true)}>
+              <Icon name="negocio" size={18} />
+              <span>Añade la cuenta del negocio</span>
+              <Icon name="mas" size={16} />
+            </button>
+          )}
+          <section className="neg-seccion" aria-labelledby="neg-cobrar">
+            <div className="inicio-hoja-cabeza">
+              <h2 id="neg-cobrar">
+                Por cobrar
+                {vencidas > 0 && <span className="neg-vencidas">{contar(vencidas, 'vencida', 'vencidas')}</span>}
+              </h2>
+              <a className="inicio-pastilla" href="#/facturas">
+                Facturas
+                <Icon name="derecha" size={14} stroke={2.2} />
+              </a>
+            </div>
+            {pendientes.length === 0 ? (
+              <p className="inicio-vacio">
+                Nada pendiente: cuando registres una factura, aquí verás si te la han pagado.
+              </p>
+            ) : (
+              <div className="neg-facturas">
+                {pendientes.slice(0, MAX_POR_COBRAR).map((f) => {
+                  const estado = estadoFactura(f, hoy);
+                  return (
+                    <div key={f.id} className="neg-factura" data-estado={estado}>
+                      <a className="neg-factura-texto" href="#/facturas">
+                        <b>{f.clienteNombre}</b>
+                        <small>
+                          {f.numero} ·{' '}
+                          <span className="neg-factura-vence">
+                            {estado === 'vencida'
+                              ? `Vencida ${shortDate(f.vencimiento, hoy)}`
+                              : `Vence ${shortDate(f.vencimiento, hoy)}`}
+                          </span>
+                        </small>
+                      </a>
+                      <Cifra className="neg-factura-cifra" cents={pendienteFactura(f)} />
+                      <button
+                        type="button"
+                        className="neg-cobrar"
+                        aria-label={`Cobrar ${f.numero} de ${f.clienteNombre}`}
+                        onClick={() => setCobro(f)}
+                      >
+                        <Icon name="check" size={14} />
+                        Cobrar
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="neg-seccion" aria-labelledby="neg-plazo">
+            <a className="neg-plazo" href="#/impuestos">
+              <span className="neg-plazo-cabeza">
+                <span id="neg-plazo">Próximo plazo de impuestos</span>
+                <span className={`neg-plazo-dias${faltan <= 7 ? ' is-soon' : ''}`}>
+                  {faltan === 0 ? 'Termina hoy' : faltan === 1 ? 'Queda 1 día' : `Quedan ${faltan} días`}
+                </span>
+              </span>
+              <b className="neg-plazo-fecha">{longDate(plazo.fin, true).replace(/^./, (c) => c.toUpperCase())}</b>
+              <span className="neg-plazo-pie">
+                <span>IVA y IRPF del {nombreTrimestre({ anio: plazo.anio, t: plazo.trimestre })}</span>
+                <Cifra className="neg-plazo-cifra" cents={aPagar} />
+              </span>
+            </a>
+          </section>
+
+          <section className="neg-seccion neg-calculo" data-calculo={verCalculo} aria-labelledby="neg-real">
+            <button
+              type="button"
+              className="neg-calculo-boton"
+              aria-expanded={verCalculo}
+              onClick={() => setVerCalculo((v) => !v)}
+            >
+              <span>
+                <b id="neg-real">Tu beneficio real en {hoy.slice(0, 4)}</b>
+                <small>Por qué puedes pasarte esa cifra</small>
+              </span>
+              <Cifra
+                className={`neg-calculo-cifra${real.beneficio < 0 ? ' expense-text' : ''}`}
+                cents={real.beneficio}
+              />
+              <Icon name={verCalculo ? 'abajo' : 'derecha'} size={16} />
+            </button>
+            {verCalculo && (
+              <div className="neg-calculo-cuerpo">
+                {calculo}
+                <small className="muted">Cálculo orientativo, confírmalo con tu gestor.</small>
+              </div>
+            )}
+          </section>
+
+          <section className="inicio-movimientos neg-seccion" aria-labelledby="neg-mov">
+            <div className="inicio-hoja-cabeza">
+              <h2 id="neg-mov">Movimientos</h2>
+              <a className="inicio-pastilla" href="#/negocio-movimientos">
+                Ver todos
+                <Icon name="derecha" size={14} stroke={2.2} />
+              </a>
+            </div>
+            {recientes.length === 0 ? (
+              <p className="inicio-vacio">Los cobros de facturas y los gastos del negocio aparecerán aquí.</p>
+            ) : (
+              <div className="list">
+                {recientes.map((m) => (
+                  <MovimientoRow key={m.id} m={m} categorias={categorias} cuentas={mapaCuentas} />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+        {modales}
+      </>
+    );
+  }
 
   return (
     <>
@@ -237,60 +546,7 @@ export function InicioNegocio() {
               Tu beneficio real en {hoy.slice(0, 4)}
             </h2>
             <p className="muted">Lo que de verdad te queda del negocio, del 1 de enero a hoy.</p>
-            <dl className="tax-steps">
-              <div className="tax-row">
-                <dt>
-                  <span>
-                    Lo que has facturado
-                    <small>Sin IVA: el IVA no es tuyo</small>
-                  </span>
-                </dt>
-                <dd>{formatMoney(real.ingresos)}</dd>
-              </div>
-              <div className="tax-row">
-                <dt>
-                  <span className="tax-sign">−</span>
-                  <span>Gastos del negocio</span>
-                </dt>
-                <dd>{formatMoney(real.gastos)}</dd>
-              </div>
-              <div className="tax-row">
-                <dt>
-                  <span className="tax-sign">−</span>
-                  <span>
-                    Cuota de autónomos
-                    {perfil.cuotaMensual === 0 && <small>Indícala en Ajustes › Tu negocio</small>}
-                  </span>
-                </dt>
-                <dd>{formatMoney(real.cuota)}</dd>
-              </div>
-              <div className="tax-row is-subtotal">
-                <dt>
-                  <span>Beneficio real</span>
-                </dt>
-                <dd className={real.beneficio < 0 ? 'expense-text' : undefined}>{formatMoney(real.beneficio)}</dd>
-              </div>
-              <div className="tax-row">
-                <dt>
-                  <span className="tax-sign">−</span>
-                  <span>
-                    Para el IRPF
-                    <small>
-                      El {perfil.reservaIRPF.toLocaleString('es-ES')} % del beneficio, menos lo que ya te retuvieron tus
-                      clientes
-                    </small>
-                  </span>
-                </dt>
-                <dd>{formatMoney(real.irpfReservar)}</dd>
-              </div>
-              <div className="tax-row">
-                <dt>
-                  <span className="tax-sign">−</span>
-                  <span>Ya te has pasado este año</span>
-                </dt>
-                <dd>{formatMoney(real.yaTePagaste)}</dd>
-              </div>
-            </dl>
+            {calculo}
           </div>
           <div className="pay-yourself-result">
             <span className="eyebrow">Por qué esta cifra</span>
@@ -432,42 +688,7 @@ export function InicioNegocio() {
         </div>
       </div>
 
-      {form && (
-        <MovimientoForm
-          tipoInicial={form.tipo}
-          destinoPreferido={form.destino}
-          importeInicial={form.importe}
-          notaInicial={form.nota}
-          cuentaPreferida={cuentas.some((c) => c.id === form.destino) ? undefined : cuentas[0]?.id}
-          onClose={() => setForm(null)}
-        />
-      )}
-      {factura && <FacturaForm onClose={() => setFactura(false)} />}
-      {gasto && <GastoNegocioForm onClose={() => setGasto(false)} />}
-      {elegir && (
-        <Modal titulo="Facturas por cobrar" onClose={() => verCobros(false)}>
-          <div className="modal-body">
-            {pendientes.map((f) => (
-              <button
-                type="button"
-                className="btn btn-secondary biz-line"
-                key={f.id}
-                onClick={() => {
-                  verCobros(false);
-                  setCobro(f);
-                }}
-              >
-                <span>
-                  {f.numero} · {f.clienteNombre}
-                </span>
-                <b>{formatMoney(pendienteFactura(f))}</b>
-              </button>
-            ))}
-          </div>
-        </Modal>
-      )}
-      {cobro && <CobroForm factura={cobro} onClose={() => setCobro(null)} />}
-      {nuevaCuenta && <CuentaForm ambitoInicial="negocio" onClose={() => setNuevaCuenta(false)} />}
+      {modales}
     </>
   );
 }
