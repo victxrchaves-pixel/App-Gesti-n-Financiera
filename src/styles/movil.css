@@ -4221,10 +4221,10 @@ form.rapido {
 
 /* ── Informes en el ordenador: usa la escena de Cuentas; aquí solo lo suyo ── */
 @media (min-width: 641px) {
-  .informes-escena .informes-periodo {
+  :is(.informes-escena, .recur-escena) .informes-periodo {
     margin-top: 18px;
   }
-  .informes-escena .informes-periodo .segmented {
+  :is(.informes-escena, .recur-escena) .informes-periodo .segmented {
     width: 100%;
     background: var(--hoja-relleno);
   }
@@ -4817,6 +4817,225 @@ form.rapido {
     color: var(--text-2);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ── Recurrentes en el ordenador: lo mismo que en el móvil, dentro de la escena de Cuentas ── */
+@media (min-width: 641px) {
+  .recur-escena .recur-proxima {
+    margin: 10px 0 0;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .recur-escena .recur-tipos {
+    margin: 0 0 14px;
+  }
+  .recur-escena .recur-ficha {
+    position: relative;
+  }
+  /* Toda la ficha abre la edición; «Pagado» queda encima y hace lo suyo. */
+  .recur-escena .recur-ficha-tocar {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .recur-escena .recur-ficha > :not(.recur-ficha-tocar) {
+    position: relative;
+    pointer-events: none;
+  }
+  .recur-escena .recur-ficha-icono {
+    overflow: hidden;
+  }
+  .recur-escena .recur-ficha-icono > * {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50%;
+  }
+  .recur-escena .recur-ficha-precio {
+    display: inline-flex;
+    flex: none;
+    align-items: baseline;
+    gap: 2px;
+  }
+  .recur-escena .recur-ficha-precio small {
+    color: var(--tinta-2);
+    font-size: 13px;
+  }
+  .page .recur-escena .recur-ficha .recur-ficha-hecho {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--tinta);
+    color: var(--ficha);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .page .recur-escena .recur-ficha .recur-ficha-hecho:active {
+    transform: scale(0.95);
+  }
+  .recur-escena .recur-ficha .cuenta-ficha-pie {
+    align-items: center;
+    min-height: 34px;
+  }
+  .recur-escena .recur-acciones {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .recur-escena .recur-acciones .metas-asignar {
+    margin: 0;
+  }
+  .recur-escena .recur-historial {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .recur-escena .recur-historial-cifra {
+    flex: none;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .recur-escena .recur-seccion + .recur-seccion {
+    margin-top: 22px;
+  }
+  .recur-escena .recur-grupo {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 4px 10px;
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .recur-escena .recur-grupo small {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--hoja-relleno);
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    vertical-align: 2px;
+  }
+  .recur-escena .recur-grupo-cifra {
+    color: var(--text-2);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .page .recur-escena .recur-ficha[data-estado='vencido'] .recur-ficha-cuando {
+    background: color-mix(in srgb, var(--danger) 16%, transparent);
+    color: var(--danger);
+  }
+  /* Lo de más adelante se ve más apagado: no toca este mes. */
+  .page .recur-escena .recur-ficha[data-estado='despues'] {
+    opacity: 0.62;
+  }
+  .recur-escena .recur-pagadas {
+    display: grid;
+    gap: 6px;
+  }
+  .recur-escena .recur-pagada {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 10px 14px 10px 10px;
+    border: 0;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--positive) 9%, var(--hoja-fondo));
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .recur-escena .recur-pagada:active {
+    transform: scale(0.98);
+  }
+  .recur-escena .recur-pagada-check {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--positive);
+    color: #fff;
+  }
+  :root[data-tema='oscuro'] .recur-escena .recur-pagada-check {
+    color: #0c0c0e;
+  }
+  .recur-escena .recur-pagada-texto {
+    display: grid;
+    flex: 1;
+    gap: 1px;
+    min-width: 0;
+  }
+  .recur-escena .recur-pagada-texto b {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .recur-escena .recur-pagada-texto small {
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .recur-escena .recur-pagada-cifra {
+    flex: none;
+    color: var(--text-2);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Las acciones y el historial bajo el resumen, en la columna de la izquierda. */
+  .recur-lado-acciones .recur-acciones {
+    margin-top: 0;
+  }
+  .recur-lado-acciones .metas-asignar > span {
+    flex: 1;
+  }
+  .recur-escena .recur-ficha {
+    cursor: pointer;
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .recur-escena .recur-pagada:hover {
+    background: color-mix(in srgb, var(--positive) 14%, var(--hoja-fondo));
+  }
+  .page .recur-escena .recur-ficha .recur-ficha-hecho:hover {
+    opacity: 0.88;
   }
 }
 
