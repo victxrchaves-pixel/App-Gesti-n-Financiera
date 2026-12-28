@@ -754,6 +754,21 @@ export function Ajustes() {
             </span>
             <span className="ajustes-perfil-editar">Editar</span>
           </button>
+          {ajustes.autonomo && (
+            <button type="button" className="ajustes-negocio" onClick={() => abrir('negocio')}>
+              <span className="ajustes-negocio-icono" aria-hidden="true">
+                <Icon name="negocio" size={18} />
+              </span>
+              <span className="ajustes-negocio-texto">
+                <b>Ajustes del negocio</b>
+                <small>
+                  {perfilNegocio(ajustes.negocio).actividad === 'empresarial' ? 'Empresarial' : 'Profesional'} ·
+                  impuestos, facturas y clientes
+                </small>
+              </span>
+              <Icon name="derecha" size={16} />
+            </button>
+          )}
           <div className="ajustes-tema">
             <Segmented
               opciones={
