@@ -2814,3 +2814,111 @@ form.rapido {
     margin-top: 8px;
   }
 }
+
+/* ── Metas en el móvil: mismo esquema que Cuentas, con el progreso de todas arriba ── */
+@media (max-width: 640px) {
+  .metas-barra {
+    height: 14px;
+    margin-top: 18px;
+    overflow: hidden;
+    border-radius: 7px;
+    background: var(--hoja-relleno);
+  }
+  .metas-barra span {
+    display: block;
+    height: 100%;
+    border-radius: 7px;
+    background: var(--cuentas-tinta);
+    transform-origin: left center;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .metas-barra span {
+      animation: cuentas-barra 600ms var(--ease-out) both;
+    }
+  }
+  .metas-barra-pie {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .metas-barra-pie .cifra-dec {
+    opacity: 1;
+  }
+  .meta-ficha-barra {
+    flex: none;
+    width: 96px;
+    height: 8px;
+    margin-bottom: 4px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--velo);
+  }
+  .meta-ficha-barra span {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--tinta);
+  }
+  .metas-asignar,
+  .metas-idea {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 140ms var(--ease-out);
+  }
+  .metas-asignar {
+    margin-top: 12px;
+  }
+  .metas-asignar:active,
+  .metas-idea:active {
+    transform: scale(0.98);
+  }
+  .metas-ideas {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .metas-idea-icono {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--hoja-fondo);
+  }
+  .metas-idea-texto {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .metas-idea-texto small {
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .metas-nota {
+    margin: 8px 2px 0;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+}

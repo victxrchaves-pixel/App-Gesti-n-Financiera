@@ -18,6 +18,10 @@ import { AmountInput, useAmountField } from './AmountInput';
 import { ColorPicker } from './ColorPicker';
 import { Progress } from './Progress';
 import { Icon } from './Icon';
+import { useEsMovil } from './hoja';
+import { Cifra } from './Panel';
+import { Segmented } from './Segmented';
+import { PageHeader } from '../layout/Shell';
 
 const PROPUESTAS = [
   { nombre: 'Viajes', objetivo: 150000, mensual: 10000, icono: 'viaje' },
@@ -477,6 +481,8 @@ export function GoalPlans({ mes = monthKey(todayISO()), completo = false }: { me
   const [detalleId, setDetalleId] = useState<string | null>(null);
   const [principalId, setPrincipalId] = useState<string | null>(null);
   const avisar = useToast();
+  const esMovil = useEsMovil();
+  const [vistaMovil, setVistaMovil] = useState<'metas' | 'ideas'>('metas');
   useEffect(() => {
     void sincronizarMetas().catch(() => avisar('No se pudieron actualizar las asignaciones de ahorro.'));
   }, [avisar]);
@@ -510,6 +516,221 @@ export function GoalPlans({ mes = monthKey(todayISO()), completo = false }: { me
     setDetalleId(null);
     enfocarTarjeta(id);
   };
+  const ventanas = (
+    <>
+      {detalle && (
+        <Modal amplio titulo={`Meta · ${detalle.nombre}`} onClose={cerrarDetalle}>
+          <div className="modal-body goal-detail">
+            <GoalTile
+              meta={detalle}
+              cuentas={cuentas}
+              movimientos={movimientos}
+              aportes={aportes}
+              editar={() => setForm({ actual: detalle })}
+              aportar={() => setAporte(detalle)}
+            />
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={cerrarDetalle}>
+                Cerrar detalle
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {elegirDestino && (
+        <Modal titulo="Escoge el destino del ahorro" onClose={() => setElegirDestino(false)}>
+          <div className="modal-body">
+            <p>Elige la meta que recibirá tu asignación mensual; después indica la cuenta de origen y el reparto.</p>
+            {metas.map((m) => (
+              <button
+                className="goal-suggestion"
+                key={m.id}
+                onClick={() => {
+                  setElegirDestino(false);
+                  setForm({ actual: m });
+                }}
+              >
+                <Icon name="metas" />
+                <span>{m.nombre}</span>
+                <Icon name="flecha" />
+              </button>
+            ))}
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setElegirDestino(false)}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {form && <FormMeta actual={form.actual} sugerida={form.sugerida} mes={mes} cerrar={() => setForm(null)} />}
+      {aporte && <FormAporte meta={aporte} mes={mes} importe={aporte.mensual} cerrar={() => setAporte(null)} />}
+    </>
+  );
+
+  if (completo && esMovil) {
+    const dineros = new Map(metas.map((m) => [m.id, dineroMeta(m, aportes, cuentas, movimientos)]));
+    const disponible = [...dineros.values()].reduce((s, d) => s + d.disponible, 0);
+    const conObjetivo = metas.filter((m) => m.objetivo > 0);
+    const objetivoTotal = conObjetivo.reduce((s, m) => s + m.objetivo, 0);
+    const progresoTotal = conObjetivo.reduce((s, m) => s + Math.min(m.objetivo, dineros.get(m.id)?.progreso ?? 0), 0);
+    const pctTotal = objetivoTotal > 0 ? Math.round((progresoTotal / objetivoTotal) * 100) : null;
+    const sugeridas = PROPUESTAS.filter((p) => !metas.some((m) => m.nombre === p.nombre));
+    return (
+      <>
+        <PageHeader
+          titulo="Metas"
+          acciones={
+            <button type="button" className="cuentas-nueva" onClick={() => setForm({})} aria-label="Nueva meta">
+              <Icon name="mas" size={20} stroke={2.2} />
+            </button>
+          }
+        />
+        <section className="cuentas-cima" aria-label="Tu ahorro en metas">
+          <div className="cuentas-cima-fila">
+            <span>Ahorrado en tus metas</span>
+            <span>Cada mes</span>
+          </div>
+          <div className="cuentas-cima-fila cuentas-cima-cifras">
+            <Cifra className="cuentas-cifra" cents={disponible} />
+            <Cifra className="cuentas-cambio" cents={totalMes} />
+          </div>
+          {pctTotal !== null && (
+            <>
+              <div
+                className="metas-barra"
+                role="progressbar"
+                aria-label="Progreso de todas tus metas"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.min(100, pctTotal)}
+              >
+                <span style={{ width: `${Math.min(100, pctTotal)}%` }} />
+              </div>
+              <div className="metas-barra-pie">
+                <span>{pctTotal} % de tus objetivos</span>
+                <span>
+                  de <Cifra cents={objetivoTotal} />
+                </span>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="cuentas-mes" aria-label="Resumen">
+          <div>
+            <span>Metas activas</span>
+            <span className="cuentas-mes-cifra">{metas.filter((m) => m.activa).length}</span>
+          </div>
+          <div>
+            <span>Te falta</span>
+            <Cifra className="cuentas-mes-cifra" cents={Math.max(0, objetivoTotal - progresoTotal)} />
+          </div>
+        </section>
+
+        <section className="cuentas-hoja">
+          {sugeridas.length > 0 && (
+            <Segmented
+              opciones={[
+                { valor: 'metas', texto: 'Tus metas' },
+                { valor: 'ideas', texto: 'Ideas' },
+              ]}
+              valor={vistaMovil}
+              onChange={setVistaMovil}
+              block
+              etiqueta="Ver"
+            />
+          )}
+          {vistaMovil === 'ideas' && sugeridas.length > 0 ? (
+            <div className="metas-ideas">
+              {sugeridas.map((p) => (
+                <button type="button" className="metas-idea" key={p.nombre} onClick={() => setForm({ sugerida: p })}>
+                  <span className="metas-idea-icono" aria-hidden="true">
+                    <Icon name={p.icono} size={20} />
+                  </span>
+                  <span className="metas-idea-texto">
+                    {p.nombre}
+                    <small>Propuesta: {formatMoney(p.mensual)} al mes</small>
+                  </span>
+                  <Icon name="mas" size={18} />
+                </button>
+              ))}
+              <p className="metas-nota">
+                Estas propuestas son editables. Las transferencias de ahorro no cuentan como gasto en tus presupuestos.
+              </p>
+            </div>
+          ) : metas.length === 0 ? (
+            <div className="cuentas-vacio">
+              <strong>Aún no tienes metas</strong>
+              <span>Crea una meta y empieza a separar tu ahorro.</span>
+              <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+                Nueva meta
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="presu-pila cuentas-pila">
+                {metas.map((m) => {
+                  const d = dineros.get(m.id)!;
+                  const pct = porcentajeMeta(d.progreso, m.objetivo);
+                  const viaje =
+                    m.categoriaAhorro === 'viajes' || m.nombre.toLowerCase().includes('viaj') || !!m.desglose?.length;
+                  const estado = !m.activa
+                    ? 'Pausada'
+                    : pct === null
+                      ? 'Sin objetivo'
+                      : pct >= 100
+                        ? 'Conseguida'
+                        : `${pct} % ${viaje ? 'financiado' : 'conseguido'}`;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className="presu-ficha cuenta-ficha"
+                      data-meta-id={m.id}
+                      onClick={() => abrir(m)}
+                      aria-haspopup="dialog"
+                      aria-label={`Ver meta ${m.nombre}: ${formatMoney(d.disponible)} disponibles. ${estado}`}
+                    >
+                      <span className="cuenta-ficha-cima">
+                        <span className="presu-ficha-icono" aria-hidden="true">
+                          <Icon name={iconoMeta(m)} size={17} stroke={2} />
+                        </span>
+                        <span className="presu-ficha-etiqueta">{estado}</span>
+                        <span className="cuenta-ficha-mes">
+                          {m.mensual > 0 ? `${formatMoney(m.mensual)} / mes` : 'Sin cuota'}
+                        </span>
+                      </span>
+                      <span className="presu-ficha-fila">
+                        <span className="presu-ficha-nombre">{m.nombre}</span>
+                        <Cifra className="presu-ficha-cifra" cents={d.disponible} />
+                      </span>
+                      <span className="cuenta-ficha-pie">
+                        <span className="cuenta-ficha-ultimo">
+                          {pct === null ? 'Reúne lo que reservas' : `Objetivo ${formatMoney(m.objetivo)}`}
+                        </span>
+                        {pct !== null && (
+                          <span className="meta-ficha-barra" aria-hidden="true">
+                            <span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button type="button" className="metas-asignar" onClick={() => setElegirDestino(true)}>
+                <Icon name="transferencia" size={18} />
+                Asignar ahorro a una meta
+              </button>
+            </>
+          )}
+        </section>
+        {ventanas}
+      </>
+    );
+  }
+
   return (
     <section ref={panel} className={`savings-panel${completo ? ' savings-full' : ' savings-deck-panel'}`}>
       <div className="savings-heading">
@@ -619,53 +840,7 @@ export function GoalPlans({ mes = monthKey(todayISO()), completo = false }: { me
           Estas propuestas son editables. Las transferencias de ahorro no cuentan como gasto en tus presupuestos.
         </p>
       )}
-      {detalle && (
-        <Modal amplio titulo={`Meta · ${detalle.nombre}`} onClose={cerrarDetalle}>
-          <div className="modal-body goal-detail">
-            <GoalTile
-              meta={detalle}
-              cuentas={cuentas}
-              movimientos={movimientos}
-              aportes={aportes}
-              editar={() => setForm({ actual: detalle })}
-              aportar={() => setAporte(detalle)}
-            />
-            <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={cerrarDetalle}>
-                Cerrar detalle
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
-      {elegirDestino && (
-        <Modal titulo="Escoge el destino del ahorro" onClose={() => setElegirDestino(false)}>
-          <div className="modal-body">
-            <p>Elige la meta que recibirá tu asignación mensual; después indica la cuenta de origen y el reparto.</p>
-            {metas.map((m) => (
-              <button
-                className="goal-suggestion"
-                key={m.id}
-                onClick={() => {
-                  setElegirDestino(false);
-                  setForm({ actual: m });
-                }}
-              >
-                <Icon name="metas" />
-                <span>{m.nombre}</span>
-                <Icon name="flecha" />
-              </button>
-            ))}
-            <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={() => setElegirDestino(false)}>
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
-      {form && <FormMeta actual={form.actual} sugerida={form.sugerida} mes={mes} cerrar={() => setForm(null)} />}{' '}
-      {aporte && <FormAporte meta={aporte} mes={mes} importe={aporte.mensual} cerrar={() => setAporte(null)} />}
+      {ventanas}
     </section>
   );
 }
