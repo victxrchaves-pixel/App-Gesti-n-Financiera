@@ -3221,19 +3221,19 @@ form.rapido {
 /* Acceso directo a los ajustes del negocio, bajo tu perfil, solo con el modo autónomo. */
 @media (max-width: 640px) {
   .ajustes-negocio {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 60px;
-    margin-top: 16px;
-    padding: 10px 14px 10px 10px;
+    gap: 6px;
+    min-height: 36px;
+    margin-top: 12px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 20px;
+    border-radius: 999px;
     background: var(--hoja-relleno);
     color: var(--text);
     font: inherit;
-    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -3242,37 +3242,9 @@ form.rapido {
     transition: transform 120ms var(--ease-out);
   }
   .ajustes-negocio:active {
-    transform: scale(0.98);
+    transform: scale(0.96);
   }
-  .ajustes-negocio-icono {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--text);
-    color: var(--hoja-fondo);
-  }
-  .ajustes-negocio-texto {
-    display: grid;
-    flex: 1;
-    gap: 1px;
-    min-width: 0;
-  }
-  .ajustes-negocio-texto b {
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .ajustes-negocio-texto small {
-    overflow: hidden;
-    color: var(--text-2);
-    font-size: 13px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ajustes-negocio > svg {
-    flex: none;
+  .ajustes-negocio > svg:last-child {
     color: var(--text-3);
   }
 }

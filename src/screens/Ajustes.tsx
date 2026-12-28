@@ -756,17 +756,9 @@ export function Ajustes() {
           </button>
           {ajustes.autonomo && (
             <button type="button" className="ajustes-negocio" onClick={() => abrir('negocio')}>
-              <span className="ajustes-negocio-icono" aria-hidden="true">
-                <Icon name="negocio" size={18} />
-              </span>
-              <span className="ajustes-negocio-texto">
-                <b>Ajustes del negocio</b>
-                <small>
-                  {perfilNegocio(ajustes.negocio).actividad === 'empresarial' ? 'Empresarial' : 'Profesional'} ·
-                  impuestos y facturas
-                </small>
-              </span>
-              <Icon name="derecha" size={16} />
+              <Icon name="negocio" size={15} />
+              Ajustes del negocio
+              <Icon name="derecha" size={14} />
             </button>
           )}
           <div className="ajustes-tema">
