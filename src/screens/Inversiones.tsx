@@ -1,11 +1,10 @@
 import { COLORES_INVERSION } from '../lib/colors';
-import { Donut } from '../ui/Donut';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { config } from '../config/neto.config';
 import { useHistorialCartera, useInversiones } from '../db/hooks';
 import { aplicarCotizaciones, borrarInversion, guardarInversion } from '../db/finance';
 import type { Inversion } from '../db/types';
-import { todayISO, isISODate } from '../lib/dates';
+import { todayISO, isISODate, monthKey, lastMonths, monthLabel, monthShortLabel } from '../lib/dates';
 import { formatMoney, formatPrecio } from '../lib/money';
 import { parseDecimal, valorInversion } from '../lib/investments';
 import { cargarCotizaciones, fechaPrecio, precioAntiguo, type Cotizacion } from '../lib/quotes';
@@ -26,7 +25,13 @@ const ICONO_TIPO: Record<string, string> = {
 };
 import { AmountInput, useAmountField } from '../ui/AmountInput';
 import { Modal, useConfirm, useToast } from '../ui/Modal';
-import { ValueChart } from '../ui/ValueChart';
+import { Segmented } from '../ui/Segmented';
+import { Cifra } from '../ui/Panel';
+import { CapsulasValor } from '../ui/CapsulasMes';
+import { useEsMovil } from '../ui/hoja';
+
+/** Meses de la evolución de la cartera. */
+const MESES_EVOLUCION = 6;
 import { contar } from '../lib/plural';
 
 function Formulario({
@@ -289,16 +294,16 @@ function Formulario({
 }
 
 export function Inversiones() {
-  const [modo, setModo] = useState<'valor' | 'precio'>('valor');
   const inversiones = useInversiones();
   const historial = useHistorialCartera();
   const [cotizaciones, setCotizaciones] = useState<Cotizacion[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<{ actual?: Inversion } | null>(null);
-  const [seleccion, setSeleccion] = useState('');
   const [filtro, setFiltro] = useState('');
   const [detalle, setDetalle] = useState<string | null>(null);
+  const [vista, setVista] = useState<'cartera' | 'evolucion'>('cartera');
+  const esMovil = useEsMovil();
   const avisar = useToast();
   const actualizar = useCallback(
     async (signal?: AbortSignal, manual = false) => {
@@ -332,19 +337,6 @@ export function Inversiones() {
       .map((h) => ({ fecha: h.fecha.slice(0, 10), precioEUR: h.valores[i.id] / 100 / i.cantidad }));
   const total = inversiones.reduce((s, i) => s + valorInversion(i), 0);
   const coste = inversiones.reduce((s, i) => s + i.coste, 0);
-  const elegido = inversiones.find((i) => i.id === seleccion);
-  const quote = elegido?.activoId ? cotizaciones.find((q) => q.id === elegido.activoId) : undefined;
-  const mercado =
-    quote?.historial
-      ?.filter((p) => Number.isFinite(p.precioEUR) && p.precioEUR > 0 && Number.isFinite(Date.parse(p.fecha)))
-      .map((p) => ({ fecha: p.fecha, valor: p.precioEUR })) ?? [];
-  const diario = new Map<string, { fecha: string; valor: number }>();
-  for (const h of historial) {
-    const v = elegido ? h.valores[elegido.id] : h.total;
-    if (v !== undefined) diario.set(h.fecha.slice(0, 10), { fecha: h.fecha.slice(0, 10), valor: v / 100 });
-  }
-  const verPrecio = !!elegido && modo === 'precio' && mercado.length > 0;
-  const data = verPrecio ? mercado : [...diario.values()];
   const reparto = config.inversiones.tipos
     .map((t) => ({
       id: t.id,
@@ -357,288 +349,238 @@ export function Inversiones() {
   const automaticasSinPrecio = inversiones.filter(
     (i) => i.activoId && !cotizaciones.some((q) => q.id === i.activoId),
   ).length;
-  // Sin inversiones, la pantalla solo explica cómo empezar: nada de tres tarjetas vacías a cero.
+  // Sin inversiones, la pantalla solo explica cómo empezar: nada de cifras vacías a cero.
   const vacia = !inversiones.length;
-  return (
-    <>
-      <PageHeader
-        titulo="Inversión"
-        subtitulo="Tu patrimonio invertido, con perspectiva."
-        acciones={
-          <>
-            {vacia || (
-              <button className="btn btn-secondary" disabled={busy} onClick={() => void actualizar(undefined, true)}>
-                {busy ? 'Consultando…' : 'Actualizar precios'}
-              </button>
-            )}
-            <button className="btn btn-primary" onClick={() => setForm({})}>
-              <Icon name="mas" size={16} />
-              Añadir inversión
-            </button>
-          </>
-        }
-      />
-      <div className="stack">
-        {error && (
-          <div className="finance-notice" role="alert">
-            {error}
-          </div>
-        )}
-        {vacia ? (
-          <section className="card empty">
-            <h2 className="empty-title">Empieza a reunir tus inversiones</h2>
-            <p>
-              Añade cripto, divisas, acciones, fondos u otros activos y verás cuánto valen hoy y cómo cambian. Todo se
-              guarda en tu dispositivo.
-            </p>
-          </section>
+  const ganancia = total - coste;
+  const pct = coste > 0 ? (ganancia / coste) * 100 : null;
+  const textoPct = (n: number) =>
+    `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`;
+  const sumaReparto = reparto.reduce((t, p) => t + p.importe, 0);
+  // Lo que valía la cartera al cerrar cada uno de los últimos meses (el último valor guardado de cada mes).
+  const mesActual = monthKey(todayISO());
+  const porMes = lastMonths(mesActual, MESES_EVOLUCION)
+    .map((m) => {
+      const delMes = historial.filter((h) => h.fecha.slice(0, 7) === m);
+      return delMes.length ? { mes: m, valor: delMes[delMes.length - 1].total } : null;
+    })
+    .filter((x): x is { mes: string; valor: number } => x !== null);
+  const cambioEvolucion = porMes.length > 1 ? porMes[porMes.length - 1].valor - porMes[0].valor : 0;
+  const tiposConInversion = config.inversiones.tipos.filter((t) => inversiones.some((i) => i.tipo === t.id));
+  const visibles = inversiones.filter((i) => !filtro || i.tipo === filtro);
+
+  const cabecera = (
+    <PageHeader
+      titulo="Inversión"
+      acciones={
+        // Sin inversiones, la hoja ya trae su botón «Añadir inversión»: en el móvil no se repite arriba.
+        esMovil && vacia ? undefined : esMovil ? (
+          <button type="button" className="cuentas-nueva" aria-label="Añadir inversión" onClick={() => setForm({})}>
+            <Icon name="mas" size={20} />
+          </button>
         ) : (
-          <>
-            <section className="recurring-summary portfolio-summary">
-              <div>
-                <span className="summary-icon">
-                  <Icon name="inversion" size={20} />
-                </span>
-                <span>Lo que vale tu cartera</span>
-                <strong>{formatMoney(total)}</strong>
-                <small>
-                  {inversiones.length} {inversiones.length === 1 ? 'inversión' : 'inversiones'} · todo en euros
-                </small>
-              </div>
-              <div>
-                <span className="summary-icon">
-                  <Icon name="efectivo" size={20} />
-                </span>
-                <span>Lo que pusiste</span>
-                <strong>{formatMoney(coste)}</strong>
-                <small>Coste de compra, con comisiones</small>
-              </div>
-              <div>
-                <span className={`summary-icon ${total >= coste ? 'income-text' : 'expense-text'}`}>
-                  <Icon name={total >= coste ? 'ingreso' : 'gasto'} size={20} />
-                </span>
-                <span>{total === coste ? 'Sin cambios' : total > coste ? 'Has ganado' : 'Has perdido'}</span>
-                <strong className={total === coste ? undefined : total > coste ? 'income-text' : 'expense-text'}>
-                  {formatMoney(Math.abs(total - coste))}
-                </strong>
-                <small>
-                  {coste > 0 ? (
-                    <span className={`gain-chip ${total >= coste ? 'is-up' : 'is-down'}`}>
-                      {total >= coste ? '+' : '−'}
-                      {((Math.abs(total - coste) / coste) * 100).toLocaleString('es-ES', {
-                        maximumFractionDigits: 2,
-                      })}{' '}
-                      %
-                    </span>
-                  ) : (
-                    'Añade el coste de compra para comparar'
-                  )}
-                </small>
-              </div>
-            </section>
-            {(antiguas > 0 || (!busy && automaticasSinPrecio > 0)) && (
-              <div className="finance-notice">
-                {antiguas > 0 &&
-                  `${contar(antiguas, 'posición tiene', 'posiciones tienen')} precios anteriores a ${config.inversiones.antiguedadAvisoHoras} horas. `}
-                {!busy &&
-                  automaticasSinPrecio > 0 &&
-                  `${contar(automaticasSinPrecio, 'posición conserva', 'posiciones conservan')} el precio guardado porque no hay una cotización disponible en el catálogo. `}
-                Consulta la fecha y la fuente antes de interpretar el total.
-              </div>
-            )}
-            <div className="portfolio-breakdown">
-              <section className="card holdings-card">
-                <div className="card-header">
-                  <div>
-                    <h2 className="card-title">Qué tienes y cuánto vale</h2>
-                    <div className="card-sub">Valor actual = unidades que tienes × precio por unidad</div>
-                  </div>
-                  <select
-                    className="select finance-select"
-                    aria-label="Filtrar tipo de inversión"
-                    value={filtro}
-                    onChange={(e) => setFiltro(e.target.value)}
-                  >
-                    <option value="">Todos los activos</option>
-                    {config.inversiones.tipos.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {!inversiones.length ? (
-                  <div className="empty">
-                    <div className="empty-title">Empieza a reunir tus inversiones</div>
-                    <div>
-                      Añade cripto, divisas, acciones, fondos u otros activos. Sus precios y cantidades se guardan en tu
-                      dispositivo.
-                    </div>
-                    <button className="btn btn-secondary" onClick={() => setForm({})}>
-                      Añadir la primera
-                    </button>
-                  </div>
-                ) : !inversiones.some((i) => !filtro || i.tipo === filtro) ? (
-                  <div className="empty">No hay posiciones de este tipo.</div>
-                ) : (
-                  <div className="list holdings-list">
-                    <div className="holdings-labels">
-                      <span>Inversión</span>
-                      <span>Pagaste</span>
-                      <span>Vale ahora</span>
-                      <span>Subida / bajada</span>
-                    </div>
-                    {inversiones
-                      .filter((i) => !filtro || i.tipo === filtro)
-                      .map((i) => (
-                        <div key={i.id} className="investment-row">
-                          <button
-                            className="finance-row-main"
-                            aria-label={`Ver el detalle de ${i.nombre}`}
-                            onClick={() => setDetalle(i.id)}
-                          >
-                            <CategoryIcon icono={ICONO_TIPO[i.tipo] ?? 'inversion'} color={COLORES_INVERSION[i.tipo]} />
-                            <span>
-                              <strong>{i.nombre}</strong>
-                              <span className="row-sub">
-                                {i.cantidad.toLocaleString('es-ES', { maximumFractionDigits: 12 })} unidades ×{' '}
-                                {formatPrecio(i.precioEUR)} · {i.activoId ? 'Cotización periódica' : 'Manual'}
-                              </span>
-                              <span className="quote-source">
-                                {fechaPrecio(i.precioFecha)} · {i.fuente}
-                              </span>
-                            </span>
-                            <Sparkline
-                              puntos={historialEnRango(
-                                cotizaciones.find((q) => q.id === i.activoId)?.historial ?? historialUnidad(i),
-                                config.inversiones.diasMiniGrafica,
-                                todayISO(),
-                              )}
-                              dias={config.inversiones.diasMiniGrafica}
-                            />
-                            <span className="holding-numbers">
-                              <span>
-                                <small>Pagaste</small>
-                                {formatMoney(i.coste)}
-                              </span>
-                              <span>
-                                <small>Vale ahora</small>
-                                <strong>{formatMoney(valorInversion(i))}</strong>
-                              </span>
-                              <span
-                                className={
-                                  valorInversion(i) === i.coste
-                                    ? undefined
-                                    : valorInversion(i) > i.coste
-                                      ? 'income-text'
-                                      : 'expense-text'
-                                }
-                              >
-                                <small>
-                                  {valorInversion(i) === i.coste
-                                    ? 'Sin cambios'
-                                    : valorInversion(i) > i.coste
-                                      ? 'Ha subido'
-                                      : 'Ha bajado'}
-                                </small>
-                                {formatMoney(valorInversion(i) - i.coste, { signo: 'siempre' })}
-                              </span>
-                            </span>
-                          </button>
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            aria-label={`Editar ${i.nombre}`}
-                            onClick={() => setForm({ actual: i })}
-                          >
-                            Editar
-                          </button>
-                        </div>
-                      ))}
-                  </div>
-                )}
-              </section>
-              <aside className="card allocation-card">
-                <h2 className="card-title">Cómo se reparte</h2>
-                <p className="card-sub">Por tipo de inversión, según su valor actual.</p>
-                {reparto.length ? (
-                  <Donut porciones={reparto} titulo="Reparto de mi cartera" />
-                ) : (
-                  <div className="empty">Tu distribución aparecerá al añadir inversiones.</div>
-                )}
-                <p className="field-hint">
-                  La subida o bajada compara con el coste que registraste. No incluye ventas, dividendos ni impuestos.
-                </p>
-              </aside>
-            </div>
-            <section className="card">
-              <div className="card-header">
-                <div>
-                  <h2 className="card-title">
-                    {elegido ? `Tu inversión en ${elegido.nombre}` : 'Cómo cambia el valor de tu cartera'}
-                  </h2>
-                  <div className="card-sub">
-                    {verPrecio
-                      ? 'Precio de una unidad del activo · no es el valor de tu inversión'
-                      : 'Lo que valen tus unidades · valores guardados al usar Neto'}
-                  </div>
-                </div>
-                <select
-                  className="select finance-select"
-                  aria-label="Ver evolución de"
-                  value={elegido?.id ?? ''}
-                  onChange={(e) => {
-                    setSeleccion(e.target.value);
-                    setModo('valor');
-                  }}
-                >
-                  <option value="">Toda la cartera</option>
-                  {inversiones.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {elegido && mercado.length > 0 && (
-                <div className="portfolio-modes">
-                  <button
-                    className="btn btn-secondary btn-sm"
-                    aria-pressed={modo === 'valor'}
-                    onClick={() => setModo('valor')}
-                  >
-                    Valor de mi inversión
-                  </button>
-                  <button
-                    className="btn btn-secondary btn-sm"
-                    aria-pressed={modo === 'precio'}
-                    onClick={() => setModo('precio')}
-                  >
-                    Precio de una unidad
-                  </button>
-                </div>
-              )}
-              <ValueChart
-                key={seleccion + modo}
-                datos={data}
-                etiqueta={elegido?.nombre ?? 'la cartera'}
-                precio={verPrecio}
-              />
-              <p className="field-hint">
-                {verPrecio
-                  ? `Histórico disponible de mercado, independiente de cuándo compraste. Fuente: ${quote?.fuente}.`
-                  : 'El histórico empieza al registrar tus posiciones y guarda la última valoración de cada día. Incluye cambios de cantidad, altas y bajas; no representa una rentabilidad ajustada por aportaciones.'}
-              </p>
-            </section>
-          </>
-        )}
-        {!vacia && (
-          <p className="field-hint">
-            Precios publicados aproximadamente cada 6 horas, sujetos a disponibilidad y horario del mercado. Las divisas
-            usan el último cambio de referencia del BCE; las acciones en otra moneda se convierten a euros. Las
-            posiciones manuales se actualizan al editar su valoración. No se envían tus posiciones a los proveedores.
-          </p>
-        )}
+          <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+            <Icon name="mas" size={16} />
+            Añadir inversión
+          </button>
+        )
+      }
+    />
+  );
+  const aviso = error ? (
+    <div className="finance-notice inv-aviso" role="alert">
+      {error}
+    </div>
+  ) : null;
+  const cima = (
+    <section className="cuentas-cima" aria-label="Tu cartera">
+      <div className="cuentas-cima-fila">
+        <span>Lo que vale tu cartera</span>
+        <span>{ganancia === 0 ? 'Sin cambios' : ganancia > 0 ? 'Has ganado' : 'Has perdido'}</span>
       </div>
+      <div className="cuentas-cima-fila cuentas-cima-cifras">
+        <Cifra className="cuentas-cifra" cents={total} />
+        <Cifra className={`cuentas-cambio${ganancia < 0 ? ' danger-text' : ''}`} cents={ganancia} signo="siempre" />
+      </div>
+      {sumaReparto > 0 && (
+        <>
+          <div
+            className="cuentas-barra"
+            role="img"
+            aria-label={reparto.map((p) => `${p.nombre} ${formatMoney(p.importe)}`).join(', ')}
+          >
+            {reparto.map((p) => (
+              <span key={p.id} style={{ flexGrow: p.importe / sumaReparto, '--parte': p.color } as CSSProperties} />
+            ))}
+          </div>
+          <ul className="cuentas-leyenda">
+            {reparto.map((p) => (
+              <li key={p.id} style={{ '--parte': p.color } as CSSProperties}>
+                <i aria-hidden="true" />
+                {p.nombre}
+                <Cifra className="cuentas-leyenda-cifra" cents={p.importe} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+  const mesHoja = (
+    <section className="cuentas-mes" aria-label="Lo que pusiste">
+      <div>
+        <span>Lo que pusiste</span>
+        <Cifra className="cuentas-mes-cifra" cents={coste} />
+      </div>
+      <div>
+        <span>Rentabilidad</span>
+        <span className={`cuentas-mes-cifra inv-rentabilidad${pct !== null && pct < 0 ? ' danger-text' : ''}`}>
+          {pct === null ? '—' : textoPct(pct)}
+        </span>
+      </div>
+    </section>
+  );
+  const avisosPrecio =
+    antiguas > 0 || (!busy && automaticasSinPrecio > 0) ? (
+      <p className="metas-nota inv-nota">
+        {antiguas > 0 &&
+          `${contar(antiguas, 'posición tiene', 'posiciones tienen')} precios anteriores a ${config.inversiones.antiguedadAvisoHoras} horas. `}
+        {!busy &&
+          automaticasSinPrecio > 0 &&
+          `${contar(automaticasSinPrecio, 'posición conserva', 'posiciones conservan')} el precio guardado porque no hay una cotización disponible en el catálogo. `}
+        Consulta la fecha y la fuente antes de interpretar el total.
+      </p>
+    ) : null;
+  const actualizarBoton = (
+    <button
+      type="button"
+      className="metas-asignar inv-actualizar"
+      disabled={busy}
+      onClick={() => void actualizar(undefined, true)}
+    >
+      <Icon name="recurrentes" size={18} />
+      <span>{busy ? 'Consultando precios…' : 'Actualizar precios'}</span>
+    </button>
+  );
+  const notas = (
+    <>
+      <p className="metas-nota inv-nota">
+        La subida o bajada compara con lo que pusiste. No incluye ventas, dividendos ni impuestos.
+      </p>
+      <p className="metas-nota inv-nota">
+        Precios publicados aproximadamente cada 6 horas, sujetos a disponibilidad y horario del mercado. Las divisas
+        usan el último cambio de referencia del BCE; las acciones en otra moneda se convierten a euros. Las posiciones
+        manuales se actualizan al editar su valoración. No se envían tus posiciones a los proveedores.
+      </p>
+    </>
+  );
+  const lista = (
+    <>
+      {tiposConInversion.length > 1 && (
+        <div className="movs-tipos inv-tipos" role="group" aria-label="Qué inversiones ver">
+          {[{ id: '', nombre: 'Todas' }, ...tiposConInversion].map((t) => (
+            <button
+              key={t.id || 'todas'}
+              type="button"
+              className="chip"
+              aria-pressed={filtro === t.id}
+              onClick={() => setFiltro(t.id)}
+            >
+              {t.nombre}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="presu-pila cuentas-pila">
+        {visibles.map((i) => {
+          const valor = valorInversion(i);
+          const serie = historialEnRango(
+            cotizaciones.find((q) => q.id === i.activoId)?.historial ?? historialUnidad(i),
+            config.inversiones.diasMiniGrafica,
+            todayISO(),
+          );
+          const cambio = valor - i.coste;
+          const tipo = config.inversiones.tipos.find((t) => t.id === i.tipo)?.nombre ?? 'Inversión';
+          return (
+            <button
+              key={i.id}
+              type="button"
+              className="presu-ficha cuenta-ficha inv-ficha"
+              onClick={() => setDetalle(i.id)}
+              aria-label={`${i.nombre}, ${tipo}: vale ${formatMoney(valor)}, ${cambio === 0 ? 'sin cambios' : `${formatMoney(cambio, { signo: 'siempre' })} desde que la compraste`}. Ver el detalle`}
+            >
+              <span className="cuenta-ficha-cima">
+                <span className="presu-ficha-icono inv-ficha-icono" aria-hidden="true">
+                  <CategoryIcon icono={ICONO_TIPO[i.tipo] ?? 'inversion'} color={COLORES_INVERSION[i.tipo]} size={34} />
+                </span>
+                <span className="presu-ficha-etiqueta">
+                  {tipo} · {i.activoId ? 'Cotización' : 'Manual'}
+                </span>
+                <span className="cuenta-ficha-mes">
+                  {i.coste > 0 ? textoPct((cambio / i.coste) * 100) : formatMoney(cambio, { signo: 'siempre' })}
+                </span>
+              </span>
+              <span className="presu-ficha-fila">
+                <span className="presu-ficha-nombre">{i.nombre}</span>
+                <Cifra className="presu-ficha-cifra" cents={valor} />
+              </span>
+              <span className="cuenta-ficha-pie">
+                <span className="cuenta-ficha-ultimo">
+                  {i.cantidad.toLocaleString('es-ES', { maximumFractionDigits: 12 })} × {formatPrecio(i.precioEUR)} ·{' '}
+                  {fechaPrecio(i.precioFecha)}
+                </span>
+                {new Set(serie.map((x) => x.precioEUR)).size > 1 && (
+                  <Sparkline puntos={serie} dias={config.inversiones.diasMiniGrafica} width={76} height={26} />
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+  const evolucion = (
+    <div className="cuentas-evolucion">
+      {porMes.length > 1 ? (
+        <p>
+          Desde {monthLabel(porMes[0].mes)} tu cartera ha {cambioEvolucion >= 0 ? 'ganado' : 'perdido'}{' '}
+          <Cifra className="cuentas-evolucion-cifra" cents={Math.abs(cambioEvolucion)} />
+        </p>
+      ) : (
+        <p>Neto guarda lo que vale tu cartera cada día que la abres; aquí verás cómo cambia mes a mes.</p>
+      )}
+      {porMes.length > 1 && (
+        <CapsulasValor
+          soloAlElegir={!esMovil}
+          titulo={`Lo que valía tu cartera al cerrar cada mes`}
+          datos={porMes.map((e) => ({
+            clave: e.mes,
+            etiqueta: monthShortLabel(e.mes),
+            nombre: monthLabel(e.mes),
+            enCurso: e.mes === mesActual,
+            valor: e.valor,
+          }))}
+        />
+      )}
+      <p className="metas-nota inv-nota">
+        Incluye compras, ventas y cambios de cantidad: no es una rentabilidad ajustada por aportaciones. El detalle de
+        cada inversión muestra su precio de mercado.
+      </p>
+    </div>
+  );
+  const vacio = (
+    <div className="cuentas-vacio">
+      <strong>Empieza a reunir tus inversiones</strong>
+      <span>
+        Añade cripto, divisas, acciones, fondos u otros activos y verás cuánto valen hoy y cómo cambian. Todo se guarda
+        en tu dispositivo.
+      </span>
+      <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+        Añadir inversión
+      </button>
+    </div>
+  );
+  const modales = (
+    <>
       {detalle &&
         (() => {
           const i = inversiones.find((x) => x.id === detalle);
@@ -659,6 +601,91 @@ export function Inversiones() {
           );
         })()}
       {form && <Formulario actual={form.actual} cotizaciones={cotizaciones} cerrar={() => setForm(null)} />}
+    </>
+  );
+
+  if (vacia)
+    return (
+      <>
+        {cabecera}
+        {esMovil ? (
+          <section className="cuentas-hoja inv-hoja">
+            {aviso}
+            {vacio}
+          </section>
+        ) : (
+          <div className="cuentas-escena inv-escena">
+            <div className="cuentas-lado">
+              {aviso}
+              {vacio}
+            </div>
+          </div>
+        )}
+        {modales}
+      </>
+    );
+  if (esMovil)
+    return (
+      <>
+        {cabecera}
+        {cima}
+        {mesHoja}
+        <section className="cuentas-hoja inv-hoja">
+          {aviso}
+          <Segmented
+            opciones={[
+              { valor: 'cartera', texto: 'Inversiones' },
+              { valor: 'evolucion', texto: 'Evolución' },
+            ]}
+            valor={vista}
+            onChange={setVista}
+            block
+            etiqueta="Ver"
+          />
+          {vista === 'evolucion' ? (
+            evolucion
+          ) : (
+            <>
+              {lista}
+              {avisosPrecio}
+              {actualizarBoton}
+              {notas}
+            </>
+          )}
+        </section>
+        {modales}
+      </>
+    );
+  // En el ordenador, la cartera y su evolución a la izquierda; las inversiones a la derecha.
+  return (
+    <>
+      {cabecera}
+      <div className="cuentas-escena inv-escena">
+        <div className="cuentas-columna">
+          <div className="cuentas-lado">
+            {cima}
+            {mesHoja}
+          </div>
+          <section className="inv-lado-acciones" aria-label="Precios">
+            {actualizarBoton}
+            {avisosPrecio}
+          </section>
+          <section className="cuentas-evolucion-hoja" aria-labelledby="inv-evolucion-titulo">
+            <h2 className="card-title" id="inv-evolucion-titulo">
+              Evolución
+            </h2>
+            {evolucion}
+          </section>
+        </div>
+        <div className="cuentas-cuerpo">
+          <section className="cuentas-hoja inv-hoja">
+            {aviso}
+            {lista}
+            {notas}
+          </section>
+        </div>
+      </div>
+      {modales}
     </>
   );
 }

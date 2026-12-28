@@ -5878,3 +5878,53 @@ form.rapido {
   border-bottom-right-radius: 0;
   border-bottom-left-radius: 0;
 }
+
+/* ── Inversión (móvil y ordenador): la línea de Cuentas, con el reparto por tipo en sus colores ── */
+.inv-ficha-icono {
+  overflow: hidden;
+}
+.inv-ficha-icono > * {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50%;
+}
+.inv-tipos {
+  margin: 0 0 14px;
+}
+.inv-hoja > .segmented + * {
+  margin-top: 14px;
+}
+.inv-hoja .inv-tipos:first-child,
+.inv-hoja > .segmented + .inv-tipos {
+  margin-top: 14px;
+}
+.inv-actualizar:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.inv-hoja .inv-actualizar {
+  margin-top: 14px;
+}
+.inv-nota {
+  margin: 12px 4px 0;
+}
+.inv-aviso {
+  margin-bottom: 12px;
+}
+.inv-rentabilidad {
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 641px) {
+  .inv-lado-acciones .inv-actualizar {
+    margin-top: 0;
+  }
+  .inv-lado-acciones .metas-asignar > span {
+    flex: 1;
+  }
+  .inv-lado-acciones .inv-nota {
+    margin: 10px 8px 0;
+  }
+  .inv-escena .cuentas-hoja > .inv-tipos:first-child {
+    margin-top: 0;
+  }
+}
