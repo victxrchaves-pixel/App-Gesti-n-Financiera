@@ -3718,3 +3718,161 @@ form.rapido {
     background: var(--hoja-fondo);
   }
 }
+
+/* ── Gastos del negocio en el móvil: dónde se va arriba y la lista por meses ── */
+@media (max-width: 640px) {
+  .gastos-reparto {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .gastos-reparto-barra {
+    display: flex;
+    gap: 4px;
+    height: 14px;
+  }
+  .gastos-reparto-barra span {
+    flex-basis: 0;
+    min-width: 6px;
+    border-radius: 999px;
+  }
+  .gastos-reparto [data-tono='0'] {
+    --tono: var(--text);
+  }
+  .gastos-reparto [data-tono='1'] {
+    --tono: #71717a;
+  }
+  .gastos-reparto [data-tono='2'] {
+    --tono: #a1a1aa;
+  }
+  .gastos-reparto [data-tono='3'] {
+    --tono: #d4d4d8;
+  }
+  :root[data-tema='oscuro'] .gastos-reparto [data-tono='1'] {
+    --tono: #a1a1aa;
+  }
+  :root[data-tema='oscuro'] .gastos-reparto [data-tono='2'] {
+    --tono: #71717a;
+  }
+  :root[data-tema='oscuro'] .gastos-reparto [data-tono='3'] {
+    --tono: #3f3f46;
+  }
+  .gastos-reparto-barra span,
+  .gastos-punto {
+    background: var(--tono);
+  }
+  .gastos-reparto-leyenda {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  .gastos-reparto-leyenda li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gastos-reparto-leyenda b {
+    margin-left: auto;
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .gastos-punto {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .gastos-hoja .gastos-tipos {
+    margin: 12px 0 4px;
+  }
+  .gastos-hoja .recur-seccion {
+    margin-top: 18px;
+  }
+  .gastos-filas {
+    display: grid;
+    gap: 6px;
+  }
+  .gasto-fila {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px 10px 10px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .gasto-fila:active {
+    transform: scale(0.98);
+  }
+  .gasto-fila-icono {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--hoja-fondo);
+  }
+  .gasto-fila-texto {
+    display: grid;
+    flex: 1;
+    gap: 1px;
+    min-width: 0;
+  }
+  .gasto-fila-texto b {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gasto-fila-texto small,
+  .gasto-fila-cifras small {
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gasto-fila-cifras {
+    display: grid;
+    flex: none;
+    justify-items: end;
+    gap: 1px;
+    max-width: 46%;
+  }
+  .gasto-fila-cifra {
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .gasto-fila-cifras small.gasto-no {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .gastos-hoja .recur-acciones .metas-asignar:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .gastos-cuota {
+    margin: 12px 4px 0;
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+}
