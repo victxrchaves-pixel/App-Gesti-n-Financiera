@@ -2137,8 +2137,8 @@ form.rapido {
     padding: 0 18px 0 5px;
     border: 0;
     border-radius: 999px;
-    background: var(--hoja-fondo);
-    color: var(--text);
+    background: #0c0c0e;
+    color: #fff;
     font: inherit;
     font-size: 15px;
     font-weight: 600;
@@ -2157,7 +2157,15 @@ form.rapido {
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: var(--hoja-relleno);
+    background: rgb(255 255 255 / 0.14);
+  }
+  /* En oscuro, a la inversa: blancos con el texto negro. */
+  :root[data-tema='oscuro'] .inicio-accion {
+    background: #f4f4f5;
+    color: #0c0c0e;
+  }
+  :root[data-tema='oscuro'] .inicio-accion-icono {
+    background: rgb(12 12 14 / 0.08);
   }
 
   /* Abajo, a la izquierda los movimientos y a la derecha lo demás, sin tarjetas dentro de la hoja. */
@@ -2298,7 +2306,10 @@ form.rapido {
     background: color-mix(in srgb, var(--hoja-relleno), var(--text) 5%);
   }
   .inicio-accion:hover {
-    background: color-mix(in srgb, var(--hoja-fondo), var(--text) 5%);
+    background: #26262a;
+  }
+  :root[data-tema='oscuro'] .inicio-accion:hover {
+    background: #e4e4e7;
   }
 }
 
