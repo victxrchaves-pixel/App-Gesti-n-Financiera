@@ -6569,3 +6569,322 @@ form.rapido {
     vertical-align: 1px;
   }
 }
+
+/* ── Contactos en el ordenador: los mismos estilos que en el móvil, en la escena de dos columnas ── */
+@media (min-width: 641px) {
+  .contactos-escena .contactos-hoja .recur-seccion {
+    margin-top: 18px;
+  }
+  .contactos-escena .contactos-filas {
+    display: grid;
+    gap: 6px;
+  }
+  .contactos-escena .contacto-fila {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px 10px 10px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .contactos-escena .contacto-fila:active {
+    transform: scale(0.98);
+  }
+  .contactos-escena .contacto-inicial {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--hoja-fondo);
+    font-size: 16px;
+    font-weight: 650;
+  }
+  .contactos-escena .contacto-texto {
+    display: grid;
+    flex: 1;
+    gap: 1px;
+    min-width: 0;
+  }
+  .contactos-escena .contacto-texto b {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .contactos-escena .contacto-texto small,
+  .contactos-escena .contacto-cifras small {
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .contactos-escena .contacto-cifras {
+    display: grid;
+    flex: none;
+    justify-items: end;
+    gap: 1px;
+  }
+  .contactos-escena .contacto-cifra {
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 641px) {
+  .contactos-escena {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  }
+  .contactos-escena .neg-nota {
+    margin: 2px 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .contactos-escena .cuentas-cuerpo {
+    --hoja-fondo: var(--mac-fondo);
+    --hoja-relleno: var(--mac-hoja);
+  }
+  .page .contactos-escena .contactos-hoja .movs-buscar .input-search {
+    background-color: var(--mac-hoja);
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .contactos-escena {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .contactos-escena .contacto-fila {
+    transition:
+      transform 120ms var(--ease-out),
+      filter 160ms ease;
+  }
+  .contactos-escena .contacto-fila:hover {
+    filter: brightness(0.97);
+  }
+  :root[data-tema='oscuro'] .contactos-escena .contacto-fila:hover {
+    filter: brightness(1.15);
+  }
+}
+/* En la ficha de contacto del ordenador, los enlaces van en negrita y sin subrayar, como en el resto. */
+@media (min-width: 641px) {
+  .modal .biz-ficha > a {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+/* ── Calendario en el ordenador: los mismos estilos que en el móvil, en la escena de dos columnas ── */
+@media (min-width: 641px) {
+  .agenda-escena .agenda-cima-mes {
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+  .agenda-escena .agenda-cima-mes::first-letter {
+    text-transform: uppercase;
+  }
+  .agenda-escena .agenda-cima-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .agenda-escena .agenda-hoy {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .agenda-escena .agenda-cima .biz-month {
+    margin-top: 14px;
+    gap: 2px;
+  }
+  .agenda-escena .agenda-cima .biz-month small {
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .page .agenda-escena .agenda-cima .biz-month button {
+    gap: 3px;
+    min-height: 44px;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 14px;
+    font-size: 16px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .page .agenda-escena .agenda-cima .biz-month button[aria-current='date'] {
+    background: var(--hoja-relleno);
+  }
+  .page .agenda-escena .agenda-cima .biz-month button[aria-pressed='true'] {
+    background: var(--text);
+    color: var(--hoja-fondo);
+  }
+  .agenda-escena .agenda-tipos {
+    margin-top: 12px;
+  }
+  .agenda-escena .agenda-tipos .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .agenda-escena .agenda-hoja .recur-seccion {
+    margin-top: 16px;
+  }
+  .agenda-escena .agenda-hoja .inicio-hoja-cabeza + .recur-seccion {
+    margin-top: 12px;
+  }
+  .agenda-escena .agenda-dia-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 4px 8px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .agenda-escena .agenda-dia-titulo span {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--hoja-fondo);
+    font-size: 12px;
+  }
+  .agenda-escena .agenda-filas {
+    display: grid;
+    gap: 6px;
+  }
+  .agenda-escena .agenda-evento {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'texto cifra' 'texto boton';
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 12px 12px 16px;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+  }
+  .agenda-escena .agenda-evento:not(:has(.neg-cobrar)) {
+    grid-template-areas: 'texto cifra';
+  }
+  .agenda-escena .agenda-evento[data-pasado] {
+    opacity: 0.62;
+  }
+  .agenda-escena .agenda-evento:has(.neg-cobrar) {
+    opacity: 1;
+  }
+  .agenda-escena .agenda-evento-texto {
+    display: grid;
+    grid-area: texto;
+    gap: 3px;
+    min-width: 0;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .agenda-escena .agenda-evento-texto b {
+    overflow: hidden;
+    font-size: 15.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .agenda-escena .agenda-evento-texto small {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .agenda-escena .agenda-evento-cifra {
+    grid-area: cifra;
+    justify-self: end;
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .agenda-escena .agenda-evento .neg-cobrar {
+    grid-area: boton;
+  }
+}
+@media (min-width: 641px) {
+  .agenda-escena {
+    grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+  }
+  .agenda-escena .cuentas-cuerpo {
+    --hoja-fondo: var(--mac-fondo);
+    --hoja-relleno: var(--mac-hoja);
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .agenda-escena {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Calendario en el ordenador: el botón «Cobrar» como en el móvil y los filtros con su fondo. */
+@media (min-width: 641px) {
+  .agenda-escena .neg-cobrar {
+    display: inline-flex;
+    grid-area: boton;
+    justify-self: end;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--hoja-fondo);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .agenda-escena .neg-cobrar:active {
+    transform: scale(0.95);
+  }
+  .agenda-escena .agenda-tipos .chip {
+    border-color: transparent;
+    background: var(--hoja-relleno);
+  }
+  .agenda-escena .agenda-tipos .chip[aria-pressed='true'] {
+    border-color: var(--text);
+    background: var(--text);
+    color: var(--hoja-fondo);
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .agenda-escena .neg-cobrar:hover {
+    opacity: 0.85;
+  }
+}
