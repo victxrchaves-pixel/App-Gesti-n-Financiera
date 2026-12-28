@@ -1084,10 +1084,13 @@ a.widget {
     margin-top: 0;
   }
 
-  /* Filtros de cuenta y categoría, uno al lado del otro. */
+  /* Filtros uno al lado del otro cuando caben; si su texto no cabe, bajan a la línea siguiente
+     en vez de cortarse («Todas las categ…»). */
+  .toolbar > select,
   .toolbar > .select {
-    flex: 1 1 0;
+    flex: 1 0 auto;
     min-width: 0;
+    max-width: 100%;
   }
 
   .home-hero-note {

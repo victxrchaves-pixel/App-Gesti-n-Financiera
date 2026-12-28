@@ -170,7 +170,7 @@ export function BackupReminder() {
             ? 'Hace más de un mes que no guardas una copia'
             : 'Guarda tu primera copia de seguridad'}
         </strong>
-        <p>Tus datos están en este navegador. Puedes guardar y restaurar una copia desde Ajustes.</p>
+        <p>Tus datos están en este dispositivo. Puedes guardar y restaurar una copia desde Ajustes.</p>
       </div>
       <a className="btn btn-secondary btn-sm" href="#/ajustes">
         Guardar copia

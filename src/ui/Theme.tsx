@@ -7,11 +7,11 @@ export function Theme() {
   const ajustes = useAjustes();
   useLayoutEffect(() => {
     const query = matchMedia('(prefers-color-scheme: dark)');
-    // Antes de terminar el alta todavía no hay tema elegido: se sigue el del teléfono.
     const apply = () => {
       const tema =
         ajustes?.tema === 'oscuro' ||
-        ((ajustes?.tema === 'sistema' || ajustes?.inicioCompletado === false) && query.matches)
+        // Sin elegir (o «Automático», que es lo que muestra Ajustes en ese caso) sigue al teléfono.
+        ((ajustes?.tema ?? 'sistema') === 'sistema' && query.matches)
           ? 'oscuro'
           : 'claro';
       document.documentElement.dataset.tema = tema;

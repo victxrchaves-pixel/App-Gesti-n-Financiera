@@ -133,7 +133,7 @@ export function Seguridad() {
           }}
         >
           <small>
-            El PIN bloquea la interfaz de este navegador. Los datos locales siguen sin cifrar. Guarda una copia antes de
+            El PIN bloquea Neto en este dispositivo. Los datos locales siguen sin cifrar. Guarda una copia antes de
             activarlo. El PIN no se puede recuperar.
           </small>
           <label className="field">

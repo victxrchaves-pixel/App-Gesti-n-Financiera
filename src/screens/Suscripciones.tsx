@@ -348,7 +348,11 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
             {!activas.length && (
               <p className="field-hint">Tus próximos cobros aparecerán aquí al añadir un servicio.</p>
             )}
-            <span className="field-hint">{pendientes.length} renovaciones por revisar</span>
+            {pendientes.length > 0 && (
+              <span className="field-hint">
+                {pendientes.length === 1 ? '1 renovación por revisar' : `${pendientes.length} renovaciones por revisar`}
+              </span>
+            )}
           </div>
         </section>
         <section className="subscriptions-collection">

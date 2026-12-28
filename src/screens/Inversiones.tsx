@@ -455,7 +455,7 @@ export function Inversiones() {
                 <div className="empty-title">Empieza a reunir tus inversiones</div>
                 <div>
                   Añade cripto, divisas, acciones, fondos u otros activos. Sus precios y cantidades se guardan en tu
-                  navegador.
+                  dispositivo.
                 </div>
                 <button className="btn btn-secondary" onClick={() => setForm({})}>
                   Añadir la primera

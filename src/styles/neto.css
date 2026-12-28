@@ -789,3 +789,9 @@ html[data-tema='oscuro'] body {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+
+/* La tarjeta del coste recurrente ya no es negra: sus textos pequeños usan el gris de la app,
+   no el gris claro pensado para fondo oscuro (casi no se leía en modo claro). */
+.page .subscription-total > span {
+  color: var(--text-2);
+}
