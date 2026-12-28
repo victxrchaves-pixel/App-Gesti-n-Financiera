@@ -622,6 +622,25 @@ export async function cerrarSesion() {
   await vaciarWidget();
 }
 
+/**
+ * Si la cuenta se ha borrado desde otro dispositivo, este se entera y sale: no se queda enseñando
+ * ni apuntando datos que ya no van a ninguna parte. Devuelve si la cuenta sigue existiendo. Sin
+ * conexión no se puede saber, así que se da por buena.
+ */
+export async function cuentaSigue(): Promise<boolean> {
+  if (!estado.userId) return false;
+  const c = await cliente();
+  const { data, error } = await c.auth.getUser();
+  if (data?.user || !error) return true;
+  const estadoHttp = (error as { status?: number }).status ?? 0;
+  if (estadoHttp !== 401 && estadoHttp !== 403 && estadoHttp !== 404) return true;
+  await cerrarSesion();
+  fijar({
+    errorEnlace: 'Tu cuenta se ha borrado o ya no está disponible. Puedes crear otra o entrar con otra cuenta.',
+  });
+  return false;
+}
+
 /** Borra la cuenta y todo lo guardado en el servidor. */
 export async function borrarCuenta() {
   const c = await cliente();

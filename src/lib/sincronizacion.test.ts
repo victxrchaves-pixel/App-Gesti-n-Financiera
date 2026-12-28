@@ -17,6 +17,8 @@ function servidor() {
     espera: null as Promise<void> | null,
     /** Error que devuelve el servidor al guardar (p. ej., un 500). */
     falloAlGuardar: null as { message: string } | null,
+    /** La cuenta se ha borrado desde otro dispositivo. */
+    cuentaBorrada: false,
     cliente: {
       from() {
         const filtros: ((f: Fila) => boolean)[] = [];
@@ -47,6 +49,7 @@ function servidor() {
           async upsert(nuevas: Omit<Fila, 'user_id' | 'actualizado'>[]) {
             s.peticiones++;
             if (s.falloAlGuardar) return { data: null, error: s.falloAlGuardar };
+            if (s.cuentaBorrada) return { data: null, error: { message: 'violates foreign key constraint' } };
             for (const n of nuevas) {
               reloj += 1000;
               filas.set(`${n.tabla}/${n.id}`, { ...n, user_id: 'u1', actualizado: new Date(reloj).toISOString() });
@@ -100,6 +103,11 @@ async function dispositivo() {
     },
     claveLocal: async () => clave,
     cliente: async () => srv.cliente,
+    cuentaSigue: async () => {
+      if (!srv.cuentaBorrada) return sesion.userId !== null;
+      salir();
+      return false;
+    },
   }));
   const dbm = await import('../db/db');
   const sync = await import('./sincronizacion');
@@ -335,6 +343,20 @@ describe('datos solo en la cuenta', () => {
     const b = await dispositivo();
     await abrir(b);
     expect((await b.db.cuentas.get('c1'))?.nombre).toBe('Tras el fallo 2');
+  });
+
+  it('si la cuenta se borra desde otro dispositivo, este sale solo y no deja nada en memoria', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    await a.sync.ciclo();
+    srv.cuentaBorrada = true;
+    await a.db.cuentas.update('c1', { nombre: 'Ya no va a ninguna parte' });
+    await esperar();
+    await a.sync.ciclo();
+    await esperar();
+    expect(a.sync.leerSync().fase).toBe('apagada');
+    expect(await a.db.cuentas.count()).toBe(0);
   });
 
   it('salir de la cuenta desde la app vacía la memoria y para de subir', async () => {

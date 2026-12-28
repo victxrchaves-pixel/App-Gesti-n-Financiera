@@ -29,6 +29,7 @@ import {
   claveLocal,
   cliente,
   hayRastroDeSesion,
+  cuentaSigue,
   leerEstado,
   nubeDisponible,
   suscribir as suscribirCuenta,
@@ -588,12 +589,20 @@ export function ciclo(): Promise<void> {
 const ESPERAS = [3_000, 10_000, 30_000, 60_000];
 let fallos = 0;
 
+/** La última vez que se comprobó que la cuenta sigue existiendo (ver `cuentaSigue`). */
+let comprobadaEn = 0;
+const COMPROBAR_CADA = 60_000;
+
 async function unaVuelta() {
   if (!activa || estado.fase === 'elegir') return;
   const ctx = await contexto();
   if (!ctx) return;
   fijar({ fase: 'sincronizando' });
   try {
+    if (Date.now() - comprobadaEn > COMPROBAR_CADA) {
+      if (!(await cuentaSigue())) return;
+      comprobadaEn = Date.now();
+    }
     if (!antiguosRevisados) {
       if (!(await recogerAntiguos(ctx.c, ctx.clave, ctx.userId))) return;
       antiguosRevisados = true;
@@ -606,6 +615,8 @@ async function unaVuelta() {
     fallos = 0;
     fijar({ fase: 'al-dia', error: null, ultima: new Date().toISOString(), lista: true, sinConexion: false });
   } catch (e) {
+    // Un guardado rechazado puede ser que la cuenta se borró en otro dispositivo: entonces se sale.
+    if (!esDeRed(e) && !(await cuentaSigue().catch(() => true))) return;
     fijar({ fase: 'error', error: mensaje(e), lista: descargada, sinConexion: esDeRed(e) });
     // Se reintenta solo, cada vez con más calma.
     programar(ESPERAS[Math.min(fallos++, ESPERAS.length - 1)]);

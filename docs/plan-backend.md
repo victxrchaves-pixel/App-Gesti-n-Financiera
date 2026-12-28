@@ -91,10 +91,31 @@ Esta fase no cambia cómo se guardan los datos.
 8. **La demo** (`?demo=negocio`) funciona en memoria, sin cuenta.
 9. **El widget del iPhone** guarda solo sus 2 o 3 cifras en el teléfono, y se vacían al salir de la cuenta.
 
-## Fase 3 — Comprobar
+## Fase 3 — Comprobar (hecha)
 
-- Pruebas automáticas.
-- Dos dispositivos a la vez.
-- Perder la conexión.
-- Borrar la cuenta.
-- Entrar en un dispositivo nuevo.
+Pruebas automáticas (`src/lib/sincronizacion.test.ts`, con un servidor simulado):
+
+- Salir de la cuenta mientras bajan los datos: no se quedan en memoria.
+- El servidor falla al guardar (un 500): el cambio sigue pendiente y se sube al reintentar; un fallo
+  del servidor no deja la app en solo lectura, solo la falta de conexión.
+- Salir desde la app: la memoria se vacía y no se sube nada más.
+- La cuenta se borra desde otro dispositivo: este sale solo y no deja nada en memoria.
+
+Contra el servidor real, con dos navegadores y la misma cuenta:
+
+- Dispositivo nuevo: al entrar se traen todos los datos.
+- Un gasto apuntado en uno aparece en el otro en unos 3 segundos, sin recargar (tiempo real).
+- Sin conexión: el otro queda en solo lectura con el aviso; al volver se pone al día solo.
+- Los dos acaban con el mismo saldo.
+
+Aislamiento entre cuentas (con la sesión de una cuenta, contra los datos de otra): no ve sus
+registros, ni su clave, ni su perfil; escribir le da 403; cambiar o borrar no afecta a ninguna fila;
+sin sesión, 401.
+
+Borrar la cuenta: en el servidor no queda nada (las tablas cuelgan de `auth.users` con borrado en
+cascada). Lo que se encontró y se corrigió: el otro dispositivo seguía abierto con los datos y
+dejaba apuntar cosas que ya no iban a ninguna parte. Ahora comprueba cada minuto, y cuando el
+servidor rechaza un guardado, que la cuenta sigue existiendo (`cuentaSigue` en `nube.ts`); si no,
+sale y lo explica.
+
+Falta por probar en un aparato de verdad: Face ID en el iPhone y Touch ID en el Mac.
