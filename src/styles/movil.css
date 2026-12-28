@@ -4460,8 +4460,8 @@ form.rapido {
   }
 }
 
-/* ── Ajustes en el móvil: tu perfil y el tema arriba, y los grupos como filas grises en la hoja ── */
-@media (max-width: 640px) {
+/* ── Ajustes (móvil y ordenador): tu perfil y el tema arriba, y los grupos como filas grises en la hoja ── */
+@media screen {
   .ajustes-perfil {
     display: flex;
     align-items: center;
@@ -4585,7 +4585,7 @@ form.rapido {
 }
 
 /* Acceso directo a los ajustes del negocio, bajo tu perfil, solo con el modo autónomo. */
-@media (max-width: 640px) {
+@media screen {
   .ajustes-negocio {
     display: inline-flex;
     align-items: center;
@@ -5926,5 +5926,39 @@ form.rapido {
   }
   .inv-escena .cuentas-hoja > .inv-tipos:first-child {
     margin-top: 0;
+  }
+}
+
+/* ── Ajustes en el ordenador: perfil, tema y estado en la hoja gris de la izquierda; a la derecha,
+   los grupos como filas grises sobre el fondo, igual que en la hoja del móvil. ── */
+@media (min-width: 641px) {
+  .ajustes-escena {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  }
+  .ajustes-escena .ajustes-hoja {
+    --hoja-fondo: var(--mac-fondo);
+    --hoja-relleno: var(--mac-hoja);
+    padding: 0;
+    background: none;
+  }
+  .ajustes-escena .ajustes-perfil-texto small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .page .ajustes-escena .ajustes-hoja button.lista-fila {
+    transition: background-color 160ms ease;
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .page .ajustes-escena .ajustes-hoja button.lista-fila:hover {
+    background: rgba(10, 10, 12, 0.04);
+  }
+  :root[data-tema='oscuro'] .page .ajustes-escena .ajustes-hoja button.lista-fila:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .ajustes-escena {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

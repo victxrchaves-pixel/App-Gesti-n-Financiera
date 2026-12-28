@@ -21,7 +21,6 @@ import { PageHeader } from '../layout/Shell';
 import { ir } from '../router';
 import { Icon, type IconName } from '../ui/Icon';
 import { useCuenta } from '../ui/useCuenta';
-import { perfilNegocio } from '../lib/facturas';
 import { CategoryIcon } from '../ui/CategoryIcon';
 import { CATALOGO_ICONOS, iconoCategoria } from '../lib/iconos';
 import { useConfirm, useToast } from '../ui/Modal';
@@ -671,14 +670,6 @@ export function Ajustes() {
         <Fila icono="negocio" titulo="Modo autónomo">
           <Switch activo={ajustes.autonomo} onChange={(v) => void cambiarAutonomo(v)} etiqueta="Modo autónomo" />
         </Fila>
-        {ajustes.autonomo && !esMovil && (
-          <Fila
-            icono="facturas"
-            titulo="Tu negocio"
-            valor={perfilNegocio(ajustes.negocio).actividad === 'empresarial' ? 'Empresarial' : 'Profesional'}
-            onClick={() => abrir('negocio')}
-          />
-        )}
         <Fila icono="inicio" titulo="Tu Inicio" valor={prioridad?.titulo} onClick={() => abrir('inicio')} />
         <Fila icono="avisos" titulo="Notificaciones" valor={estadoAvisos} onClick={() => abrir('avisos')} />
         <label className="lista-fila">
@@ -741,77 +732,73 @@ export function Ajustes() {
     ? new Date(ajustes.ultimaCopiaEn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
     : 'Nunca';
 
-  if (esMovil) {
+  const cimaEstado = (
+    <>
+      <section className="cuentas-cima ajustes-cima" aria-label="Tu perfil">
+        <button type="button" className="ajustes-perfil" onClick={() => abrir('perfil')}>
+          <Avatar foto={yo.foto} nombre={yo.nombre} size={64} />
+          <span className="ajustes-perfil-texto">
+            <b>{ajustes.nombre.trim() || 'Tu nombre'}</b>
+            <small>{cuenta.email ?? 'Tus datos, solo en este dispositivo'}</small>
+          </span>
+          <span className="ajustes-perfil-editar">Editar</span>
+        </button>
+        {ajustes.autonomo && (
+          <button type="button" className="ajustes-negocio" onClick={() => abrir('negocio')}>
+            <Icon name="negocio" size={15} />
+            Ajustes del negocio
+            <Icon name="derecha" size={14} />
+          </button>
+        )}
+        <div className="ajustes-tema">
+          <Segmented
+            opciones={
+              [
+                { valor: 'claro', texto: 'Claro' },
+                { valor: 'oscuro', texto: 'Oscuro' },
+                { valor: 'sistema', texto: 'Automático' },
+              ] as const
+            }
+            valor={ajustes.tema ?? 'sistema'}
+            onChange={(tema) => void guardarAjustes({ tema })}
+            block
+            etiqueta="Apariencia"
+          />
+        </div>
+      </section>
+      <section className="cuentas-mes ajustes-estado" aria-label="Estado">
+        <button type="button" onClick={() => abrir('copia')}>
+          <span>Última copia</span>
+          <b>{copia}</b>
+        </button>
+        <button type="button" onClick={() => abrir('seguridad')}>
+          <span>Bloqueo</span>
+          <b>{pinActivo ? 'Activado' : 'Sin bloqueo'}</b>
+        </button>
+      </section>
+    </>
+  );
+  const hoja = (
+    <section className="cuentas-hoja ajustes-hoja">
+      <div className="ajustes-lista">{grupos}</div>
+    </section>
+  );
+
+  if (esMovil)
     return (
       <>
         <PageHeader titulo="Ajustes" />
-        <section className="cuentas-cima ajustes-cima" aria-label="Tu perfil">
-          <button type="button" className="ajustes-perfil" onClick={() => abrir('perfil')}>
-            <Avatar foto={yo.foto} nombre={yo.nombre} size={64} />
-            <span className="ajustes-perfil-texto">
-              <b>{ajustes.nombre.trim() || 'Tu nombre'}</b>
-              <small>{cuenta.email ?? 'Tus datos, solo en este dispositivo'}</small>
-            </span>
-            <span className="ajustes-perfil-editar">Editar</span>
-          </button>
-          {ajustes.autonomo && (
-            <button type="button" className="ajustes-negocio" onClick={() => abrir('negocio')}>
-              <Icon name="negocio" size={15} />
-              Ajustes del negocio
-              <Icon name="derecha" size={14} />
-            </button>
-          )}
-          <div className="ajustes-tema">
-            <Segmented
-              opciones={
-                [
-                  { valor: 'claro', texto: 'Claro' },
-                  { valor: 'oscuro', texto: 'Oscuro' },
-                  { valor: 'sistema', texto: 'Automático' },
-                ] as const
-              }
-              valor={ajustes.tema ?? 'sistema'}
-              onChange={(tema) => void guardarAjustes({ tema })}
-              block
-              etiqueta="Apariencia"
-            />
-          </div>
-        </section>
-        <section className="cuentas-mes ajustes-estado" aria-label="Estado">
-          <button type="button" onClick={() => abrir('copia')}>
-            <span>Última copia</span>
-            <b>{copia}</b>
-          </button>
-          <button type="button" onClick={() => abrir('seguridad')}>
-            <span>Bloqueo</span>
-            <b>{pinActivo ? 'Activado' : 'Sin bloqueo'}</b>
-          </button>
-        </section>
-        <section className="cuentas-hoja ajustes-hoja">
-          <div className="ajustes-lista">{grupos}</div>
-        </section>
+        {cimaEstado}
+        {hoja}
       </>
     );
-  }
-
+  // En el ordenador, tu perfil, el tema y el estado a la izquierda; los grupos de ajustes a la derecha.
   return (
     <>
       <PageHeader titulo="Ajustes" />
-      <div className="ajustes-lista">
-        <Grupo>
-          <button type="button" className="lista-fila lista-perfil" onClick={() => abrir('perfil')}>
-            <Avatar foto={yo.foto} nombre={yo.nombre} size={48} />
-            <span className="lista-texto">
-              <b>{ajustes.nombre.trim() || 'Tu nombre'}</b>
-              <small>{cuenta.email ?? 'Tus datos, solo en este dispositivo'}</small>
-            </span>
-            <span className="lista-flecha" aria-hidden="true">
-              <Icon name="derecha" size={16} />
-            </span>
-          </button>
-        </Grupo>
-
-        {grupos}
+      <div className="cuentas-escena ajustes-escena">
+        <div className="cuentas-lado">{cimaEstado}</div>
+        <div className="cuentas-cuerpo">{hoja}</div>
       </div>
     </>
   );
