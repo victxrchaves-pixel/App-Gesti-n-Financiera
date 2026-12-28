@@ -16,6 +16,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-acceso = { path = "plugins/tauri-plugin-acceso" }
+# Widgets de la pantalla de inicio del iPhone (en el escritorio no hacen nada).
+tauri-plugin-widgets = { path = "plugins/tauri-plugin-widgets" }
 tauri-plugin-notification = "2"
 tauri-plugin-haptics = "2"
 # Face ID / Touch ID para desbloquear Neto (en Windows y Linux dice que no hay).

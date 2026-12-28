@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Modal } from './Modal';
 import { MovimientoForm } from './MovimientoForm';
 import { FacturaForm } from './FacturaForm';
 import { GastoNegocioForm } from './GastoNegocioForm';
 import type { TipoMovimiento } from '../db/types';
+import { escucharAtajos } from '../lib/atajos';
 export function Atajos({ negocio }: { negocio: boolean }) {
   const [modo, abrir] = useState<TipoMovimiento | 'menu' | 'factura' | 'gastoFiscal'>();
   const cerrar = () => abrir(undefined);
+  // Un widget del iPhone pide un formulario: siempre el de lo personal.
+  useEffect(() => escucharAtajos((tipo) => abrir(tipo)), []);
   return (
     <>
       <button

@@ -16,6 +16,7 @@ import {
   normalizarCodigo,
 } from './claves';
 import { esAppIOS, esEscritorio } from './platform';
+import { todayISO } from './dates';
 
 const demo =
   import.meta.env.DEV &&
@@ -401,6 +402,14 @@ export async function claveLocal(): Promise<CryptoKey | null> {
   return g?.userId === estado.userId ? g.clave : null;
 }
 
+/** Sin sesión, el widget del iPhone deja de enseñar cifras y vuelve a «Abre Neto». */
+async function vaciarWidget() {
+  if (!esAppIOS()) return;
+  const { enviarAlWidget, instantaneaVacia } = await import('./widget');
+  const ahora = new Date();
+  await enviarAlWidget(instantaneaVacia(ahora, todayISO(ahora))).catch(() => undefined);
+}
+
 // ── Salir ────────────────────────────────────────────────────────────────────
 
 /** Cierra la sesión en este dispositivo. Los datos locales de Neto se quedan. */
@@ -409,6 +418,7 @@ export async function cerrarSesion() {
   await c.auth.signOut({ scope: 'local' });
   await local().clave.clear();
   fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false });
+  await vaciarWidget();
 }
 
 /** Borra la cuenta y todo lo guardado en el servidor. Los datos de este dispositivo se quedan. */
@@ -418,4 +428,5 @@ export async function borrarCuenta() {
   await c.auth.signOut({ scope: 'local' });
   await local().clave.clear();
   fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false });
+  await vaciarWidget();
 }

@@ -7,6 +7,7 @@
     "core:default",
     "core:window:allow-start-dragging",
     "acceso:default",
+    "widgets:default",
     "notification:default",
     "haptics:allow-impact-feedback",
     "haptics:allow-notification-feedback",

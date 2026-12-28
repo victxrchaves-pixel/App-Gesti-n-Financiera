@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-accion"
+description = "Enables the accion command without any pre-configured scope."
+commands.allow = ["accion"]
+
+[[permission]]
+identifier = "deny-accion"
+description = "Denies the accion command without any pre-configured scope."
+commands.deny = ["accion"]

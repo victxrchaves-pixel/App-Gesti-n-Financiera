@@ -1,3 +1,4 @@
+import { esAppIOS } from './lib/platform';
 import { Contactos } from './screens/Contactos';
 import { Agenda } from './screens/Agenda';
 import { demo } from './db/db';
@@ -7,6 +8,7 @@ import { Recurrentes } from './screens/Recurrentes';
 import { SavingsSync } from './ui/SavingsSync';
 import { RecurringSync } from './ui/RecurringSync';
 import { AvisosSync } from './ui/AvisosSync';
+import { WidgetSync } from './ui/WidgetSync';
 import { Metas } from './screens/Metas';
 import { Theme } from './ui/Theme';
 import { FondoApp } from './ui/FondoApp';
@@ -118,6 +120,7 @@ export function App() {
       <SavingsSync />
       <RecurringSync />
       {!demo && <AvisosSync />}
+      {!demo && esAppIOS() && <WidgetSync />}
       <ConfirmProvider>
         <Bloqueo>
           <Pantalla />

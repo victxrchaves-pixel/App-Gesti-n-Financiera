@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit -p .",
     "tauri": "tauri",
     "ios:iconos": "cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/",
+    "ios:widget": "node scripts/ios-widget.mjs",
+    "ios:preparar": "npm run ios:iconos && npm run ios:widget",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{ts,json,md}\" \".github/**/*.yml\" \"docs/**/*.md\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{ts,json,md}\" \".github/**/*.yml\" \"docs/**/*.md\""
   },
@@ -37,6 +39,7 @@
     "prettier": "3.9.10",
     "typescript": "7.0.2",
     "vite": "8.3.4",
-    "vitest": "5.0.4"
+    "vitest": "5.0.4",
+    "yaml": "^2.9.1"
   }
 }

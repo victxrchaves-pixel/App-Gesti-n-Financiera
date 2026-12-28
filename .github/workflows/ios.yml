@@ -1,12 +1,13 @@
 name: iOS
 
 # Comprueba en un Mac de GitHub que la parte nativa de la app de iPhone compila
-# (Rust y el plugin de inicio de sesión en Swift). No firma ni sube nada: eso se hace
+# (Rust, los plugins en Swift y los widgets). No firma ni sube nada: eso se hace
 # desde Xcode con la cuenta de desarrollador (ver docs/ios.md).
 on:
   push:
     paths:
       - 'src-tauri/**'
+      - 'scripts/ios-widget.mjs'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
 
@@ -36,3 +37,11 @@ jobs:
         run: cargo build --manifest-path src-tauri/Cargo.toml --lib --target aarch64-apple-ios
       - name: Simulador
         run: cargo build --manifest-path src-tauri/Cargo.toml --lib --target aarch64-apple-ios-sim
+      - name: Widgets (proyecto de Xcode y Swift)
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          npx tauri ios init --ci
+          npm run ios:widget
+          xcodebuild -project src-tauri/gen/apple/*.xcodeproj -target NetoWidget \
+            -sdk iphonesimulator -configuration debug CODE_SIGNING_ALLOWED=NO build | tail -40
+          test "${PIPESTATUS[0]}" -eq 0

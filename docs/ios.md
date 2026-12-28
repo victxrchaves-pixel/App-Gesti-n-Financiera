@@ -8,7 +8,7 @@ guardan en el iPhone y, con cuenta de Google, se sincronizan cifrados con el ord
 1. **Xcode** desde la App Store. Ábrelo una vez, acepta la licencia y en
    Xcode › Ajustes › Components descarga la plataforma **iOS**.
 2. **Homebrew** (si no lo tienes): https://brew.sh
-3. **Node.js 22 y CocoaPods**: `brew install node@22 cocoapods`
+3. **Node.js 22, CocoaPods y XcodeGen**: `brew install node@22 cocoapods xcodegen`
 4. **Rust**: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
    y, en una Terminal nueva, `rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios`
 
@@ -22,6 +22,9 @@ No hace falta su contraseña: te invita con tu propio Apple ID.
 2. Tú aceptas el email de Apple y añades tu Apple ID en **Xcode › Ajustes › Cuentas**.
 3. Él (o tú, si tienes el acceso a certificados) registra el identificador **`es.neto.app`** en
    developer.apple.com › Identifiers y crea la app en **App Store Connect › Apps › +**.
+   Para los widgets hacen falta también el identificador **`es.neto.app.widget`** y el grupo
+   de apps **`group.es.neto.app`** (Identifiers › App Groups), marcado en los dos
+   identificadores. Con la firma automática de Xcode se suelen crear solos al compilar.
 4. Apunta el **Team ID** (10 caracteres, en developer.apple.com › Account › Membership).
    No es secreto.
 
@@ -39,7 +42,7 @@ git checkout claude/busy-babbage-vt67in
 npm ci
 export APPLE_DEVELOPMENT_TEAM=TU_TEAM_ID
 npm run tauri ios init
-npm run ios:iconos
+npm run ios:preparar
 npm run tauri ios dev
 ```
 
@@ -51,8 +54,9 @@ npm run tauri ios dev
 
 `npm run tauri ios init` solo hace falta la primera vez o cuando cambie la configuración
 de `src-tauri` (crea `src-tauri/gen/apple`, que no se sube al repositorio). Después de
-`init` hay que ejecutar siempre `npm run ios:iconos`: `init` pone iconos de serie y este
-comando copia los de Neto (`src-tauri/icons/ios`). Si el simulador sigue mostrando el
+`init` hay que ejecutar siempre `npm run ios:preparar`: `init` pone iconos de serie y no
+sabe de widgets, y este comando copia los iconos de Neto (`src-tauri/icons/ios`) y añade los
+widgets al proyecto de Xcode (`scripts/ios-widget.mjs`). Si el simulador sigue mostrando el
 icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`.
 
 ## 4. Qué comprobar en el iPhone
@@ -67,10 +71,23 @@ icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`
   y **Non-matching Face** deja escribir el PIN. La primera vez iOS pregunta si Neto puede usar
   Face ID.
 
+- Widgets: mantén pulsado el fondo de la pantalla de inicio › **Editar › Añadir widget** › Neto.
+  Hay tres:
+  - **Acciones rápidas**: el mediano tiene Gasto, Ingreso y Mover; cada uno abre su formulario.
+    El pequeño y el de la pantalla bloqueada son un solo botón: mantenlo pulsado › **Editar
+    widget** para elegir cuál.
+  - **Lo que te queda**: lo que te queda del presupuesto del mes (o, sin presupuestos, de lo que
+    ha entrado), con su barra. También para la pantalla bloqueada.
+  - **Próximos pagos**: los siguientes recibos y suscripciones, con su fecha.
+
+  Las cifras salen después de abrir Neto una vez (la app se las deja al widget) y se ocultan
+  con el iPhone bloqueado. Al cerrar sesión, el widget vuelve a «Abre Neto». En el simulador
+  los widgets se añaden igual, desde la pantalla de inicio.
+
 ## 5. Subir a TestFlight
 
 1. Sube el número de versión en `src-tauri/tauri.conf.json` (`version`) en cada subida.
-2. Comprueba que el icono es el de Neto (`npm run ios:iconos` si regeneraste el proyecto) y crea el paquete:
+2. Comprueba que el icono es el de Neto (`npm run ios:preparar` si regeneraste el proyecto) y crea el paquete:
 
    ```bash
    npm run tauri ios build -- --export-method app-store-connect
@@ -107,4 +124,14 @@ icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`
 - `src-tauri/plugins/tauri-plugin-acceso`: inicio de sesión con `ASWebAuthenticationSession`.
   Google no deja entrar desde una vista web incrustada y Apple no acepta mandar a Safari.
   La vuelta es `es.neto.app://auth`, que está en la lista permitida de Supabase.
-- `.github/workflows/ios.yml`: compila la parte nativa en un Mac de GitHub cuando cambia `src-tauri`.
+- Widgets (iOS 17 o posterior; en iOS 16 la app va sin ellos):
+  - `src-tauri/ios-widget/NetoWidget`: los widgets en SwiftUI y WidgetKit.
+  - `scripts/ios-widget.mjs`: los añade al proyecto que genera `tauri ios init` y da a la app
+    y al widget el grupo `group.es.neto.app`.
+  - `src-tauri/plugins/tauri-plugin-widgets`: la app deja en ese grupo una foto pequeña de sus
+    cifras (lo que queda este mes y los próximos pagos; nada de movimientos ni cuentas), y
+    atiende los enlaces `neto://…` con los que los botones del widget abren Neto
+    (`CFBundleURLTypes` en `Info.ios.plist`). La foto la calcula `src/lib/widget.ts`.
+- `.github/workflows/ios.yml`: compila la parte nativa en un Mac de GitHub cuando cambia
+  `src-tauri`, incluidos los widgets (genera el proyecto, añade los widgets y compila su
+  objetivo para el simulador, sin firmar).

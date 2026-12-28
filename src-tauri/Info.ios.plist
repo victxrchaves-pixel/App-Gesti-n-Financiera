@@ -13,6 +13,18 @@
 	<!-- Lo muestra iOS la primera vez que Neto pide Face ID para desbloquearse. -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>Neto usa Face ID para desbloquearse sin escribir el PIN.</string>
+	<!-- Los botones de los widgets abren Neto con «neto://nuevo/gasto», «neto://ir/presupuestos»… -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>es.neto.app.widget</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>neto</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Neto</string>
 </dict>
