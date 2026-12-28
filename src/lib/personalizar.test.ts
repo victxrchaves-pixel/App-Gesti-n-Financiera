@@ -11,15 +11,15 @@ import {
 describe('personalizar Inicio', () => {
   it('sin perfil deja el orden de siempre', () => {
     expect(ordenWidgets()).toEqual(['disponible', 'gastado', 'ahorro', 'balance']);
-    expect(accesoRapido().texto).toBe('Presupuesto');
+    expect(accesoRapido().texto).toBe('Metas');
   });
   it('pone primero lo que más importa', () => {
     expect(ordenWidgets({ usos: [], prioridad: 'ahorrar' })).toEqual(['ahorro', 'disponible', 'gastado', 'balance']);
     expect(ordenWidgets({ usos: [], prioridad: 'patrimonio' })[0]).toBe('balance');
   });
-  it('elige el acceso rápido por prioridad y después por uso', () => {
-    expect(accesoRapido({ usos: ['inversion'], prioridad: 'pagos' }).href).toBe('#/recurrentes');
-    expect(accesoRapido({ usos: ['gastos', 'inversion'], prioridad: 'patrimonio' }).href).toBe('#/inversion');
+  it('el acceso rápido es siempre Metas, elija lo que elija en el alta', () => {
+    expect(accesoRapido({ usos: ['inversion'], prioridad: 'pagos' }).href).toBe('#/metas');
+    expect(accesoRapido({ usos: ['presupuestos'], prioridad: 'gastar' }).texto).toBe('Metas');
     expect(accesoRapido({ usos: ['ahorro'], prioridad: null }).href).toBe('#/metas');
   });
   it('solo propone el presupuesto a quien le sirve', () => {

@@ -33,24 +33,19 @@ export function ordenWidgets(perfil?: PerfilUso | null): Widget[] {
 }
 
 export interface AccesoRapido {
-  icono: 'presupuestos' | 'metas' | 'inversion' | 'recurrentes';
+  icono: 'metas';
   texto: string;
   href: string;
 }
-const ACCESOS: Record<'presupuestos' | 'ahorro' | 'inversion' | 'recurrentes', AccesoRapido> = {
-  presupuestos: { icono: 'presupuestos', texto: 'Presupuesto', href: '#/presupuestos' },
-  ahorro: { icono: 'metas', texto: 'Metas', href: '#/metas' },
-  inversion: { icono: 'inversion', texto: 'Inversión', href: '#/inversion' },
-  recurrentes: { icono: 'recurrentes', texto: 'Pagos', href: '#/recurrentes' },
-};
+const METAS: AccesoRapido = { icono: 'metas', texto: 'Metas', href: '#/metas' };
 
-/** Cuarto botón redondo de Inicio: lo que más importa; si no, lo primero que se eligió usar. */
+/**
+ * Cuarto botón de Inicio, junto a Gasto, Ingreso y Mover: siempre Metas, igual en todos los
+ * dispositivos. A Presupuestos se llega desde su ficha, justo encima.
+ */
 export function accesoRapido(perfil?: PerfilUso | null): AccesoRapido {
-  if (perfil?.prioridad === 'ahorrar') return ACCESOS.ahorro;
-  if (perfil?.prioridad === 'pagos') return ACCESOS.recurrentes;
-  if (perfil?.prioridad === 'gastar') return ACCESOS.presupuestos;
-  const uso = perfil?.usos.find((u): u is keyof typeof ACCESOS => u in ACCESOS);
-  return uso ? ACCESOS[uso] : ACCESOS.presupuestos;
+  void perfil;
+  return METAS;
 }
 
 /** ¿Merece la pena el paso del presupuesto en el alta? */
