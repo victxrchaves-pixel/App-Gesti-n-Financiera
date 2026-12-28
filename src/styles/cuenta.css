@@ -608,13 +608,14 @@
   padding: 0;
 }
 .alta {
-  --alta-arriba: calc(var(--titlebar-h, 0px) + env(safe-area-inset-top, 0px));
+  /* Un solo hueco: la isla del iPhone o la barra de título del Mac (antes se sumaban los dos). */
+  --alta-arriba: max(var(--titlebar-h, 0px), env(safe-area-inset-top, 0px));
   --alta-ancho: 576px;
   width: 100%;
   max-width: calc(var(--alta-ancho) + 44px);
   min-height: 100dvh;
   margin-inline: auto;
-  padding: calc(var(--alta-arriba) + 82px) 22px calc(env(safe-area-inset-bottom, 0px) + 110px);
+  padding: calc(var(--alta-arriba) + 80px) 22px calc(env(safe-area-inset-bottom, 0px) + 110px);
 }
 .alta-arriba,
 .alta-paso .modal-footer.alta-pie {
@@ -633,8 +634,10 @@
 }
 .alta-arriba {
   top: 0;
-  padding-top: calc(var(--alta-arriba) + 10px);
-  padding-bottom: 10px;
+  padding-top: calc(var(--alta-arriba) + 6px);
+  padding-bottom: 12px;
+  /* Opaca, del color del fondo: lo que sube al desplazar desaparece bajo la barra, sin verse en dos capas. */
+  background: var(--bg-app);
 }
 /* Volver · progreso · Saltar, en una fila. */
 .alta-arriba-fila {
@@ -953,7 +956,7 @@
   max-width: 480px;
   min-height: 100dvh;
   margin-inline: auto;
-  padding: calc(var(--titlebar-h, 0px) + env(safe-area-inset-top, 0px) + 14px) 22px
+  padding: calc(max(var(--titlebar-h, 0px), env(safe-area-inset-top, 0px)) + 14px) 22px
     calc(env(safe-area-inset-bottom, 0px) + 14px);
   overflow: hidden;
 }

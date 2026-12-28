@@ -532,6 +532,7 @@ button.lista-fila:focus-visible {
 /* Aviso «Configura tu negocio» en el Inicio personal. */
 .aviso-negocio {
   display: flex;
+  margin-bottom: 16px;
   align-items: center;
   gap: 14px;
   width: 100%;
