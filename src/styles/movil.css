@@ -4209,3 +4209,65 @@ form.rapido {
     grid-area: boton;
   }
 }
+
+/* ── Suscripciones en el móvil: lo que cuestan arriba, las que tocan revisar primero ── */
+@media (max-width: 640px) {
+  .susc-hoja .recur-seccion {
+    margin-top: 18px;
+  }
+  .susc-hoja .movs-buscar + .movs-tipos {
+    margin-top: 10px;
+  }
+  .susc-fila .service-icon,
+  .susc-servicio .service-icon {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 12px;
+  }
+  .susc-revisar .neg-factura-vence {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .susc-catalogo .movs-tipos {
+    margin-bottom: 10px;
+  }
+  .susc-servicios {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .susc-servicio {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 8px;
+    min-height: 92px;
+    padding: 14px 6px 12px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .susc-servicio:active {
+    transform: scale(0.97);
+  }
+  .susc-servicio > span:last-child {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .susc-otro {
+    background: var(--hoja-fondo);
+    color: var(--text);
+  }
+}

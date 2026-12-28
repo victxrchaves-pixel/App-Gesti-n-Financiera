@@ -145,7 +145,7 @@ export function Movimientos() {
     const balance = totales.ingresos - totales.gastos;
     return (
       <>
-        <PageHeader titulo="Movimientos" subtitulo={espacio === 'negocio' ? 'Las cuentas del negocio.' : undefined} />
+        <PageHeader titulo="Movimientos" />
         {avisoFuturo}
         <section className="movs-cima" aria-label="Resumen">
           <div className="movs-cima-fila">

@@ -13,6 +13,8 @@ import { PageHeader } from '../layout/Shell';
 import { Icon } from '../ui/Icon';
 import { Modal, useConfirm, useToast } from '../ui/Modal';
 import { AmountInput, useAmountField } from '../ui/AmountInput';
+import { Cifra } from '../ui/Panel';
+import { useEsMovil } from '../ui/hoja';
 
 export function FormularioSuscripcion({
   actual,
@@ -299,6 +301,7 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
   const [busy, setBusy] = useState<string | null>(null);
   const avisar = useToast();
   const confirmar = useConfirm();
+  const movil = useEsMovil();
   const categorias = [...new Set([...config.suscripciones.categorias, ...lista.map((s) => s.categoria)])];
   const activas = lista.filter((s) => s.estado === 'activa');
   const hoy = todayISO();
@@ -309,6 +312,266 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
       (!estado || s.estado === estado) &&
       `${s.nombre} ${s.nota}`.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()),
   );
+  const porPeriodo = (s: Suscripcion) =>
+    s.periodo === 'mensual' ? 'mes' : s.periodo === 'anual' ? 'año' : 'trimestre';
+  async function avanzar(s: Suscripcion) {
+    if (busy) return;
+    if (
+      !(await confirmar({
+        titulo: 'Avanzar renovación',
+        mensaje: `Se avanzará una cuota desde el ${shortDate(s.proximaFecha)}. Revisa que la renovación de «${s.nombre}» ya se haya producido. No se añadirá un gasto a tus movimientos.`,
+        confirmar: 'Avanzar fecha',
+      }))
+    )
+      return;
+    setBusy(s.id);
+    try {
+      await renovarSuscripcion(s.id, s.proximaFecha);
+      avisar('Próxima renovación actualizada');
+    } catch (e) {
+      avisar(e instanceof Error ? e.message : 'No se pudo actualizar.');
+    } finally {
+      setBusy(null);
+    }
+  }
+  const formulario = form && (
+    <FormularioSuscripcion
+      actual={form.actual}
+      servicioInicial={form.servicioInicial}
+      ambito={ambito}
+      categorias={categorias}
+      cerrar={() => setForm(null)}
+    />
+  );
+
+  if (movil) {
+    const alMes = activas.reduce((n, x) => n + costeMensual(x), 0);
+    const ordenadas = [...visibles].sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha));
+    const revisar = estado === 'activa' ? ordenadas.filter((x) => x.proximaFecha <= hoy) : [];
+    const resto = ordenadas.filter((x) => !revisar.includes(x));
+    const proxima = [...activas].sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))[0];
+    const presentes = [...new Set(lista.map((x) => x.categoria))];
+    const porRevisar = activas.filter((x) => x.proximaFecha <= hoy).length;
+    const fila = (x: Suscripcion) => (
+      <button key={x.id} type="button" className="contacto-fila susc-fila" onClick={() => setForm({ actual: x })}>
+        <ServiceIcon id={x.servicioId} nombre={x.nombre} />
+        <span className="contacto-texto">
+          <b>{x.nombre}</b>
+          <small>
+            {x.estado === 'activa'
+              ? `Renueva el ${shortDate(x.proximaFecha)}`
+              : x.estado === 'pausada'
+                ? 'Pausada'
+                : 'Cancelada'}
+            {' · '}
+            {x.categoria}
+          </small>
+        </span>
+        <span className="contacto-cifras">
+          <Cifra className="contacto-cifra" cents={x.importe} />
+          <small>al {porPeriodo(x)}</small>
+        </span>
+      </button>
+    );
+    const grupos = [...new Set(SERVICIOS.map((x) => x.grupo))];
+    return (
+      <>
+        <PageHeader
+          titulo="Suscripciones"
+          acciones={
+            <button type="button" className="cuentas-nueva" aria-label="Nueva suscripción" onClick={() => setForm({})}>
+              <Icon name="mas" size={20} />
+            </button>
+          }
+        />
+        <section className="cuentas-cima" aria-label="Lo que te cuestan">
+          <div className="cuentas-cima-fila">
+            <span>{ambito === 'negocio' ? 'Le cuestan al negocio cada mes' : 'Te cuestan cada mes'}</span>
+          </div>
+          <div className="cuentas-cima-fila cuentas-cima-cifras">
+            <Cifra className="cuentas-cifra" cents={alMes} />
+          </div>
+          <p className="neg-nota">
+            {activas.length} {activas.length === 1 ? 'activa' : 'activas'}
+            {porRevisar > 0 && (
+              <>
+                {' · '}
+                <span className="facturas-vencidas">{porRevisar} por revisar</span>
+              </>
+            )}
+          </p>
+        </section>
+
+        <section className="cuentas-mes" aria-label="Resumen">
+          <div>
+            <span>Al año</span>
+            <Cifra className="cuentas-mes-cifra" cents={activas.reduce((n, x) => n + costeAnual(x), 0)} />
+          </div>
+          <div>
+            <span>{proxima ? `Próxima · ${shortDate(proxima.proximaFecha)}` : 'Próxima'}</span>
+            {proxima ? (
+              <Cifra className="cuentas-mes-cifra" cents={proxima.importe} />
+            ) : (
+              <strong className="cuentas-mes-cifra">—</strong>
+            )}
+          </div>
+        </section>
+
+        <section className="cuentas-hoja susc-hoja" aria-label="Mis suscripciones">
+          {lista.length > 0 && (
+            <>
+              <div className="movs-buscar">
+                <input
+                  type="search"
+                  className="input input-search"
+                  placeholder="Buscar suscripción"
+                  aria-label="Buscar suscripciones"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  enterKeyHint="search"
+                />
+              </div>
+              <div className="movs-tipos" role="group" aria-label="Estado">
+                {(
+                  [
+                    ['activa', 'Activas'],
+                    ['pausada', 'Pausadas'],
+                    ['cancelada', 'Canceladas'],
+                    ['', 'Todas'],
+                  ] as const
+                ).map(([v, t]) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className="chip"
+                    aria-pressed={estado === v}
+                    onClick={() => setEstado(v)}
+                  >
+                    {t}
+                  </button>
+                ))}
+                {presentes.length > 1 &&
+                  presentes.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className="chip"
+                      aria-pressed={categoria === c}
+                      onClick={() => setCategoria(categoria === c ? '' : c)}
+                    >
+                      {c}
+                    </button>
+                  ))}
+              </div>
+            </>
+          )}
+          {!visibles.length ? (
+            <div className="cuentas-vacio">
+              <strong>{lista.length ? 'Nada con estos filtros' : 'Ten tus renovaciones a mano'}</strong>
+              <span>
+                {lista.length
+                  ? 'Prueba con otro estado o categoría.'
+                  : 'Elige un servicio aquí abajo o pulsa + para apuntar cualquier cuota.'}
+              </span>
+            </div>
+          ) : (
+            <>
+              {revisar.length > 0 && (
+                <section className="recur-seccion" aria-label="Por revisar">
+                  <h2 className="recur-grupo">
+                    <span>
+                      Por revisar <small>{revisar.length}</small>
+                    </span>
+                  </h2>
+                  <div className="neg-facturas">
+                    {revisar.map((x) => (
+                      <div key={x.id} className="neg-factura susc-revisar" data-estado="vencida">
+                        <button type="button" className="neg-factura-texto" onClick={() => setForm({ actual: x })}>
+                          <b>{x.nombre}</b>
+                          <small>
+                            <span className="neg-factura-vence">Tocaba el {shortDate(x.proximaFecha)}</span>
+                          </small>
+                        </button>
+                        <Cifra className="neg-factura-cifra" cents={x.importe} />
+                        <button
+                          type="button"
+                          className="neg-cobrar"
+                          disabled={busy === x.id}
+                          aria-label={`Avanzar la renovación de ${x.nombre}`}
+                          onClick={() => avanzar(x)}
+                        >
+                          <Icon name="check" size={14} />
+                          Ya se cobró
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {resto.length > 0 && (
+                <section className="recur-seccion" aria-label="Suscripciones">
+                  <h2 className="recur-grupo">
+                    <span>
+                      {estado === 'activa'
+                        ? 'Próximas'
+                        : estado === 'pausada'
+                          ? 'Pausadas'
+                          : estado === 'cancelada'
+                            ? 'Canceladas'
+                            : 'Todas'}{' '}
+                      <small>{resto.length}</small>
+                    </span>
+                    <Cifra className="recur-grupo-cifra" cents={resto.reduce((n, x) => n + costeMensual(x), 0)} />
+                  </h2>
+                  <div className="contactos-filas">{resto.map(fila)}</div>
+                </section>
+              )}
+            </>
+          )}
+
+          <section className="recur-seccion susc-catalogo" aria-label="Añade un servicio">
+            <h2 className="recur-grupo">
+              <span>Añade un servicio</span>
+            </h2>
+            <div className="movs-tipos" role="group" aria-label="Tipo de servicio">
+              {grupos.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  className="chip"
+                  aria-pressed={grupoServicios === g}
+                  onClick={() => setGrupoServicios(g)}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+            <div className="susc-servicios">
+              {SERVICIOS.filter((x) => x.grupo === grupoServicios).map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  className="susc-servicio"
+                  onClick={() => setForm({ servicioInicial: x.id })}
+                >
+                  <ServiceIcon id={x.id} nombre={x.nombre} />
+                  <span>{x.nombre}</span>
+                </button>
+              ))}
+              <button type="button" className="susc-servicio" onClick={() => setForm({})}>
+                <span className="service-icon susc-otro" aria-hidden="true">
+                  <Icon name="mas" size={18} />
+                </span>
+                <span>Otro</span>
+              </button>
+            </div>
+          </section>
+        </section>
+        {formulario}
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
@@ -447,30 +710,7 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
                       Editar
                     </button>
                     {s.estado === 'activa' && (
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        disabled={busy === s.id}
-                        onClick={async () => {
-                          if (busy) return;
-                          if (
-                            !(await confirmar({
-                              titulo: 'Avanzar renovación',
-                              mensaje: `Se avanzará una cuota desde el ${shortDate(s.proximaFecha)}. Revisa que la renovación de «${s.nombre}» ya se haya producido. No se añadirá un gasto a tus movimientos.`,
-                              confirmar: 'Avanzar fecha',
-                            }))
-                          )
-                            return;
-                          setBusy(s.id);
-                          try {
-                            await renovarSuscripcion(s.id, s.proximaFecha);
-                            avisar('Próxima renovación actualizada');
-                          } catch (e) {
-                            avisar(e instanceof Error ? e.message : 'No se pudo actualizar.');
-                          } finally {
-                            setBusy(null);
-                          }
-                        }}
-                      >
+                      <button className="btn btn-secondary btn-sm" disabled={busy === s.id} onClick={() => avanzar(s)}>
                         Avanzar fecha
                       </button>
                     )}
@@ -514,15 +754,7 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
           </div>
         </section>
       </div>
-      {form && (
-        <FormularioSuscripcion
-          actual={form.actual}
-          servicioInicial={form.servicioInicial}
-          ambito={ambito}
-          categorias={categorias}
-          cerrar={() => setForm(null)}
-        />
-      )}
+      {formulario}
     </>
   );
 }
