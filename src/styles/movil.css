@@ -7419,7 +7419,7 @@ form.rapido {
     opacity: 0.85;
   }
 }
-/* Las acciones del Inicio en el ordenador, la mitad de grandes: cada botón a su medida, juntos en el
+/* Las acciones del Inicio en el ordenador, más pequeñas que antes: cada botón a su medida, juntos en el
    centro, en lugar de repartirse todo el ancho. */
 @media (min-width: 641px) {
   .inicio-banda {
@@ -7429,17 +7429,17 @@ form.rapido {
     gap: 8px;
   }
   .inicio-accion {
-    gap: 7px;
-    height: 36px;
-    padding: 0 14px 0 4px;
-    font-size: 14px;
+    gap: 8px;
+    height: 43px;
+    padding: 0 17px 0 5px;
+    font-size: 16.5px;
   }
   .inicio-accion-icono {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
   }
   .inicio-accion-icono svg {
-    width: 15px;
-    height: 15px;
+    width: 18px;
+    height: 18px;
   }
 }
