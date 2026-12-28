@@ -38,7 +38,7 @@ struct Proveedor: TimelineProvider {
   }
 }
 
-// MARK: - Acciones rápidas: Gasto, Ingreso y Mover
+// MARK: - Acciones rápidas: el mes arriba y Gasto, Ingreso y Mover abajo
 
 enum AccionRapida: String, AppEnum {
   case gasto, ingreso, transferencia
@@ -57,11 +57,12 @@ enum AccionRapida: String, AppEnum {
   }
   var icono: String {
     switch self {
-    case .gasto: return "arrow.up.right"
-    case .ingreso: return "arrow.down.left"
+    case .gasto: return "minus"
+    case .ingreso: return "plus"
     case .transferencia: return "arrow.left.arrow.right"
     }
   }
+  var etiqueta: String { self == .transferencia ? "Mover dinero" : "Nuevo \(texto.lowercased())" }
   var enlace: URL { URL(string: "neto://nuevo/\(rawValue)")! }
 }
 
@@ -76,15 +77,29 @@ struct ElegirAccion: WidgetConfigurationIntent {
 struct EntradaAccion: TimelineEntry {
   let date: Date
   let accion: AccionRapida
+  let datos: Instantanea?
 }
 
 struct ProveedorAcciones: AppIntentTimelineProvider {
-  func placeholder(in context: Context) -> EntradaAccion { EntradaAccion(date: Date(), accion: .gasto) }
+  func placeholder(in context: Context) -> EntradaAccion {
+    EntradaAccion(date: Date(), accion: .gasto, datos: .ejemplo)
+  }
   func snapshot(for configuration: ElegirAccion, in context: Context) async -> EntradaAccion {
-    EntradaAccion(date: Date(), accion: configuration.accion)
+    EntradaAccion(
+      date: Date(), accion: configuration.accion,
+      datos: context.isPreview ? (Instantanea.leer() ?? .ejemplo) : Instantanea.leer())
   }
   func timeline(for configuration: ElegirAccion, in context: Context) async -> Timeline<EntradaAccion> {
-    Timeline(entries: [EntradaAccion(date: Date(), accion: configuration.accion)], policy: .never)
+    let ahora = Date()
+    let datos = Instantanea.leer()
+    // A medianoche cambia el día marcado en las barras; las cifras nuevas las trae la app.
+    let manana = Calendar.current.startOfDay(for: ahora.addingTimeInterval(86_400))
+    return Timeline(
+      entries: [
+        EntradaAccion(date: ahora, accion: configuration.accion, datos: datos),
+        EntradaAccion(date: manana, accion: configuration.accion, datos: datos),
+      ],
+      policy: .after(manana))
   }
 }
 
@@ -94,7 +109,7 @@ struct AccionesWidget: Widget {
       VistaAcciones(entrada: $0)
     }
     .configurationDisplayName("Acciones rápidas")
-    .description("Apunta un gasto, un ingreso o mueve dinero sin buscar la app.")
+    .description("Lo que te queda este mes y un toque para apuntar un gasto, un ingreso o mover dinero.")
     .supportedFamilies([.systemMedium, .systemSmall, .accessoryCircular])
   }
 }
@@ -103,6 +118,8 @@ struct VistaAcciones: View {
   @Environment(\.widgetFamily) private var familia
   let entrada: EntradaAccion
 
+  private var datos: Instantanea? { vigente(entrada.datos, en: entrada.date) }
+
   var body: some View {
     switch familia {
     case .accessoryCircular:
@@ -110,44 +127,74 @@ struct VistaAcciones: View {
         AccessoryWidgetBackground()
         Image(systemName: "plus").font(.title2.weight(.semibold))
       }
-      .accessibilityLabel("Nuevo \(entrada.accion.texto.lowercased())")
+      .accessibilityLabel(entrada.accion.etiqueta)
       .widgetURL(entrada.accion.enlace)
       .containerBackground(for: .widget) { Color.clear }
     case .systemSmall:
-      // El pequeño es un solo botón (iOS no deja poner varios); se elige cuál al editar el widget.
+      // El pequeño es un solo toque (iOS no deja varios): abre la acción elegida al editar el widget.
       VStack(alignment: .leading, spacing: 0) {
-        Image(systemName: "plus")
-          .font(.title3.weight(.semibold))
-          .foregroundColor(Color(uiColor: .systemBackground))
-          .frame(width: 44, height: 44)
-          .background(Circle().fill(Color.primary))
-        Spacer(minLength: 0)
-        Text("Nuevo").font(.subheadline).foregroundColor(.secondary)
-        Text(entrada.accion == .transferencia ? "Mover dinero" : entrada.accion.texto)
-          .font(.title3.weight(.semibold))
+        mes(tamano: 22)
+        Spacer(minLength: 8)
+        HStack(spacing: 6) {
+          Image(systemName: entrada.accion.icono).font(.footnote.weight(.bold))
+          Text(entrada.accion == .transferencia ? "Mover dinero" : entrada.accion.texto)
+            .font(.subheadline.weight(.semibold))
+        }
+        .foregroundColor(Color(uiColor: .systemBackground))
+        .frame(maxWidth: .infinity)
+        .frame(height: 36)
+        .background(Capsule().fill(Color.primary))
+        .accessibilityLabel(entrada.accion.etiqueta)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .widgetURL(entrada.accion.enlace)
       .fondoNeto()
     default:
-      VStack(alignment: .leading, spacing: 10) {
-        Text("Apuntar").font(.subheadline.weight(.semibold)).foregroundColor(.secondary)
+      VStack(alignment: .leading, spacing: 0) {
+        mes(tamano: 30)
+        Spacer(minLength: 10)
         HStack(spacing: 8) {
           ForEach([AccionRapida.gasto, .ingreso, .transferencia], id: \.self) { a in
             Link(destination: a.enlace) {
-              VStack(spacing: 8) {
-                Image(systemName: a.icono).font(.title3.weight(.semibold))
+              HStack(spacing: 6) {
+                Image(systemName: a.icono).font(.footnote.weight(.bold))
                 Text(a.texto).font(.subheadline.weight(.semibold))
               }
-              .frame(maxWidth: .infinity, maxHeight: .infinity)
-              .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(uiColor: .tertiarySystemFill)))
+              .frame(maxWidth: .infinity)
+              .frame(height: 40)
+              .background(Capsule().fill(Color(uiColor: .tertiarySystemFill)))
             }
-            .accessibilityLabel(a == .transferencia ? "Mover dinero" : "Nuevo \(a.texto.lowercased())")
+            .accessibilityLabel(a.etiqueta)
           }
         }
+        .foregroundColor(.primary)
       }
-      .foregroundColor(.primary)
       .fondoNeto()
+    }
+  }
+
+  /// Arriba: lo que te queda y las barras de lo gastado cada día. En el mediano, las barras van al
+  /// lado de la cifra; en el pequeño, debajo.
+  @ViewBuilder
+  private func mes(tamano: CGFloat) -> some View {
+    if let d = datos {
+      let barras = BarrasMes(dias: d.dias ?? [], hoy: diaDelMes(entrada.date))
+      if familia == .systemSmall {
+        VStack(alignment: .leading, spacing: 8) {
+          ResumenMes(datos: d, tamano: tamano)
+          barras.frame(height: 24)
+        }
+      } else {
+        HStack(alignment: .bottom, spacing: 16) {
+          ResumenMes(datos: d, tamano: tamano)
+          Spacer(minLength: 0)
+          barras.frame(width: 140, height: 46)
+        }
+      }
+    } else {
+      VStack(alignment: .leading, spacing: 2) {
+        Text("Neto").font(.headline)
+        Text("Abre Neto para ver tu mes").font(.caption).foregroundColor(.secondary).lineLimit(2)
+      }
     }
   }
 }
@@ -168,10 +215,7 @@ struct VistaMes: View {
   let entrada: Entrada
 
   /// Las cifras solo valen en su mes: el día 1 se espera a que la app deje las nuevas.
-  private var datos: Instantanea? {
-    guard let d = entrada.datos, d.conDatos, d.hoy.prefix(7) == diaISO(entrada.date).prefix(7) else { return nil }
-    return d
-  }
+  private var datos: Instantanea? { vigente(entrada.datos, en: entrada.date) }
 
   var body: some View {
     Group {

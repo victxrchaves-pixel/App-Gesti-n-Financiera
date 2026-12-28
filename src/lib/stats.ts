@@ -70,6 +70,27 @@ export function serieMensual(
   return meses.map((mes) => acc.get(mes)!);
 }
 
+/**
+ * Lo que salió cada día del mes `mes` (AAAA-MM), uno por día, del 1 al último. Los días después de
+ * `hasta` quedan a 0. Cuenta como `resumenMes`: las devoluciones restan y las transferencias no salen.
+ */
+export function gastosPorDia(
+  movimientos: Movimiento[],
+  cuentas: Cuenta[],
+  mes: string,
+  hasta: string,
+  ambito: Ambito = 'personal',
+): number[] {
+  const [a, m] = mes.split('-').map(Number);
+  const dias = new Array<number>(new Date(Date.UTC(a, m, 0)).getUTCDate()).fill(0);
+  const ambitoDe = indiceAmbitos(cuentas);
+  for (const mv of movimientos) {
+    if (!mv.fecha.startsWith(`${mes}-`) || mv.fecha > hasta) continue;
+    dias[Number(mv.fecha.slice(8, 10)) - 1] += clasificar(mv, ambitoDe, ambito).gasto;
+  }
+  return dias;
+}
+
 export function ultimosMeses(
   movimientos: Movimiento[],
   cuentas: Cuenta[],

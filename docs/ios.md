@@ -73,9 +73,9 @@ icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`
 
 - Widgets: mantén pulsado el fondo de la pantalla de inicio › **Editar › Añadir widget** › Neto.
   Hay tres:
-  - **Acciones rápidas**: el mediano tiene Gasto, Ingreso y Mover; cada uno abre su formulario.
-    El pequeño y el de la pantalla bloqueada son un solo botón: mantenlo pulsado › **Editar
-    widget** para elegir cuál.
+  - **Acciones rápidas**: arriba, lo que te queda este mes y unas barras con lo que has gastado
+    cada día; abajo, Gasto, Ingreso y Mover, que abren su formulario. El pequeño y el de la
+    pantalla bloqueada tienen un solo botón: mantenlo pulsado › **Editar widget** para elegir cuál.
   - **Lo que te queda**: lo que te queda del presupuesto del mes (o, sin presupuestos, de lo que
     ha entrado), con su barra. También para la pantalla bloqueada.
   - **Próximos pagos**: los siguientes recibos y suscripciones, con su fecha.

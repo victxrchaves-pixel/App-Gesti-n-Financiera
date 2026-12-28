@@ -9,7 +9,7 @@
 import type { Cuenta, Movimiento, PagoFijo, Presupuesto, Suscripcion, TipoMovimiento } from '../db/types';
 import { gastosPresupuesto, resumenPresupuestos } from './budgets';
 import { addDays, monthKey, monthLabel } from './dates';
-import { resumenMes } from './stats';
+import { gastosPorDia, resumenMes } from './stats';
 
 export interface PagoWidget {
   nombre: string;
@@ -32,6 +32,8 @@ export interface InstantaneaWidget {
   /** El total del que sale lo que queda: la suma de los presupuestos o lo que ha entrado. */
   base: number;
   gastado: number;
+  /** Lo que salió cada día de este mes, del 1 al último (los que faltan, a 0). Céntimos. */
+  dias: number[];
   conPresupuesto: boolean;
   /** Hay cuentas personales: si no, el widget invita a abrir Neto. */
   conDatos: boolean;
@@ -92,6 +94,7 @@ export function calcularInstantanea(d: DatosWidget): InstantaneaWidget {
     queda,
     base,
     gastado,
+    dias: gastosPorDia(d.movimientos, d.cuentas, mes, d.hoy),
     conPresupuesto: presupuestos.length > 0,
     conDatos: personales.size > 0,
     proximos,
@@ -108,6 +111,7 @@ export function instantaneaVacia(ahora: Date, hoy: string): InstantaneaWidget {
     queda: 0,
     base: 0,
     gastado: 0,
+    dias: [],
     conPresupuesto: false,
     conDatos: false,
     proximos: [],

@@ -54,6 +54,15 @@ describe('la foto del widget', () => {
     expect(i.conDatos).toBe(true);
   });
 
+  it('manda lo que salió cada día del mes, sin transferencias ni lo del negocio', () => {
+    const dias = calcularInstantanea(base).dias;
+    expect(dias).toHaveLength(31);
+    expect(dias[1]).toBe(65000);
+    expect(dias[9]).toBe(8435);
+    expect(dias[10]).toBe(0);
+    expect(dias.reduce((a, b) => a + b, 0)).toBe(73435);
+  });
+
   it('con presupuestos, lo que queda por gastar de ellos, como en Presupuestos', () => {
     const presupuestos = [{ id: 'p', mes: '2026-12', categoriaId: 'comida', limite: 30000 }];
     expect(calcularInstantanea({ ...base, presupuestos })).toMatchObject({

@@ -24,6 +24,8 @@ struct Instantanea: Codable {
   let queda: Int
   let base: Int
   let gastado: Int
+  /// Lo que salió cada día del mes, del 1 al último. Opcional: las fotos antiguas no lo traen.
+  let dias: [Int]?
   let conPresupuesto: Bool
   let conDatos: Bool
   let proximos: [Pago]
@@ -38,12 +40,20 @@ struct Instantanea: Codable {
   /// La que se ve al elegir el widget en la galería.
   static let ejemplo = Instantanea(
     version: 1, actualizado: "", hoy: diaISO(Date()), mes: nombreMes(Date()),
-    queda: 41_230, base: 120_000, gastado: 78_770, conPresupuesto: true, conDatos: true,
+    queda: 41_230, base: 120_000, gastado: 78_770,
+    dias: (1...31).map { [0, 1_250, 4_380, 0, 2_190, 8_640, 650, 0, 3_120, 1_870][$0 % 10] },
+    conPresupuesto: true, conDatos: true,
     proximos: [
       Pago(nombre: "Netflix", fecha: diaISO(Date().addingTimeInterval(86_400)), importe: 1_299),
       Pago(nombre: "Alquiler", fecha: diaISO(Date().addingTimeInterval(4 * 86_400)), importe: 65_000),
       Pago(nombre: "Gimnasio", fecha: diaISO(Date().addingTimeInterval(9 * 86_400)), importe: 3_990),
     ])
+}
+
+/// La foto, solo si sirve para `fecha`: con cuentas y del mismo mes (el día 1 se espera a la nueva).
+func vigente(_ datos: Instantanea?, en fecha: Date) -> Instantanea? {
+  guard let d = datos, d.conDatos, d.hoy.prefix(7) == diaISO(fecha).prefix(7) else { return nil }
+  return d
 }
 
 // MARK: - Fechas e importes, como en la app («1.234,56 €», «3 ene»)
@@ -68,6 +78,9 @@ func diaISO(_ fecha: Date) -> String {
 func nombreMes(_ fecha: Date) -> String {
   meses[(calendario.component(.month, from: fecha) - 1 + 12) % 12]
 }
+
+/// El día del mes de `fecha` (1…31).
+func diaDelMes(_ fecha: Date) -> Int { calendario.component(.day, from: fecha) }
 
 /// Días que quedan del mes, contando hoy.
 func diasQuedan(_ fecha: Date) -> Int {
