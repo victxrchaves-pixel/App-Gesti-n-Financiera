@@ -18,9 +18,7 @@ concurrency:
 jobs:
   compilar:
     name: Compilar para iPhone
-    # Mac Intel: los de chip de Apple (macos-latest) se quedan sin hueco a menudo y GitHub
-    # cancela el trabajo sin empezarlo. Rust compila igual para el iPhone desde Intel.
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
