@@ -6,6 +6,10 @@ Decisiones tomadas:
 - Sin internet, la app queda en solo lectura hasta que vuelve la conexión.
 - La cuenta es obligatoria en todas partes. Se quita el modo sin cuenta del Mac.
 - La clave de cifrado se recuerda en el llavero del sistema, con Face ID o Touch ID.
+- **Registro con Google o con email:**
+  - Con Google no se crea ninguna contraseña. La clave que cifra sus datos la guarda el servidor aparte, en la caja fuerte de Supabase (Vault). Se entra en cualquier dispositivo solo con Google.
+  - Con email se crea una contraseña, que sirve para entrar y para cifrar los datos. El servidor nunca la recibe entera: la app saca de ella dos valores distintos, uno para entrar y otro para cifrar.
+  - Si alguien que se registró con email olvida la contraseña, la recupera por email y vuelve a sus datos con el código de recuperación.
 
 ## Cómo está hoy
 
@@ -25,7 +29,7 @@ Decisiones tomadas:
 - **Permisos sin uso:** los usuarios con sesión tienen además permisos que la app no usa (vaciar tablas, disparadores, referencias).
 - **Funciones abiertas:** `siguiente_numero_factura` y `borrar_mi_cuenta` no tienen limitado quién puede llamarlas.
 - **Alta abierta sin límites:** cualquiera puede darse de alta con Google y guardar todo lo que quiera, porque no hay tope de filas ni de espacio por usuario.
-- **Email y contraseña:** este método de entrada está activo en Supabase aunque la app no lo usa. Además pide solo 6 caracteres y no comprueba contraseñas filtradas.
+- **Email y contraseña:** este método de entrada está activo en Supabase, pero la app solo usa el código por email, que está apagado. Además pide solo 6 caracteres y no comprueba contraseñas filtradas.
 - **Sesiones:** no caducan nunca por inactividad.
 - **Perfiles:** no hay tabla de perfiles. El nombre y lo demás van cifrados dentro de los datos.
 - **Cambios del servidor sin escribir en el código:** la estructura del servidor no está en el repositorio. Solo hay una migración aplicada a mano.
@@ -42,7 +46,9 @@ Esta fase no cambia cómo se guardan los datos.
    - un número máximo de registros;
    - un tamaño máximo por registro.
 3. **Acceso:**
-   - Se desactiva la entrada con email y contraseña, que la app no usa.
+   - Registro con email y contraseña: mínimo 10 caracteres, confirmación del email con un código de 6 cifras (sirve igual en la web, el Mac y el iPhone) y comprobación de contraseñas filtradas si el plan de Supabase lo permite.
+   - Pantalla de entrada con dos opciones: «Continuar con Google» y «Continuar con email».
+   - «He olvidado mi contraseña», con un código por email.
    - La sesión caduca tras 90 días sin abrir la app.
 4. **Tabla `perfiles`, legible:**
    - Se crea sola al darte de alta y se borra con la cuenta.
@@ -56,7 +62,8 @@ Esta fase no cambia cómo se guardan los datos.
      - país
      - última conexión
    - **Confírmame la lista.** Los datos fiscales del negocio (NIF, dirección) seguirían cifrados.
-5. **Migraciones en el repositorio** (`supabase/migrations`), para que todo el servidor quede escrito en el código.
+5. **Clave de los usuarios de Google en Vault,** que solo se puede leer desde una función del servidor y solo para el propio usuario.
+6. **Migraciones en el repositorio** (`supabase/migrations`), para que todo el servidor quede escrito en el código.
 
 ## Fase 2 — Datos solo en Supabase
 
