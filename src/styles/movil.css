@@ -1984,11 +1984,25 @@ form.rapido {
   }
 }
 
-/* ── Inicio en el ordenador: las mismas hojas sobre la banda negra, dentro de un marco redondeado ── */
+/* ── Inicio en el ordenador: las mismas hojas del móvil, en gris sobre un fondo liso ── */
+/* Claro: fondo blanco, hojas gris claro y lo de dentro en blanco. Oscuro: fondo negro, hojas gris
+   oscuro y lo de dentro un poco más claro. Sin la franja negra del móvil. */
+:root {
+  --mac-fondo: #ffffff;
+  --mac-hoja: #f4f4f5;
+  --mac-relleno: #ffffff;
+}
+:root[data-tema='oscuro'] {
+  --mac-fondo: #000000;
+  --mac-hoja: #161618;
+  --mac-relleno: #232326;
+}
 @media (min-width: 641px) {
-  /* Alrededor de las hojas, el color de la franja: negro en claro y blanco en oscuro. */
   .main:has(.inicio-escena) {
-    background: var(--hoja-banda);
+    --hoja-fondo: var(--mac-hoja);
+    --hoja-relleno: var(--mac-relleno);
+    --hoja-banda: var(--mac-fondo);
+    background: var(--mac-fondo);
   }
   .inicio-escena {
     display: flex;
@@ -2111,9 +2125,8 @@ form.rapido {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 10px;
-    margin: -32px 0;
-    padding: 48px 32px;
-    background: var(--hoja-banda);
+    margin: 0;
+    padding: 12px 0;
   }
   .inicio-accion {
     display: inline-flex;
@@ -2122,10 +2135,10 @@ form.rapido {
     gap: 10px;
     height: 48px;
     padding: 0 18px 0 5px;
-    border: 1px solid rgb(255 255 255 / 0.16);
+    border: 0;
     border-radius: 999px;
-    background: rgb(255 255 255 / 0.04);
-    color: #fff;
+    background: var(--hoja-fondo);
+    color: var(--text);
     font: inherit;
     font-size: 15px;
     font-weight: 600;
@@ -2143,16 +2156,8 @@ form.rapido {
     place-items: center;
     width: 38px;
     height: 38px;
-    border: 1px solid rgb(255 255 255 / 0.22);
     border-radius: 50%;
-  }
-  :root[data-tema='oscuro'] .inicio-accion {
-    border-color: rgb(12 12 14 / 0.14);
-    background: rgb(12 12 14 / 0.03);
-    color: #0c0c0e;
-  }
-  :root[data-tema='oscuro'] .inicio-accion-icono {
-    border-color: rgb(12 12 14 / 0.2);
+    background: var(--hoja-relleno);
   }
 
   /* Abajo, a la izquierda los movimientos y a la derecha lo demás, sin tarjetas dentro de la hoja. */
@@ -2250,6 +2255,7 @@ form.rapido {
     gap: 12px;
   }
   .page .inicio-hoja-lado .backup-reminder > .btn-secondary {
+    background: var(--hoja-fondo);
     grid-column: 2;
     grid-row: 2;
     justify-self: start;
@@ -2265,76 +2271,14 @@ form.rapido {
     -webkit-backdrop-filter: none;
   }
 }
-/* En el Inicio del ordenador la barra lateral también va del color de la franja, con lo de dentro
-   invertido para que se lea: negra en claro y blanca en oscuro. */
+/* En el Inicio del ordenador la barra lateral va del mismo color que el fondo. */
 @media (min-width: 641px) {
   .shell:has(> .main .inicio-escena) > .sidebar {
-    background: var(--hoja-banda);
+    background: var(--mac-fondo);
     border-color: transparent;
-    color: var(--text);
-  }
-  :root:not([data-tema='oscuro']) .shell:has(> .main .inicio-escena) > .sidebar {
-    color-scheme: dark;
-    --text: #f7f8fb;
-    --text-2: #c3c6ce;
-    --text-3: #aeb3be;
-    --line: #ffffff1a;
-    --fill: #ffffff14;
-    --fill-hover: #ffffff22;
-    --glass: #ffffff16;
-    --glass-soft: #ffffff0d;
-    --glass-strong: #ffffff24;
-    --glass-edge: #ffffff26;
   }
   :root:not([data-tema='oscuro']) .shell:has(> .main .inicio-escena) > .sidebar .nav-link.active {
-    background: #ffffff1f;
-    color: #fff;
-  }
-  :root:not([data-tema='oscuro']) .shell:has(> .main .inicio-escena) > .sidebar .space-switch {
-    background: #ffffff15;
-    box-shadow: none;
-  }
-  :root:not([data-tema='oscuro']) .shell:has(> .main .inicio-escena) > .sidebar .space-switch > button {
-    color: #dedee5;
-  }
-  :root:not([data-tema='oscuro'])
-    .shell:has(> .main .inicio-escena)
-    > .sidebar
-    .space-switch
-    > button[aria-pressed='true'] {
-    background: #ffffff26;
-    color: #fff;
-    box-shadow: none;
-  }
-  :root[data-tema='oscuro'] .shell:has(> .main .inicio-escena) > .sidebar .space-switch {
-    background: #0e0e100d;
-  }
-  :root[data-tema='oscuro'] .shell:has(> .main .inicio-escena) > .sidebar .space-switch > button {
-    color: #5d6068;
-  }
-  :root[data-tema='oscuro'] .shell:has(> .main .inicio-escena) > .sidebar .space-switch > button[aria-pressed='true'] {
-    background: #fff;
-    color: #0e0e10;
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.06),
-      0 2px 8px rgba(0, 0, 0, 0.06);
-  }
-  :root[data-tema='oscuro'] .shell:has(> .main .inicio-escena) > .sidebar {
-    color-scheme: light;
-    --text: #0e0e10;
-    --text-2: #5d6068;
-    --text-3: #6a6d74;
-    --line: rgba(14, 14, 16, 0.07);
-    --fill: #0e0e100d;
-    --fill-hover: #0e0e1014;
-    --glass: #0e0e100a;
-    --glass-soft: #0e0e1008;
-    --glass-strong: #0e0e1012;
-    --glass-edge: #0e0e1014;
-  }
-  :root[data-tema='oscuro'] .shell:has(> .main .inicio-escena) > .sidebar .nav-link.active {
-    background: #0e0e1012;
-    color: #0e0e10;
+    background: var(--mac-hoja);
   }
 }
 /* Si no caben las dos columnas, una debajo de otra. */
@@ -2354,10 +2298,7 @@ form.rapido {
     background: color-mix(in srgb, var(--hoja-relleno), var(--text) 5%);
   }
   .inicio-accion:hover {
-    background: rgb(255 255 255 / 0.1);
-  }
-  :root[data-tema='oscuro'] .inicio-accion:hover {
-    background: rgb(12 12 14 / 0.07);
+    background: color-mix(in srgb, var(--hoja-fondo), var(--text) 5%);
   }
 }
 
