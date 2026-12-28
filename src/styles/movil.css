@@ -4182,6 +4182,19 @@ form.rapido {
     font-weight: 600;
     text-decoration: none;
   }
+  /* El patrimonio y, debajo, su evolución: la columna entera baja con la página. */
+  .cuentas-columna {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .cuentas-escena .cuentas-lado {
+    position: static;
+  }
+  .cuentas-escena .capsulas-zona {
+    height: 180px;
+  }
   .cuentas-evolucion-hoja {
     padding: 22px 24px;
     border-radius: 28px;

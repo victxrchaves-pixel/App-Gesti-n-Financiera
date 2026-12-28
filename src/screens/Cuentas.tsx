@@ -299,23 +299,25 @@ export function Cuentas() {
         {modales}
       </>
     );
-  // En el ordenador, el patrimonio a la izquierda; las cuentas y su evolución a la derecha, a la vez.
+  // En el ordenador, el patrimonio y su evolución a la izquierda; las cuentas a la derecha.
   return (
     <>
       {cabecera}
       <div className="cuentas-escena">
-        <div className="cuentas-lado">
-          {cima}
-          {mesHoja}
-        </div>
-        <div className="cuentas-cuerpo">
-          <section className="cuentas-hoja">{contenido}</section>
+        <div className="cuentas-columna">
+          <div className="cuentas-lado">
+            {cima}
+            {mesHoja}
+          </div>
           <section className="cuentas-evolucion-hoja" aria-labelledby="cuentas-evolucion-titulo">
             <h2 className="card-title" id="cuentas-evolucion-titulo">
               Evolución
             </h2>
             {evolucionVista}
           </section>
+        </div>
+        <div className="cuentas-cuerpo">
+          <section className="cuentas-hoja">{contenido}</section>
         </div>
       </div>
       {modales}
