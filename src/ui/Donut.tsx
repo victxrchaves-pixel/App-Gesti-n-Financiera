@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { vivo } from '../lib/colors';
 import { formatMoney, porcentaje } from '../lib/money';
 import { usePrimeraVez } from './entrada';
 
@@ -51,7 +52,7 @@ export function Donut({ porciones, titulo }: { porciones: Porcion[]; titulo: str
               r={r}
               transform={`rotate(-90 ${size / 2} ${size / 2})`}
               fill="none"
-              stroke={p.color}
+              stroke={vivo(p.color)}
               strokeWidth={grosor}
               strokeLinecap={p.redondo ? 'round' : 'butt'}
               strokeDasharray={`${p.longitud} ${circunferencia - p.longitud}`}
@@ -88,7 +89,7 @@ export function Donut({ porciones, titulo }: { porciones: Porcion[]; titulo: str
             onClick={() => setActiva(p.id)}
             style={{ opacity: activa && activa !== p.id ? 0.45 : 1 }}
           >
-            <span className="dot" style={{ background: p.color }} />
+            <span className="dot" style={{ background: vivo(p.color) }} />
             <span className="name">{p.nombre}</span>
             <span className="pct">{porcentaje(p.importe, total)} %</span>
             <span className="amt">{formatMoney(p.importe)}</span>

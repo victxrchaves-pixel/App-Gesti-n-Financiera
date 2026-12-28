@@ -7,10 +7,10 @@
   --line-strong: rgba(0, 0, 0, 0.14);
   --on-primary: #171717;
 
-  --positive: #16803c;
-  --warning: #9a6700;
+  --positive: #00873e;
+  --warning: #b45309;
   --warning-soft: #fff6db;
-  --danger: #c73535;
+  --danger: #dc2626;
   --danger-soft: #fff0f0;
   --radius-pill: 999px;
   --shadow-pop: 0 2px 6px rgba(0, 0, 0, 0.06), 0 24px 64px rgba(0, 0, 0, 0.16);
@@ -1646,8 +1646,8 @@ table.sr-only {
 }
 
 :root {
-  --chart-income: #16803c;
-  --chart-expense: #c73535;
+  --chart-income: #00873e;
+  --chart-expense: #dc2626;
   --chart-investment: #2563b8;
 }
 
@@ -4457,7 +4457,7 @@ input[type='checkbox'] {
   padding: 10px 12px;
   font-size: 13px;
   line-height: 1.5;
-  border: 1px solid #16803c0d;
+  border: 1px solid #00873e0d;
   background: #f1f8f4;
   border-radius: 12px;
   margin: 0;
@@ -6796,7 +6796,7 @@ input[type='checkbox'] {
   border-radius: 50%;
   color: var(--cat-color);
   background: #f1f1ef;
-  background: color-mix(in srgb, var(--cat-color) 13%, #fff);
+  background: color-mix(in srgb, var(--cat-color) 16%, #fff);
 }
 
 /* Ajustes: el icono de cada categoría abre su color y su icono. */
@@ -6869,9 +6869,9 @@ input[type='checkbox'] {
   --line: rgba(255, 255, 255, 0.12);
   --line-strong: rgba(255, 255, 255, 0.2);
   --card-sunken: rgba(255, 255, 255, 0.08);
-  --positive: #6ee7a0;
-  --chart-income: #6ee7a0;
-  --chart-expense: #ff9a9a;
+  --positive: #4ade80;
+  --chart-income: #4ade80;
+  --chart-expense: #f87171;
   --primary-ink: var(--accent);
 }
 .hero-dark,
@@ -6917,10 +6917,10 @@ input[type='checkbox'] {
 }
 .hero-dark .positive,
 .hero-dark .income-text {
-  color: #6ee7a0 !important;
+  color: #4ade80 !important;
 }
 .hero-dark .expense-text {
-  color: #ff9a9a !important;
+  color: #f87171 !important;
 }
 .hero-dark .fill-track,
 .hero-dark .goal-preview-track {
@@ -7089,11 +7089,11 @@ input[type='checkbox'] {
 /* Subidas y bajadas dentro de una tarjeta negra: cifra en color y porcentaje en una pastilla. */
 .hero-dark .income-text b,
 .hero-dark .income-text strong {
-  color: #6ee7a0;
+  color: #4ade80;
 }
 .hero-dark .expense-text b,
 .hero-dark .expense-text strong {
-  color: #ff9a9a;
+  color: #f87171;
 }
 .portfolio-overview.hero-dark .income-text small,
 .portfolio-overview.hero-dark .expense-text small {
@@ -7102,11 +7102,11 @@ input[type='checkbox'] {
   margin-top: 6px;
   padding: 3px 10px;
   border-radius: 999px;
-  color: #6ee7a0 !important;
+  color: #4ade80 !important;
   background: rgba(110, 231, 160, 0.14);
 }
 .portfolio-overview.hero-dark .expense-text small {
-  color: #ff9a9a !important;
+  color: #f87171 !important;
   background: rgba(255, 154, 154, 0.14);
 }
 
@@ -7542,11 +7542,11 @@ input[type='checkbox'] {
 }
 .accounts-hero .gain-chip.is-up {
   background: rgba(110, 231, 160, 0.16);
-  color: #6ee7a0;
+  color: #4ade80;
 }
 .accounts-hero .gain-chip.is-down {
   background: rgba(255, 154, 154, 0.16);
-  color: #ff9a9a;
+  color: #f87171;
 }
 .accounts-hero-split {
   display: flex;

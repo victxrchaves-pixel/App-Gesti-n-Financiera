@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { vivo } from '../lib/colors';
 import { config } from '../config/neto.config';
 import { useCuentas, useMapaCategorias, useMetas, useMovimientos, useSaldos } from '../db/hooks';
 import { useEspacio } from '../ui/Espacio';
@@ -105,7 +106,7 @@ function Tarjeta({
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    backgroundColor: c.color,
+                    backgroundColor: vivo(c.color),
                     marginRight: 8,
                   }}
                 />
@@ -142,7 +143,7 @@ function Tarjeta({
                 width: 10,
                 height: 10,
                 borderRadius: '50%',
-                backgroundColor: c.color,
+                backgroundColor: vivo(c.color),
                 marginRight: 8,
               }}
             />

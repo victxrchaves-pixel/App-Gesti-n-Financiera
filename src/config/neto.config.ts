@@ -1,4 +1,4 @@
-import { COLORES_UX, COLORES_CATEGORIAS } from '../lib/colors';
+import { COLORES_UX, COLORES_CATEGORIAS, vivo } from '../lib/colors';
 /**
  * Configuración de Neto.
  *
@@ -47,7 +47,7 @@ export const config = {
    * Colores funcionales de categorías. Las leyendas incluyen siempre nombre e
    * importe para que la información no dependa del color.
    */
-  paleta: ['#16803C', '#2563B8', '#8B5FBF', '#C07816', '#0F817D', '#BA4E83', '#5D62C2'],
+  paleta: ['#16A34A', '#2563EB', '#7C3AED', '#EA580C', '#0D9488', '#DB2777', '#4F46E5'],
   colorOtros: '#858585',
 
   /** Colores del gráfico de líneas (ingresos frente a gastos). */
@@ -401,5 +401,5 @@ export type Config = typeof config;
 
 /** Acepta colores personalizados seguros, sin limitar la paleta del usuario. */
 export function colorCategoria(color?: string): string {
-  return color && /^#[0-9a-f]{6}$/i.test(color) ? color : config.colorOtros;
+  return color && /^#[0-9a-f]{6}$/i.test(color) ? vivo(color) : config.colorOtros;
 }

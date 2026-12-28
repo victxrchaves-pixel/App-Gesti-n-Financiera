@@ -202,14 +202,14 @@
   --fill: #ffffff14;
   --fill-hover: #ffffff22;
   --card-sunken: #ffffff0e;
-  --positive: #69d998 !important;
-  --danger: #ff8585;
+  --positive: #4ade80 !important;
+  --danger: #f87171;
   --ink: #f7f8fb;
   --primary-ink: #f7f8fb !important;
   --primary-soft: #ffffff12 !important;
   --accent-soft: #ffffff18 !important;
-  --chart-income: #69d998 !important;
-  --chart-expense: #ff8585 !important;
+  --chart-income: #4ade80 !important;
+  --chart-expense: #f87171 !important;
 }
 html[data-tema='oscuro'] body {
   background: transparent;
@@ -457,10 +457,10 @@ html[data-tema='oscuro'] body {
   --text-3: #aeb3be;
   --line: #ffffff1a;
   --card-sunken: #ffffff0e;
-  --positive: #69d998;
+  --positive: #4ade80;
   --primary-ink: #f7f8fb;
-  --chart-income: #69d998;
-  --chart-expense: #ff8585;
+  --chart-income: #4ade80;
+  --chart-expense: #f87171;
 }
 [data-tema='oscuro']
   :is(
@@ -669,7 +669,7 @@ html[data-tema='oscuro'] body {
   color: var(--text);
 }
 [data-tema='oscuro'] .cat-icon {
-  background: color-mix(in srgb, var(--cat-color) 22%, #141518);
+  background: color-mix(in srgb, var(--cat-color) 28%, #141518);
   color: color-mix(in srgb, var(--cat-color) 70%, white);
 }
 [data-tema='oscuro'] .service-icon {

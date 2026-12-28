@@ -17,7 +17,7 @@
   --card-sunken: #f4f4f6;
   /* El color de destaque elegido en Ajustes llega en --primary-ink; sin elección es casi negro. */
   --ink: var(--primary-ink, #0e0e10);
-  --positive: #0b7f43;
+  --positive: #00873e;
   --radius-card: 24px;
   --radius-tile: 18px;
   --shadow-card: none;
@@ -106,9 +106,9 @@ body {
   --line: rgba(14, 14, 16, 0.07);
   --line-strong: rgba(14, 14, 16, 0.12);
   --card-sunken: #f4f4f6;
-  --positive: #0b7f43;
-  --chart-income: #0b7f43;
-  --chart-expense: #c73535;
+  --positive: #00873e;
+  --chart-income: #00873e;
+  --chart-expense: #dc2626;
   --primary-ink: #0e0e10;
   background: var(--card);
   color: var(--text);

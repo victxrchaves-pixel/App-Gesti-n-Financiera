@@ -3,7 +3,7 @@ import { dineroMeta, porcentajeMeta } from '../lib/goalMoney';
 import { iconoMeta } from '../lib/iconos';
 import { GoalActions } from './GoalActions';
 import { newId } from '../lib/id';
-import { COLORES_UX } from '../lib/colors';
+import { COLORES_UX, vivo } from '../lib/colors';
 import { TripBreakdown } from './TripBreakdown';
 import { saldoParaReservar } from '../lib/balances';
 import { parseDecimal } from '../lib/investments';
@@ -687,7 +687,7 @@ function GoalPreview({
 }) {
   const viaje =
     meta.categoriaAhorro === 'viajes' || meta.nombre.toLowerCase().includes('viaj') || !!meta.desglose?.length;
-  const color = meta.color ?? (viaje ? COLORES_UX.inversion : COLORES_UX.ingreso);
+  const color = vivo(meta.color ?? (viaje ? COLORES_UX.inversion : COLORES_UX.ingreso));
   const pct = porcentajeMeta(dinero.progreso, meta.objetivo);
   return (
     <button
@@ -779,7 +779,7 @@ function GoalTile({
 }) {
   const dinero = dineroMeta(m, aportes, cuentas, movimientos);
   const viaje = m.categoriaAhorro === 'viajes' || m.nombre.toLowerCase().includes('viaj') || !!m.desglose?.length;
-  const color = m.color ?? (viaje ? COLORES_UX.inversion : COLORES_UX.ingreso);
+  const color = vivo(m.color ?? (viaje ? COLORES_UX.inversion : COLORES_UX.ingreso));
   const bolsillo = cuentas.find((c) => c.id === m.cuentaAhorroId);
   const cuentaAhorro = bolsillo?.cuentaPadreId ? cuentas.find((c) => c.id === bolsillo.cuentaPadreId) : bolsillo;
   const acciones = (

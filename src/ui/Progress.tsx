@@ -1,4 +1,5 @@
 import { usePrimeraVez } from './entrada';
+import { vivo } from '../lib/colors';
 import type { CSSProperties } from 'react';
 export function Progress({
   valor,
@@ -23,7 +24,7 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuetext={`${Math.round(total ? (valor / total) * 100 : 0)} %${valor > total ? ' · límite superado' : ''}`}
-      style={{ '--fill-color': color ?? 'var(--primary-ink)' } as CSSProperties}
+      style={{ '--fill-color': color ? vivo(color) : 'var(--primary-ink)' } as CSSProperties}
     >
       <span style={{ width: `${pct}%` }} />
     </div>

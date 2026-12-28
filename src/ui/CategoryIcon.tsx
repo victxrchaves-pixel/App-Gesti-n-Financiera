@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { vivo } from '../lib/colors';
 import { Icon } from './Icon';
 
 /** Icono de categoría: dibujo del color de la categoría sobre un círculo suave del mismo tono. */
@@ -16,7 +17,7 @@ export function CategoryIcon({
   return (
     <span
       className="cat-icon"
-      style={{ '--cat-color': color, width: size, height: size } as CSSProperties}
+      style={{ '--cat-color': vivo(color), width: size, height: size } as CSSProperties}
       title={titulo}
       aria-hidden={titulo ? undefined : true}
     >
