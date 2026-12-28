@@ -23,7 +23,10 @@ class WidgetsPlugin: Plugin {
     // Solo se reescribe y se redibuja si algo cambió: iOS limita cuántas veces se recarga un widget.
     if compartido.string(forKey: claveNeto) != args.datos {
       compartido.set(args.datos, forKey: claveNeto)
-      WidgetCenter.shared.reloadAllTimelines()
+      // Tauri compila los plugins para un iOS anterior al de los widgets (iOS 14).
+      if #available(iOS 14.0, macOS 11.0, *) {
+        WidgetCenter.shared.reloadAllTimelines()
+      }
     }
     invoke.resolve()
   }
