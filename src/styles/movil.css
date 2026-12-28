@@ -2178,3 +2178,277 @@ form.rapido {
     }
   }
 }
+
+/* ── Movimientos en el móvil: balance arriba, búsqueda con filtros y una hoja por día ── */
+@media (max-width: 640px) {
+  .movs-cima {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+  .movs-cima-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .movs-cima-label {
+    color: var(--text-2);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .movs-mes {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    border-radius: 999px;
+    background: var(--hoja-relleno);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .movs-mes button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 36px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .movs-mes button::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+  .movs-cifra {
+    margin-top: 6px;
+    font-size: 44px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    font-variant-numeric: tabular-nums;
+  }
+  .movs-cifra .cifra-dec {
+    font-size: 0.62em;
+    opacity: 0.4;
+  }
+  .movs-fichas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .movs-ficha {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 22px;
+    background: var(--hoja-relleno);
+  }
+  .movs-ficha-cabeza {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .movs-ficha-icono {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: #111113;
+  }
+  .movs-ficha-icono[data-tono='entra'] {
+    background: #3ddc84;
+  }
+  .movs-ficha-icono[data-tono='sale'] {
+    background: #ff8a8d;
+  }
+  .movs-ficha-cifra {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .movs-buscar {
+    display: flex;
+    gap: 8px;
+  }
+  .page .movs-buscar .input-search {
+    flex: 1;
+    min-width: 0;
+    min-height: 46px;
+    border-color: transparent;
+    border-radius: 999px;
+    background-color: var(--hoja-relleno);
+  }
+  .movs-filtros-boton {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .movs-filtros-boton:active {
+    transform: scale(0.94);
+  }
+  .movs-filtros-boton[aria-expanded='true'] {
+    background: #111113;
+    color: #fff;
+  }
+  :root[data-tema='oscuro'] .movs-filtros-boton[aria-expanded='true'] {
+    background: #f4f4f5;
+    color: #111113;
+  }
+  .movs-filtros-cuenta {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #3d9bff;
+    color: #111113;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .movs-filtros {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 22px;
+    background: var(--hoja-fondo);
+  }
+  .movs-filtros .select {
+    min-height: 46px;
+    border-color: transparent;
+    background-color: var(--hoja-relleno);
+  }
+  .movs-importar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .movs-tipos {
+    display: flex;
+    gap: 8px;
+    margin: 14px -18px 6px;
+    padding: 0 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .movs-tipos::-webkit-scrollbar {
+    display: none;
+  }
+  .movs-tipos .chip {
+    flex: none;
+    border-color: transparent;
+    background: var(--hoja-relleno);
+  }
+  .movs-tipos .chip[aria-pressed='true'] {
+    border-color: #111113;
+    background: #111113;
+    color: #fff;
+  }
+  :root[data-tema='oscuro'] .movs-tipos .chip[aria-pressed='true'] {
+    border-color: #f4f4f5;
+    background: #f4f4f5;
+    color: #111113;
+  }
+  .movs-resultados {
+    margin: 8px 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  .movs-vacio {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 14px;
+    padding: 20px;
+    border-radius: 22px;
+    background: var(--hoja-fondo);
+    color: var(--text-2);
+  }
+  .movs-vacio strong {
+    color: var(--text);
+  }
+
+  /* Cada día es una hoja: su fecha arriba, fija mientras pasas por sus filas, con el neto del día. */
+  .movs-dia {
+    margin-top: 12px;
+    padding: 0 14px 4px;
+    border-radius: 24px;
+    background: var(--hoja-fondo);
+  }
+  .movs-dia-cabeza {
+    position: sticky;
+    top: calc(max(var(--titlebar-h, 0px), env(safe-area-inset-top, 0px)) + 44px);
+    z-index: 2;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 -14px;
+    padding: 14px 18px 6px;
+    border-radius: 24px 24px 0 0;
+    background: var(--hoja-fondo);
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .movs-dia-cabeza > span:last-child:not(:first-child) {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .page .movs-dia .list-row {
+    width: 100%;
+    margin-inline: 0;
+  }
+  .page .movs-dia .list > * + * {
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* En oscuro, el fondo de los campos borraba la lupa del buscador. */
+:root[data-tema='oscuro'] .page .input-search {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 14px center;
+}

@@ -1,4 +1,5 @@
 import {
+  SlidersHorizontal,
   ChartNoAxesCombined,
   Bell,
   AppWindow,
@@ -168,6 +169,7 @@ const LUCIDE: Record<string, LucideIcon> = {
   cobrar: HandCoins,
   gastos: Receipt,
   ajustes: Settings,
+  filtros: SlidersHorizontal,
   editar: Pencil,
   check: Check,
   calendario: CalendarDays,

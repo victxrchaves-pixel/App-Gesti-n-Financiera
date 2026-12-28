@@ -14,6 +14,9 @@ import { Icon } from '../ui/Icon';
 import { MovimientoForm } from '../ui/MovimientoForm';
 import { MovimientoRow } from '../ui/MovimientoRow';
 import { Segmented } from '../ui/Segmented';
+import { useEsMovil } from '../ui/hoja';
+import { Cifra, TextoCifra } from '../ui/Panel';
+import { Switch } from '../ui/Switch';
 
 type FiltroTipo = 'todos' | TipoMovimiento;
 const TIPOS = [
@@ -48,6 +51,8 @@ export function Movimientos() {
   const [categoriaId, setCategoriaId] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [form, setForm] = useState<{ movimiento?: Movimiento } | null>(null);
+  const esMovil = useEsMovil();
+  const [verFiltros, setVerFiltros] = useState(false);
 
   const mapaCuentas = useMemo(() => new Map(todasCuentas.map((c) => [c.id, c])), [todasCuentas]);
   // Un movimiento es de este espacio si toca alguna de sus cuentas (un «Me pago a mí» sale en los dos).
@@ -112,6 +117,186 @@ export function Movimientos() {
   }, [filtrados]);
 
   const buscando = busqueda.trim() !== '';
+  const netoDia = (lista: Movimiento[]) =>
+    lista
+      .filter((m) => m.fecha <= hoy)
+      .reduce((s, m) => {
+        const c = clasificar(m, ambitoDe, espacio);
+        return s + c.ingreso - c.gasto;
+      }, 0);
+  const filas = (lista: Movimiento[]) =>
+    lista.map((m) => (
+      <FilaDeslizable
+        key={m.id}
+        acciones={[{ texto: 'Borrar', icono: 'papelera', tono: 'peligro', alPulsar: () => void borrar(m) }]}
+      >
+        <MovimientoRow m={m} categorias={categorias} cuentas={mapaCuentas} onClick={() => setForm({ movimiento: m })} />
+      </FilaDeslizable>
+    ));
+  const avisoFuturo = movimientos.some((m) => m.fecha > hoy) && (
+    <div className="finance-notice">
+      Hay registros antiguos con fecha futura. No cuentan en saldos ni resúmenes; abre cada uno para corregir su fecha.
+    </div>
+  );
+  const nombreMes = monthLabel(mes).replace(/^./, (c) => c.toUpperCase());
+
+  if (esMovil) {
+    const activos = Number(!!cuentaId) + Number(!!categoriaId) + Number(verInternos);
+    const balance = totales.ingresos - totales.gastos;
+    return (
+      <>
+        <PageHeader titulo="Movimientos" subtitulo={espacio === 'negocio' ? 'Las cuentas del negocio.' : undefined} />
+        {avisoFuturo}
+        <section className="movs-cima" aria-label="Resumen">
+          <div className="movs-cima-fila">
+            <span className="movs-cima-label">{buscando ? 'En los resultados' : 'Balance del mes'}</span>
+            {!buscando && (
+              <div className="movs-mes">
+                <button type="button" onClick={() => setMes(addMonths(mes, -1))} aria-label="Mes anterior">
+                  <Icon name="izquierda" size={16} />
+                </button>
+                <span>{nombreMes}</span>
+                <button type="button" onClick={() => setMes(addMonths(mes, 1))} aria-label="Mes siguiente">
+                  <Icon name="derecha" size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+          <strong className="movs-cifra">
+            <Cifra cents={balance} />
+          </strong>
+          <div className="movs-fichas">
+            <div className="movs-ficha">
+              <span className="movs-ficha-cabeza">
+                <span className="movs-ficha-icono" data-tono="entra" aria-hidden="true">
+                  <Icon name="ingreso" size={16} stroke={2.2} />
+                </span>
+                Entra
+              </span>
+              <Cifra className="movs-ficha-cifra" cents={totales.ingresos} />
+            </div>
+            <div className="movs-ficha">
+              <span className="movs-ficha-cabeza">
+                <span className="movs-ficha-icono" data-tono="sale" aria-hidden="true">
+                  <Icon name="gasto" size={16} stroke={2.2} />
+                </span>
+                Sale
+              </span>
+              <Cifra className="movs-ficha-cifra" cents={totales.gastos} />
+            </div>
+          </div>
+        </section>
+
+        <div className="movs-buscar">
+          <input
+            className="input input-search"
+            placeholder="Buscar en todos los meses"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            aria-label="Buscar en todos los meses"
+            enterKeyHint="search"
+          />
+          <button
+            type="button"
+            className="movs-filtros-boton"
+            aria-expanded={verFiltros}
+            aria-controls="movs-filtros"
+            aria-label={activos ? `Filtros, ${activos} activos` : 'Filtros'}
+            onClick={() => setVerFiltros((v) => !v)}
+          >
+            <Icon name="filtros" size={18} />
+            {activos > 0 && <span className="movs-filtros-cuenta">{activos}</span>}
+          </button>
+        </div>
+        {verFiltros && (
+          <div className="movs-filtros" id="movs-filtros">
+            <select
+              className="select"
+              value={cuentaId}
+              onChange={(e) => setCuentaId(e.target.value)}
+              aria-label="Cuenta"
+            >
+              <option value="">Todas las cuentas</option>
+              {cuentas
+                .filter((c) => !c.eliminada && !c.cuentaPadreId)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+            </select>
+            <select
+              className="select"
+              value={categoriaId}
+              onChange={(e) => setCategoriaId(e.target.value)}
+              aria-label="Categoría"
+            >
+              <option value="">Todas las categorías</option>
+              {categoriasLista.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+            {internos > 0 && (
+              <Switch
+                activo={verInternos}
+                onChange={setVerInternos}
+                etiqueta={`Mostrar ${internos} reparto${internos === 1 ? '' : 's'} interno${internos === 1 ? '' : 's'} del ahorro`}
+              />
+            )}
+            {espacio === 'personal' && (
+              <button type="button" className="movs-importar" onClick={() => setImportar(true)}>
+                <Icon name="subir" size={16} />
+                Importar un CSV del banco
+              </button>
+            )}
+          </div>
+        )}
+        <div className="movs-tipos" role="group" aria-label="Tipo de movimiento">
+          {TIPOS.map((t) => (
+            <button
+              key={t.valor}
+              type="button"
+              className="chip"
+              aria-pressed={tipo === t.valor}
+              onClick={() => setTipo(t.valor)}
+            >
+              {t.texto}
+            </button>
+          ))}
+        </div>
+        {buscando && (
+          <p className="movs-resultados">
+            {filtrados.length} resultado{filtrados.length === 1 ? '' : 's'} en todos los meses
+          </p>
+        )}
+
+        {grupos.length === 0 ? (
+          <div className="movs-vacio">
+            <strong>{buscando ? 'Nada coincide con la búsqueda' : 'No hay movimientos'}</strong>
+            {!buscando && <span>Apunta un gasto o un ingreso con el botón +.</span>}
+          </div>
+        ) : (
+          grupos.map(([fecha, lista]) => {
+            const neto = netoDia(lista);
+            return (
+              <section key={fecha} className="movs-dia" aria-label={dayHeader(fecha, hoy)}>
+                <h2 className="movs-dia-cabeza">
+                  <span>{dayHeader(fecha, hoy)}</span>
+                  {lista.length > 1 && neto !== 0 && <TextoCifra texto={formatMoney(neto, { signo: 'siempre' })} />}
+                </h2>
+                <div className="list">{filas(lista)}</div>
+              </section>
+            );
+          })
+        )}
+
+        {importar && <ImportCSV cerrar={() => setImportar(false)} />}
+        {form && <MovimientoForm movimiento={form.movimiento} onClose={() => setForm(null)} />}
+      </>
+    );
+  }
 
   return (
     <>
