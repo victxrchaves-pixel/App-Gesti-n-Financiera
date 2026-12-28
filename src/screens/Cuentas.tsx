@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { vivo } from '../lib/colors';
 import { config } from '../config/neto.config';
 import { useCuentas, useMapaCategorias, useMetas, useMovimientos, useSaldos } from '../db/hooks';
@@ -19,7 +19,9 @@ import { PageHeader } from '../layout/Shell';
 import { CuentaDetalle } from '../ui/CuentaDetalle';
 import { CuentaForm } from '../ui/CuentaForm';
 import { Icon } from '../ui/Icon';
-import { CifraAnimada } from '../ui/Panel';
+import { Cifra, CifraAnimada } from '../ui/Panel';
+import { useEsMovil } from '../ui/hoja';
+import { Segmented } from '../ui/Segmented';
 import { Sparkline } from '../ui/Sparkline';
 import { TrendChart } from '../ui/TrendChart';
 
@@ -216,6 +218,227 @@ export function Cuentas() {
 
   const negocio = espacio === 'negocio';
   const total = useMemo(() => patrimonio(cuentas, movimientos, espacio), [cuentas, movimientos, espacio]);
+  const esMovil = useEsMovil();
+  const [vista, setVista] = useState<'cuentas' | 'evolucion'>('cuentas');
+  const [cerrados, setCerrados] = useState<Set<string>>(() => new Set());
+  const modales = (
+    <>
+      {cuentaDetalle && (
+        <CuentaDetalle
+          cuenta={cuentaDetalle}
+          saldo={saldos.get(cuentaDetalle.id) ?? 0}
+          onEditar={() => {
+            setDetalle(null);
+            setForm({ cuenta: cuentaDetalle });
+          }}
+          onClose={() => setDetalle(null)}
+        />
+      )}
+      {form && <CuentaForm cuenta={form.cuenta} ambitoInicial={form.ambito} onClose={() => setForm(null)} />}
+    </>
+  );
+
+  if (esMovil) {
+    const lista = cuentas.filter((c) => c.ambito === espacio && !c.archivada && !c.cuentaPadreId);
+    const grupos = config.tiposCuenta
+      .map((t) => ({ ...t, cuentas: lista.filter((c) => c.tipo === t.id) }))
+      .filter((g) => g.cuentas.length > 0);
+    const partes = [
+      { id: 'uso', texto: 'Uso diario', cents: reparto.uso },
+      { id: 'ahorro', texto: 'Ahorro', cents: reparto.ahorro },
+      { id: 'efectivo', texto: 'Efectivo', cents: reparto.efectivo },
+    ].filter((p) => p.cents > 0 || (!negocio && p.id !== 'efectivo'));
+    const suma = partes.reduce((s, p) => s + Math.max(0, p.cents), 0);
+    const mesEntra = [...resumenes.values()].reduce((s, r) => s + r.entradas, 0);
+    const mesSale = [...resumenes.values()].reduce((s, r) => s + r.salidas, 0);
+    const inicio = evolucion[0]?.valor ?? 0;
+    const cambio6 = evolucion.length > 1 ? evolucion[evolucion.length - 1].valor - inicio : 0;
+    const alternar = (id: string) =>
+      setCerrados((prev) => {
+        const n = new Set(prev);
+        if (n.has(id)) n.delete(id);
+        else n.add(id);
+        return n;
+      });
+    return (
+      <>
+        <PageHeader
+          titulo="Cuentas"
+          acciones={
+            <button
+              type="button"
+              className="cuentas-nueva"
+              onClick={() => setForm({ ambito: espacio })}
+              aria-label="Nueva cuenta"
+            >
+              <Icon name="mas" size={20} stroke={2.2} />
+            </button>
+          }
+        />
+        <section className="cuentas-cima" aria-label={negocio ? 'Dinero del negocio' : 'Patrimonio'}>
+          <div className="cuentas-cima-fila">
+            <span>{negocio ? 'Dinero del negocio' : 'Patrimonio'}</span>
+            <span>Este mes</span>
+          </div>
+          <div className="cuentas-cima-fila cuentas-cima-cifras">
+            <CifraAnimada className="cuentas-cifra" cents={total} nombre="patrimonio" />
+            <Cifra className="cuentas-cambio" cents={cambioMes} signo="siempre" />
+          </div>
+          {suma > 0 && (
+            <>
+              <div
+                className="cuentas-barra"
+                role="img"
+                aria-label={partes.map((p) => `${p.texto} ${formatMoney(p.cents)}`).join(', ')}
+              >
+                {partes
+                  .filter((p) => p.cents > 0)
+                  .map((p) => (
+                    <span key={p.id} data-parte={p.id} style={{ flexGrow: p.cents / suma }} />
+                  ))}
+              </div>
+              <ul className="cuentas-leyenda">
+                {partes.map((p) => (
+                  <li key={p.id} data-parte={p.id}>
+                    <i aria-hidden="true" />
+                    {p.texto}
+                    <Cifra className="cuentas-leyenda-cifra" cents={p.cents} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        <section className="cuentas-mes" aria-label="Este mes">
+          <div>
+            <span>Entra este mes</span>
+            <Cifra className="cuentas-mes-cifra" cents={mesEntra} />
+          </div>
+          <div>
+            <span>Sale este mes</span>
+            <Cifra className="cuentas-mes-cifra" cents={mesSale} />
+          </div>
+        </section>
+
+        <section className="cuentas-hoja">
+          <Segmented
+            opciones={[
+              { valor: 'cuentas', texto: 'Cuentas' },
+              { valor: 'evolucion', texto: 'Evolución' },
+            ]}
+            valor={vista}
+            onChange={setVista}
+            block
+            etiqueta="Ver"
+          />
+          {vista === 'evolucion' ? (
+            <div className="cuentas-evolucion">
+              <p>
+                En {MESES_EVOLUCION} meses has {cambio6 >= 0 ? 'ganado' : 'perdido'}{' '}
+                <Cifra className="cuentas-evolucion-cifra" cents={Math.abs(cambio6)} />
+              </p>
+              <TrendChart
+                puntos={evolucion.map((e) => ({ etiqueta: monthShortLabel(e.mes), valor: e.valor }))}
+                titulo={`Evolución ${negocio ? 'del dinero del negocio' : 'del patrimonio'} en los últimos ${MESES_EVOLUCION} meses`}
+                alto={160}
+              />
+            </div>
+          ) : grupos.length === 0 ? (
+            <div className="cuentas-vacio">
+              <strong>{negocio ? 'Aún no tienes cuentas del negocio' : 'Aún no tienes cuentas'}</strong>
+              <span>
+                {negocio
+                  ? 'Añade la cuenta donde cobras tus facturas y pagas los gastos del negocio.'
+                  : 'Añade tu banco, tu efectivo o tus ahorros con el saldo que tienen hoy.'}
+              </span>
+              <button type="button" className="btn btn-primary" onClick={() => setForm({ ambito: espacio })}>
+                Añadir cuenta
+              </button>
+            </div>
+          ) : (
+            grupos.map((g) => {
+              const abierto = !cerrados.has(g.id);
+              const totalGrupo = g.cuentas.reduce((s, c) => s + (saldos.get(c.id) ?? 0), 0);
+              return (
+                <div key={g.id} className="cuentas-grupo">
+                  <button
+                    type="button"
+                    className="cuentas-grupo-cabeza"
+                    aria-expanded={abierto}
+                    aria-controls={`grupo-${g.id}`}
+                    onClick={() => alternar(g.id)}
+                  >
+                    <span>{g.id === 'otra' ? 'Otras' : g.nombre}</span>
+                    {!abierto && <Cifra className="cuentas-grupo-total" cents={totalGrupo} />}
+                    <Icon name="abajo" size={18} />
+                  </button>
+                  {abierto && (
+                    <div className="cuentas-filas" id={`grupo-${g.id}`}>
+                      {g.cuentas.map((c) => {
+                        const r = resumenes.get(c.id) ?? { serie: [], entradas: 0, salidas: 0 };
+                        const saldo = saldos.get(c.id) ?? 0;
+                        const neto = r.entradas - r.salidas;
+                        const nMetas = metas.filter(
+                          (m) => m.activa && bolsillos.get(m.cuentaAhorroId ?? '') === c.id,
+                        ).length;
+                        const u = r.ultimo;
+                        const ultimo = u
+                          ? `${u.nota || (u.categoriaId ? categorias.get(u.categoriaId)?.nombre : null) || 'Transferencia'} · ${dayHeader(u.fecha, hoy)}`
+                          : 'Sin movimientos todavía';
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className="cuentas-fila"
+                            onClick={() => setDetalle(c.id)}
+                            aria-label={`Ver la cuenta ${c.nombre}`}
+                          >
+                            <span
+                              className="cuentas-fila-icono"
+                              style={{ '--c': vivo(c.color || '#94A3B8') } as CSSProperties}
+                              aria-hidden="true"
+                            >
+                              <Icon name={c.ahorroGeneral ? 'ahorro' : c.tipo} size={20} />
+                            </span>
+                            <span className="cuentas-fila-texto">
+                              <span className="cuentas-fila-nombre">{c.nombre}</span>
+                              <span className="cuentas-fila-sub">
+                                {c.ahorroGeneral && nMetas > 0
+                                  ? `${nMetas} meta${nMetas === 1 ? '' : 's'} dentro`
+                                  : ultimo}
+                              </span>
+                            </span>
+                            <span className="cuentas-fila-cifras">
+                              <Cifra className={saldo < 0 ? 'danger-text' : undefined} cents={saldo} />
+                              <span
+                                className="cuentas-pastilla"
+                                data-tono={neto > 0 ? 'sube' : neto < 0 ? 'baja' : 'igual'}
+                              >
+                                <i aria-hidden="true" />
+                                {neto === 0 ? 'Sin cambios' : formatMoney(neto, { signo: 'siempre' })}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                      {g.id === 'ahorro' && lista.some((c) => c.ahorroGeneral) && (
+                        <a className="cuentas-metas" href="#/metas">
+                          Ver metas
+                          <Icon name="derecha" size={16} />
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </section>
+        {modales}
+      </>
+    );
+  }
 
   return (
     <>
@@ -303,18 +526,7 @@ export function Cuentas() {
         })()}
       </div>
 
-      {cuentaDetalle && (
-        <CuentaDetalle
-          cuenta={cuentaDetalle}
-          saldo={saldos.get(cuentaDetalle.id) ?? 0}
-          onEditar={() => {
-            setDetalle(null);
-            setForm({ cuenta: cuentaDetalle });
-          }}
-          onClose={() => setDetalle(null)}
-        />
-      )}
-      {form && <CuentaForm cuenta={form.cuenta} ambitoInicial={form.ambito} onClose={() => setForm(null)} />}
+      {modales}
     </>
   );
 }

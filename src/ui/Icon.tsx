@@ -1,4 +1,5 @@
 import {
+  ChevronDown,
   SlidersHorizontal,
   ChartNoAxesCombined,
   Bell,
@@ -170,6 +171,7 @@ const LUCIDE: Record<string, LucideIcon> = {
   gastos: Receipt,
   ajustes: Settings,
   filtros: SlidersHorizontal,
+  abajo: ChevronDown,
   editar: Pencil,
   check: Check,
   calendario: CalendarDays,
