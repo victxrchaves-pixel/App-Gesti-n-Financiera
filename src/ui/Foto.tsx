@@ -2,6 +2,27 @@ import { useId, useState, type ChangeEvent } from 'react';
 import { ElegirArchivo } from './ElegirArchivo';
 import { Icon } from './Icon';
 
+/** Reduce la imagen elegida y la devuelve como JPEG en data URL (los tickets, con más resolución). */
+export async function prepararImagen(file: File, ticket: boolean): Promise<string> {
+  if (file.size > 15000000) throw new Error('Elige una imagen de hasta 15 MB.');
+  let img: ImageBitmap;
+  try {
+    img = await createImageBitmap(file);
+  } catch {
+    throw new Error('La imagen no se puede leer. Prueba con JPG o PNG.');
+  }
+  const canvas = document.createElement('canvas'),
+    k = Math.min(1, (ticket ? 1800 : 1024) / Math.max(img.height, img.width));
+  canvas.width = Math.max(1, img.width * k);
+  canvas.height = Math.max(1, img.height * k);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.close();
+  return canvas.toDataURL('image/jpeg', 0.84);
+}
+
 export function Foto({
   valor,
   cambiar,
@@ -19,23 +40,12 @@ export function Foto({
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = '';
-    if (file.size > 15000000) return set('Elige una imagen de hasta 15 MB.');
     set('Procesando…');
     try {
-      const img = await createImageBitmap(file),
-        canvas = document.createElement('canvas'),
-        k = Math.min(1, (ticket ? 1800 : 1024) / Math.max(img.height, img.width));
-      canvas.width = Math.max(1, img.width * k);
-      canvas.height = Math.max(1, img.height * k);
-      const ctx = canvas.getContext('2d')!;
-      ctx.fillStyle = 'white';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      img.close();
-      cambiar(canvas.toDataURL('image/jpeg', 0.84));
+      cambiar(await prepararImagen(file, ticket));
       set('');
-    } catch {
-      set('La imagen no se puede leer. Prueba con JPG o PNG.');
+    } catch (err) {
+      set(err instanceof Error ? err.message : 'La imagen no se puede leer. Prueba con JPG o PNG.');
     }
   };
 

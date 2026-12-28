@@ -7,12 +7,18 @@ export function Modal({
   children,
   pequeno = false,
   amplio = false,
+  clase,
+  cabecera,
 }: {
   titulo: string;
   onClose: () => void;
   children: ReactNode;
   pequeno?: boolean;
   amplio?: boolean;
+  /** Clase extra de la ventana, para variantes como el alta rápida en el móvil. */
+  clase?: string;
+  /** Sustituye al título visible (el título sigue para lectores de pantalla). */
+  cabecera?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -38,7 +44,7 @@ export function Modal({
 
   return (
     <dialog
-      className={`modal${pequeno ? ' modal-sm' : ''}${amplio ? ' modal-wide' : ''}`}
+      className={`modal${pequeno ? ' modal-sm' : ''}${amplio ? ' modal-wide' : ''}${clase ? ` ${clase}` : ''}`}
       aria-label={titulo}
       ref={ref}
       onCancel={(e) => {
@@ -53,7 +59,8 @@ export function Modal({
       }}
     >
       <div className="modal-heading">
-        <h2 className="modal-title">{titulo}</h2>
+        <h2 className={cabecera ? 'sr-only' : 'modal-title'}>{titulo}</h2>
+        {cabecera}
         <button
           type="button"
           className="btn btn-ghost btn-icon modal-close"

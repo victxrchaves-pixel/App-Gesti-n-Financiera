@@ -184,3 +184,238 @@
     backdrop-filter: none;
   }
 }
+
+/* ── Alta rápida de movimientos (móvil) ────────────────────────────────── */
+/* Importe en grande con teclado propio abajo y los detalles en pastillas: todo en una pantalla. */
+.modal-rapido[open] {
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 640px) {
+  .modal-rapido[open] {
+    height: calc(100dvh - max(env(safe-area-inset-top, 0px), 20px) - 14px);
+  }
+}
+.modal-rapido .modal-heading {
+  align-items: center;
+  margin-bottom: 18px;
+  padding-bottom: 0;
+}
+.rapido-tipos {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
+.rapido-tipo {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.rapido-tipo[aria-pressed='true'] {
+  background: #0c0c0e;
+  color: #fff;
+}
+:root[data-tema='oscuro'] .rapido-tipo[aria-pressed='true'] {
+  background: #f4f4f5;
+  color: #0c0c0e;
+}
+form.rapido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.rapido-importe {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.rapido-cifra {
+  font-size: 60px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.rapido-cifra[data-largo='m'] {
+  font-size: 46px;
+}
+.rapido-cifra[data-largo='l'] {
+  font-size: 36px;
+}
+.rapido-moneda {
+  color: var(--text-3);
+}
+.rapido-cuenta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  color: var(--text-2);
+  font-size: 15px;
+  cursor: pointer;
+}
+/* Los selectores nativos quedan encima, invisibles: el iPhone abre su rueda o su calendario. */
+.rapido-cuenta select,
+.rapido-elegir select,
+.rapido-elegir input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.rapido-categorias {
+  display: flex;
+  gap: 8px;
+  margin-inline: -20px;
+  padding: 2px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.rapido-categorias::-webkit-scrollbar {
+  display: none;
+}
+.rapido-categorias > .chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.rapido-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rapido-pastilla {
+  position: relative;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 14px;
+}
+.rapido-pastilla > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rapido-categorias > .chip[aria-pressed='true'] {
+  background: #0c0c0e;
+  border-color: #0c0c0e;
+  color: #fff;
+}
+:root[data-tema='oscuro'] .rapido-categorias > .chip[aria-pressed='true'] {
+  background: #f4f4f5;
+  border-color: #f4f4f5;
+  color: #0c0c0e;
+}
+/* La foto del ticket lleva su × encima, como una insignia: no ocupa sitio en la fila. */
+.rapido-ticket {
+  position: relative;
+  display: inline-flex;
+}
+.rapido-quitar {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--hoja, #fafafa);
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg-app, #fff);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:root[data-tema='oscuro'] .rapido-quitar {
+  color: #0c0c0e;
+}
+/* Zona táctil de 44 px sin cambiar el tamaño de la insignia. */
+.rapido-quitar::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+.rapido-miniatura {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.modal .modal-footer.rapido-pie {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.rapido-teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.rapido-tecla {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 26px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.12s ease-out;
+}
+.rapido-tecla:active {
+  background: var(--fill);
+}
+.modal-footer > .btn.rapido-guardar {
+  min-height: 54px;
+  font-size: 17px;
+}
+@media (max-height: 700px) {
+  .rapido-tecla {
+    height: 44px;
+  }
+  .rapido-cifra {
+    font-size: 48px;
+  }
+}
+/* En la categoría elegida el icono toma el color del texto, para que se vea sobre el fondo invertido. */
+.rapido-categorias > .chip[aria-pressed='true'] .chip-icon {
+  color: currentColor !important;
+}
+/* Pastillas de detalle más ajustadas: Fecha, Nota, Ticket y Más caben en una línea. */
+.rapido-fila > .rapido-pastilla,
+.rapido-ticket > .rapido-pastilla {
+  padding-inline: 12px;
+}
+.rapido-nota-texto {
+  max-width: 88px;
+}
+.rapido-fila > .rapido-mas {
+  width: 44px;
+  justify-content: center;
+  padding-inline: 0;
+}

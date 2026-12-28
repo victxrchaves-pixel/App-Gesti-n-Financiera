@@ -1,4 +1,5 @@
-import { Foto } from './Foto';
+import { Foto, prepararImagen } from './Foto';
+import { etiquetaFecha, importeVisible, teclear, type Tecla } from '../lib/teclado';
 import { Icon } from './Icon';
 import { iconoCategoria } from '../lib/iconos';
 import { colorCategoria } from '../config/neto.config';
@@ -14,7 +15,7 @@ import {
 } from '../db/repo';
 import type { Cuenta, Movimiento, TipoMovimiento } from '../db/types';
 import { RegistrarDevolucion } from './RegistrarDevolucion';
-import { parseMoney, formatMoney } from '../lib/money';
+import { parseMoney, formatMoney, simboloMoneda } from '../lib/money';
 import { todayISO } from '../lib/dates';
 import { AmountInput, useAmountField } from './AmountInput';
 import { Modal, useConfirm, useToast } from './Modal';
@@ -144,6 +145,13 @@ export function MovimientoForm({
   );
   const [todasCategorias, setTodasCategorias] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // En el móvil, un movimiento nuevo se apunta con el teclado propio y los detalles en pastillas.
+  // «Más» abre el formulario completo con lo ya escrito; al editar se usa siempre el completo.
+  const [rapido, setRapido] = useState(
+    () => !movimiento && typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches === true,
+  );
+  const [notaAbierta, setNotaAbierta] = useState(false);
+  const [estadoFoto, setEstadoFoto] = useState('');
 
   const catsTipo = categorias.filter((c) => c.tipo === (tipo === 'ingreso' ? 'ingreso' : 'gasto'));
   const frecuentes = [...catsTipo].sort(
@@ -269,6 +277,234 @@ export function MovimientoForm({
             Crear una cuenta
           </a>
         </div>
+      </Modal>
+    );
+  }
+
+  if (rapido) {
+    const pulsar = (t: Tecla) => {
+      importe.setTexto(teclear(importe.texto, t));
+      setError(null);
+    };
+    const cuenta = cuentas.find((c) => c.id === cuentaId);
+    const destino = cuentas.find((c) => c.id === destinoId);
+    const hoy = todayISO();
+    const visible = importeVisible(importe.texto);
+    // Las cifras largas se encogen para que el importe quepa siempre en una línea.
+    const largo = visible.length > 11 ? 'l' : visible.length > 7 ? 'm' : undefined;
+    const accion =
+      tipo === 'gasto' ? 'Guardar gasto' : tipo === 'ingreso' ? 'Guardar ingreso' : 'Guardar transferencia';
+    return (
+      <Modal
+        titulo="Nuevo movimiento"
+        onClose={onClose}
+        clase="modal-rapido"
+        cabecera={
+          <div className="rapido-tipos" role="group" aria-label="Tipo de movimiento">
+            {TIPOS.map((t) => (
+              <button
+                key={t.valor}
+                type="button"
+                className="rapido-tipo"
+                aria-pressed={tipo === t.valor}
+                data-autofocus={tipo === t.valor ? true : undefined}
+                autoFocus={tipo === t.valor}
+                onClick={() => {
+                  setTipo(t.valor);
+                  setError(null);
+                }}
+              >
+                {t.valor === 'transferencia' ? 'Mover' : t.texto}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        <form
+          className="modal-body rapido"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void guardar();
+          }}
+        >
+          <div className="rapido-importe">
+            <output className="rapido-cifra num" aria-live="polite" aria-label="Importe" data-largo={largo}>
+              {visible}
+              <span className="rapido-moneda"> {simboloMoneda()}</span>
+            </output>
+            <label className="rapido-cuenta">
+              <span>
+                {tipo === 'transferencia' ? 'Desde ' : ''}
+                {cuenta?.nombre ?? 'Elige una cuenta'}
+              </span>
+              <Icon name="derecha" size={14} stroke={2} />
+              <select
+                aria-label={tipo === 'transferencia' ? 'Desde' : 'Cuenta'}
+                value={cuentaId}
+                onChange={(e) => setCuentaId(e.target.value)}
+              >
+                <OpcionesCuentas cuentas={cuentasEspacio} autonomo={false} />
+              </select>
+            </label>
+          </div>
+
+          {tipo === 'transferencia' ? (
+            <div className="rapido-fila">
+              <label className="chip rapido-pastilla rapido-elegir">
+                <Icon name="transferencia" size={16} stroke={2} />
+                <span>{destino ? `Hacia ${destino.nombre}` : 'Elige la cuenta de destino'}</span>
+                <select aria-label="Hacia" value={destinoId} onChange={(e) => setDestinoId(e.target.value)}>
+                  <option value="" disabled>
+                    Elige una cuenta
+                  </option>
+                  <OpcionesCuentas cuentas={cuentas.filter((c) => c.id !== cuentaId)} autonomo={autonomo} />
+                </select>
+              </label>
+            </div>
+          ) : (
+            <div className="rapido-categorias" role="group" aria-label="Categoría">
+              {frecuentes.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={c.id === categoriaValida}
+                  onClick={() => {
+                    setCategoriaId(c.id);
+                    setError(null);
+                  }}
+                >
+                  <span className="chip-icon" style={{ color: colorCategoria(c.color) }}>
+                    <Icon name={iconoCategoria(c)} size={16} stroke={2} />
+                  </span>
+                  {c.nombre}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="rapido-fila">
+            <label className="chip rapido-pastilla rapido-elegir">
+              <Icon name="calendario" size={16} stroke={2} />
+              <span>{etiquetaFecha(fecha, hoy)}</span>
+              <input
+                type="date"
+                aria-label="Fecha"
+                max={hoy}
+                value={fecha}
+                onChange={(e) => e.target.value && setFecha(e.target.value)}
+              />
+            </label>
+            {!notaAbierta && (
+              <button type="button" className="chip rapido-pastilla" onClick={() => setNotaAbierta(true)}>
+                <Icon name="editar" size={16} stroke={2} />
+                <span className="rapido-nota-texto">{nota.trim() || 'Nota'}</span>
+              </button>
+            )}
+            {tipo === 'gasto' && (
+              <span className="rapido-ticket">
+                <label className="chip rapido-pastilla rapido-elegir">
+                  {ticket ? (
+                    <img className="rapido-miniatura" src={ticket} alt="" />
+                  ) : (
+                    <Icon name="camara" size={16} stroke={2} />
+                  )}
+                  <span>{estadoFoto === 'Procesando…' ? 'Preparando…' : 'Ticket'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    aria-label={ticket ? 'Cambiar foto del ticket' : 'Añadir foto del ticket'}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      e.target.value = '';
+                      setEstadoFoto('Procesando…');
+                      try {
+                        foto(await prepararImagen(file, true));
+                        setEstadoFoto('');
+                      } catch (err) {
+                        setEstadoFoto(err instanceof Error ? err.message : 'La imagen no se puede leer.');
+                      }
+                    }}
+                  />
+                </label>
+                {ticket && (
+                  <button
+                    type="button"
+                    className="rapido-quitar"
+                    aria-label="Quitar foto del ticket"
+                    onClick={() => foto(undefined)}
+                  >
+                    <Icon name="cerrar" size={14} stroke={2} />
+                  </button>
+                )}
+              </span>
+            )}
+            <button
+              type="button"
+              className="chip rapido-pastilla rapido-mas"
+              aria-label="Más opciones"
+              title="Más opciones"
+              onClick={() => setRapido(false)}
+            >
+              <Icon name="otra" size={18} stroke={2} />
+            </button>
+          </div>
+
+          {notaAbierta && (
+            <input
+              className="input rapido-nota"
+              aria-label="Nota"
+              value={nota}
+              onChange={(e) => setNota(e.target.value)}
+              onBlur={() => setNotaAbierta(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setNotaAbierta(false);
+                }
+              }}
+              enterKeyHint="done"
+              placeholder="Opcional, p. ej. «Mercadona»"
+              maxLength={140}
+              autoFocus
+            />
+          )}
+          {sugerida && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCategoriaId(sugerida.id)}>
+              Usar categoría habitual · {sugerida.nombre}
+            </button>
+          )}
+          {estadoFoto && estadoFoto !== 'Procesando…' && (
+            <p className="field-error" role="status">
+              {estadoFoto}
+            </p>
+          )}
+          {error && (
+            <div className="form-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <div className="modal-footer rapido-pie">
+            <div className="rapido-teclado" role="group" aria-label="Teclado numérico">
+              {(['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'borrar'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className="rapido-tecla"
+                  aria-label={t === 'borrar' ? 'Borrar' : t === ',' ? 'Coma decimal' : undefined}
+                  onClick={() => pulsar(t)}
+                >
+                  {t === 'borrar' ? <Icon name="tecla-borrar" size={24} stroke={1.75} /> : t}
+                </button>
+              ))}
+            </div>
+            <button type="submit" className="btn btn-primary rapido-guardar" disabled={busy}>
+              {busy ? 'Guardando…' : accion}
+            </button>
+          </div>
+        </form>
       </Modal>
     );
   }
