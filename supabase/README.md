@@ -20,6 +20,8 @@ Todo lo que hay en el servidor está escrito aquí, para poder revisarlo y repet
     abrirla. Por eso el servidor exige al menos 40 caracteres: la app siempre manda 44.
   - Cuentas con Google: la clave de datos va envuelta con una clave por usuario guardada en Vault, que solo
     entrega `clave_servidor()` al propio usuario. Se borra con la cuenta.
+- Ahora el email no se confirma (`mailer_autoconfirm`): la cuenta se crea al momento. Se activará la
+  confirmación cuando haya un dominio verificado en Resend.
 - Los emails de alta y de cambio de contraseña salen por Resend y llevan un código de 6 cifras, que sirve igual
   en la web, el Mac y el iPhone. Mientras el remitente sea `onboarding@resend.dev`, Resend solo entrega a la
   dirección de la propia cuenta de Resend: para usuarios reales hay que verificar un dominio.
