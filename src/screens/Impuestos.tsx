@@ -372,92 +372,109 @@ export function Impuestos() {
   );
   const hayUE = espana && (perfil.roi || porCliente349.size > 0);
 
-  if (esMovil) {
-    const corto = `${q.t}T ${q.anio}`;
-    const pestanas = [
-      { valor: 'iva' as const, texto: imp },
-      { valor: 'renta' as const, texto: espana ? 'IRPF' : 'Renta' },
-      ...(hayUE ? [{ valor: 'ue' as const, texto: 'UE' }] : []),
-      ...(espana ? [{ valor: 'calendario' as const, texto: 'Calendario' }] : []),
-    ];
-    const vista = pestanas.some((x) => x.valor === pestana) ? pestana : 'iva';
+  const corto = `${q.t}T ${q.anio}`;
+  const pestanas = [
+    { valor: 'iva' as const, texto: imp },
+    { valor: 'renta' as const, texto: espana ? 'IRPF' : 'Renta' },
+    ...(hayUE ? [{ valor: 'ue' as const, texto: 'UE' }] : []),
+    ...(espana ? [{ valor: 'calendario' as const, texto: 'Calendario' }] : []),
+  ];
+  const vista = pestanas.some((x) => x.valor === pestana) ? pestana : 'iva';
+  const cabecera = (
+    <PageHeader
+      titulo="Impuestos"
+      acciones={
+        esMovil ? (
+          <button
+            type="button"
+            className="cuentas-nueva"
+            aria-label="Exportar para gestoría"
+            onClick={() => void exportar()}
+          >
+            <Icon name="descargar" size={20} />
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary" onClick={() => void exportar()}>
+            <Icon name="descargar" size={16} />
+            Exportar para gestoría
+          </button>
+        )
+      }
+    />
+  );
+  const cima = (
+    <>
+      <section className="cuentas-cima" aria-label="Para apartar">
+        <div className="cuentas-cima-fila">
+          <span>{futuro ? 'Todavía no ha empezado' : espana ? 'Para Hacienda' : 'Para tus impuestos'}</span>
+          <div className="movs-mes" role="group" aria-label={nombreTrimestre(q)}>
+            <button type="button" onClick={() => setQ(moverTrimestre(q, -1))} aria-label="Trimestre anterior">
+              <Icon name="izquierda" size={16} />
+            </button>
+            <span>{corto}</span>
+            <button type="button" onClick={() => setQ(moverTrimestre(q, 1))} aria-label="Trimestre siguiente">
+              <Icon name="derecha" size={16} />
+            </button>
+          </div>
+        </div>
+        <div className="cuentas-cima-fila cuentas-cima-cifras">
+          <Cifra className="cuentas-cifra" cents={apartar} />
+        </div>
+        <p className="neg-nota">
+          {apartar === 0 ? 'Con lo registrado, este trimestre no tienes que pagar nada.' : 'Apártalo para no tocarlo.'}
+          {abierto && !futuro ? ` El trimestre sigue abierto hasta el ${longDate(finTrimestre(q))}.` : ''}
+        </p>
+        {espana && (
+          <div className="impuestos-plazo">
+            <span>
+              <b>Hasta el {fechaCorta(plazo.fin)}</b>
+              <small>Con cargo en cuenta, hasta el {fechaCorta(plazo.domiciliacion)}</small>
+            </span>
+            {faltan >= 0 ? (
+              <span className={`neg-plazo-dias${faltan <= config.autonomo.avisoDiasAntes ? ' is-soon' : ''}`}>
+                {faltan === 0 ? 'Termina hoy' : faltan === 1 ? 'Queda 1 día' : `Quedan ${faltan} días`}
+              </span>
+            ) : (
+              <span className="neg-plazo-dias">Terminado</span>
+            )}
+          </div>
+        )}
+        <p className="impuestos-nota" role="note">
+          <Icon name="aviso" size={15} />
+          <span>{config.autonomo.notaImpuestos}</span>
+        </p>
+      </section>
+    </>
+  );
+  const mesHoja = (
+    <>
+      <section className="cuentas-mes" aria-label="De dónde sale">
+        <div>
+          <span>{modeloIVA ? `${imp} · ${modeloIVA}` : imp}</span>
+          {calculaIVA ? (
+            <Cifra className="cuentas-mes-cifra" cents={parteIVA} />
+          ) : (
+            <b className="cuentas-mes-cifra">—</b>
+          )}
+        </div>
+        <div>
+          <span>{!espana ? 'Renta' : modulos ? 'IRPF · 131' : 'IRPF · 130'}</span>
+          {modulos ? (
+            <b className="cuentas-mes-cifra">—</b>
+          ) : (
+            <Cifra className="cuentas-mes-cifra" cents={parteRenta} />
+          )}
+        </div>
+      </section>
+    </>
+  );
+
+  if (esMovil)
     return (
       <>
-        <PageHeader
-          titulo="Impuestos"
-          acciones={
-            <button
-              type="button"
-              className="cuentas-nueva"
-              aria-label="Exportar para gestoría"
-              onClick={() => void exportar()}
-            >
-              <Icon name="descargar" size={20} />
-            </button>
-          }
-        />
-        <section className="cuentas-cima" aria-label="Para apartar">
-          <div className="cuentas-cima-fila">
-            <span>{futuro ? 'Todavía no ha empezado' : espana ? 'Para Hacienda' : 'Para tus impuestos'}</span>
-            <div className="movs-mes" role="group" aria-label={nombreTrimestre(q)}>
-              <button type="button" onClick={() => setQ(moverTrimestre(q, -1))} aria-label="Trimestre anterior">
-                <Icon name="izquierda" size={16} />
-              </button>
-              <span>{corto}</span>
-              <button type="button" onClick={() => setQ(moverTrimestre(q, 1))} aria-label="Trimestre siguiente">
-                <Icon name="derecha" size={16} />
-              </button>
-            </div>
-          </div>
-          <div className="cuentas-cima-fila cuentas-cima-cifras">
-            <Cifra className="cuentas-cifra" cents={apartar} />
-          </div>
-          <p className="neg-nota">
-            {apartar === 0
-              ? 'Con lo registrado, este trimestre no tienes que pagar nada.'
-              : 'Apártalo para no tocarlo.'}
-            {abierto && !futuro ? ` El trimestre sigue abierto hasta el ${longDate(finTrimestre(q))}.` : ''}
-          </p>
-          {espana && (
-            <div className="impuestos-plazo">
-              <span>
-                <b>Hasta el {fechaCorta(plazo.fin)}</b>
-                <small>Con cargo en cuenta, hasta el {fechaCorta(plazo.domiciliacion)}</small>
-              </span>
-              {faltan >= 0 ? (
-                <span className={`neg-plazo-dias${faltan <= config.autonomo.avisoDiasAntes ? ' is-soon' : ''}`}>
-                  {faltan === 0 ? 'Termina hoy' : faltan === 1 ? 'Queda 1 día' : `Quedan ${faltan} días`}
-                </span>
-              ) : (
-                <span className="neg-plazo-dias">Terminado</span>
-              )}
-            </div>
-          )}
-          <p className="impuestos-nota" role="note">
-            <Icon name="aviso" size={15} />
-            <span>{config.autonomo.notaImpuestos}</span>
-          </p>
-        </section>
-
-        <section className="cuentas-mes" aria-label="De dónde sale">
-          <div>
-            <span>{modeloIVA ? `${imp} · ${modeloIVA}` : imp}</span>
-            {calculaIVA ? (
-              <Cifra className="cuentas-mes-cifra" cents={parteIVA} />
-            ) : (
-              <b className="cuentas-mes-cifra">—</b>
-            )}
-          </div>
-          <div>
-            <span>{!espana ? 'Renta' : modulos ? 'IRPF · 131' : 'IRPF · 130'}</span>
-            {modulos ? (
-              <b className="cuentas-mes-cifra">—</b>
-            ) : (
-              <Cifra className="cuentas-mes-cifra" cents={parteRenta} />
-            )}
-          </div>
-        </section>
-
+        {cabecera}
+        {cima}
+        {mesHoja}
         <section className="cuentas-hoja impuestos-hoja" aria-label="Paso a paso">
           <div className="informes-periodo impuestos-pestanas">
             <Segmented block etiqueta="Impuesto" opciones={pestanas} valor={vista} onChange={setPestana} />
@@ -469,101 +486,25 @@ export function Impuestos() {
         </section>
       </>
     );
-  }
 
+  // En el ordenador hay sitio para verlo todo: lo que apartas y el calendario a la izquierda, y cada
+  // impuesto paso a paso en su hoja a la derecha, sin pestañas.
   return (
     <>
-      <PageHeader
-        acciones={
-          <button className="btn btn-secondary" onClick={() => void exportar()}>
-            Exportar para gestoría
-          </button>
-        }
-        titulo="Impuestos"
-        subtitulo={
-          espana
-            ? `El ${imp} y el pago de IRPF de cada trimestre, paso a paso.`
-            : `El ${imp} de tus facturas y lo que apartas para la renta.`
-        }
-      />
-
-      <div className="finance-notice tax-disclaimer" role="note">
-        <Icon name="aviso" size={18} />
-        <span>
-          <strong>{config.autonomo.notaImpuestos}</strong> Neto calcula con lo que has registrado en Facturas y Gastos.
-        </span>
-      </div>
-
-      <div className="toolbar">
-        <div className="month-nav">
-          <button
-            className="btn btn-ghost btn-icon"
-            onClick={() => setQ(moverTrimestre(q, -1))}
-            aria-label="Trimestre anterior"
-          >
-            <Icon name="izquierda" size={18} />
-          </button>
-          <span className="label">{nombreTrimestre(q).replace(/^./, (c) => c.toUpperCase())}</span>
-          <button
-            className="btn btn-ghost btn-icon"
-            onClick={() => setQ(moverTrimestre(q, 1))}
-            aria-label="Trimestre siguiente"
-          >
-            <Icon name="derecha" size={18} />
-          </button>
-        </div>
-      </div>
-
-      <div className="stack">
-        <section className="card tax-hero">
-          <div className="tax-hero-main">
-            <span className="eyebrow">
-              {futuro ? 'Todavía no ha empezado' : espana ? 'Para Hacienda este trimestre' : 'Para tus impuestos'}
-            </span>
-            <strong className="big-number">{formatMoney(apartar)}</strong>
-            <small>
-              {apartar === 0
-                ? 'Con lo registrado, este trimestre no tienes que pagar nada.'
-                : `${[
-                    parteIVA > 0 && `${formatMoney(parteIVA)} de ${imp}`,
-                    parteRenta > 0 && `${formatMoney(parteRenta)} de ${espana ? 'IRPF' : 'renta'}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' y ')}. Apártalo para no tocarlo.`}
-            </small>
-            {abierto && !futuro && (
-              <span className="tax-open">
-                <Icon name="calendario" size={15} />
-                El trimestre sigue abierto hasta el {longDate(finTrimestre(q))}: las cifras pueden cambiar.
-              </span>
-            )}
+      {cabecera}
+      <div className="cuentas-escena impuestos-escena">
+        <div className="cuentas-columna">
+          <div className="cuentas-lado">
+            {cima}
+            {mesHoja}
           </div>
-          {espana && (
-            <div className="tax-hero-deadline">
-              <span className="eyebrow">Plazo</span>
-              <b>Hasta el {longDate(plazo.fin, true)}</b>
-              <small>
-                Del {longDate(plazo.inicio)} al {longDate(plazo.fin)}
-                {plazo.movido ? ' (el último día era festivo o fin de semana).' : '.'}
-              </small>
-              <small>Con cargo en cuenta, hasta el {longDate(plazo.domiciliacion)}.</small>
-              {faltan >= 0 && faltan <= 60 && (
-                <span className={`gain-chip ${faltan <= config.autonomo.avisoDiasAntes ? 'is-down' : 'is-up'}`}>
-                  {faltan === 0 ? 'Termina hoy' : faltan === 1 ? 'Queda 1 día' : `Quedan ${faltan} días`}
-                </span>
-              )}
-              {faltan < 0 && <span className="gain-chip">Plazo terminado</span>}
-            </div>
-          )}
-        </section>
-
-        <div className="grid grid-2 tax-models">
-          {bloqueIVA}
-          {bloqueRenta}
+          {bloqueCalendario && <section className="cuentas-evolucion-hoja impuestos-hoja">{bloqueCalendario}</section>}
         </div>
-
-        {bloqueUE}
-        {bloqueCalendario}
+        <div className="cuentas-cuerpo">
+          <section className="cuentas-evolucion-hoja impuestos-hoja">{bloqueIVA}</section>
+          <section className="cuentas-evolucion-hoja impuestos-hoja">{bloqueRenta}</section>
+          {bloqueUE && <section className="cuentas-evolucion-hoja impuestos-hoja">{bloqueUE}</section>}
+        </div>
       </div>
     </>
   );
