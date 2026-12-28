@@ -11,6 +11,8 @@ export interface AccionFila {
 }
 
 const ANCHO_ACCION = 76;
+/** Hueco entre la fila y su primera acción (y entre acciones), igual que en CSS. */
+const HUECO = 8;
 
 /** Al soltar: abre las acciones, las cierra o (deslizando casi toda la fila) lanza la primera. */
 export function finDeslizar(
@@ -38,7 +40,7 @@ export function FilaDeslizable({ acciones, children }: { acciones: AccionFila[];
   const ocultar = useRef(0);
   const accionesRef = useRef(acciones);
   accionesRef.current = acciones;
-  const ancho = acciones.length * ANCHO_ACCION;
+  const ancho = acciones.length * (ANCHO_ACCION + HUECO);
 
   const mover = (x: number, animado: boolean) => {
     const el = contenido.current;

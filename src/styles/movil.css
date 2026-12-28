@@ -672,7 +672,7 @@ form.rapido {
 @media (max-width: 640px) {
   .fila-deslizable {
     overflow: hidden;
-    margin: 0 -10px;
+    margin: 0 -12px;
     border-radius: 16px;
   }
   .fila-deslizable > .fila-contenido {
@@ -681,9 +681,11 @@ form.rapido {
     touch-action: pan-y;
     will-change: transform;
   }
+  /* Margen dentro de la fila, para que el importe no toque su borde al abrirla. */
   .fila-deslizable > .fila-contenido > .list-row {
     margin: 0;
     width: 100%;
+    padding-inline: 12px;
   }
   /* El fondo de la fila tapa las acciones mientras está cerrada. */
   .fila-deslizable[data-abierta='true'] > .fila-contenido,
@@ -700,8 +702,9 @@ form.rapido {
     inset: 0 0 0 auto;
     display: flex;
     justify-content: flex-end;
-    gap: 6px;
-    padding: 6px 6px 6px 0;
+    /* Mismo hueco entre la fila y el botón que entre botones; el botón ocupa toda la altura. */
+    gap: 8px;
+    padding-left: 8px;
   }
   .fila-accion {
     display: grid;
@@ -711,7 +714,7 @@ form.rapido {
     gap: 4px;
     min-width: 0;
     border: 0;
-    border-radius: 14px;
+    border-radius: 16px;
     font-size: 12px;
     font-weight: 600;
     color: #fff;
@@ -747,6 +750,12 @@ form.rapido {
 }
 .fila-deslizable > .fila-contenido > .invoice-row-main {
   width: 100%;
+}
+@media (max-width: 640px) {
+  /* El mismo margen interior que en Movimientos: el importe nunca toca el borde de la fila. */
+  .fila-deslizable > .fila-contenido > .invoice-row-main {
+    padding-inline: 12px;
+  }
 }
 @media (max-width: 640px) {
   .invoice-row > .fila-deslizable {
