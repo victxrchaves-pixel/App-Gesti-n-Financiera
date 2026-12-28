@@ -2281,7 +2281,7 @@ form.rapido {
 }
 /* En las pantallas del ordenador ya pasadas al diseño nuevo, la barra lateral va del color del fondo. */
 @media (min-width: 641px) {
-  .shell:has(> .main :is(.inicio-escena, .movs-escena, .presu-escena, .metas-escena)) > .sidebar {
+  .shell:has(> .main :is(.inicio-escena, .movs-escena, .presu-escena, .metas-escena, .cuentas-escena)) > .sidebar {
     background: var(--mac-fondo);
     border-color: transparent;
   }
@@ -3741,20 +3741,20 @@ form.rapido {
   }
 }
 
-/* ── Metas en el ordenador: el ahorro de todas a la izquierda, las metas apiladas a la derecha ── */
+/* ── Metas y Cuentas en el ordenador: el resumen a la izquierda, las fichas apiladas a la derecha ── */
 @media (min-width: 641px) {
-  .main:has(.metas-escena) {
+  .main:has(:is(.metas-escena, .cuentas-escena)) {
     --hoja-fondo: var(--mac-hoja);
     --hoja-relleno: var(--mac-relleno);
     background: var(--mac-fondo);
   }
-  .metas-escena {
+  :is(.metas-escena, .cuentas-escena) {
     display: grid;
     grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
     align-items: start;
     gap: 20px;
   }
-  .metas-lado {
+  :is(.metas-lado, .cuentas-lado) {
     position: sticky;
     top: 20px;
     display: flex;
@@ -3765,13 +3765,13 @@ form.rapido {
     border-radius: 28px;
     background: var(--hoja-fondo);
   }
-  .metas-cuerpo {
+  :is(.metas-cuerpo, .cuentas-cuerpo) {
     display: flex;
     flex-direction: column;
     gap: 20px;
     min-width: 0;
   }
-  .metas-escena .cuentas-cima-fila {
+  :is(.metas-escena, .cuentas-escena) .cuentas-cima-fila {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -3780,42 +3780,42 @@ form.rapido {
     font-size: 15px;
     font-weight: 500;
   }
-  .metas-escena .cuentas-cima-cifras {
+  :is(.metas-escena, .cuentas-escena) .cuentas-cima-cifras {
     flex-wrap: wrap;
     margin-top: 4px;
     color: var(--text);
   }
-  .metas-escena .cuentas-cifra {
+  :is(.metas-escena, .cuentas-escena) .cuentas-cifra {
     font-size: 38px;
     font-weight: 650;
     letter-spacing: -0.035em;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
-  .metas-escena .cuentas-cifra .cifra-dec {
+  :is(.metas-escena, .cuentas-escena) .cuentas-cifra .cifra-dec {
     font-size: 0.6em;
     opacity: 0.4;
   }
-  .metas-escena .cuentas-cambio {
+  :is(.metas-escena, .cuentas-escena) .cuentas-cambio {
     font-size: 17px;
     font-weight: 650;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  .metas-escena .metas-barra {
+  :is(.metas-escena, .cuentas-escena) .metas-barra {
     height: 12px;
     margin-top: 18px;
     overflow: hidden;
     border-radius: 6px;
     background: var(--hoja-relleno);
   }
-  .metas-escena .metas-barra span {
+  :is(.metas-escena, .cuentas-escena) .metas-barra span {
     display: block;
     height: 100%;
     border-radius: 6px;
     background: var(--text);
   }
-  .metas-escena .metas-barra-pie {
+  :is(.metas-escena, .cuentas-escena) .metas-barra-pie {
     display: flex;
     justify-content: space-between;
     gap: 12px;
@@ -3823,12 +3823,12 @@ form.rapido {
     color: var(--text-2);
     font-size: 13px;
   }
-  .metas-escena .cuentas-mes {
+  :is(.metas-escena, .cuentas-escena) .cuentas-mes {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
-  .metas-escena .cuentas-mes > div {
+  :is(.metas-escena, .cuentas-escena) .cuentas-mes > div {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -3836,11 +3836,11 @@ form.rapido {
     border-radius: 20px;
     background: var(--hoja-relleno);
   }
-  .metas-escena .cuentas-mes span:first-child {
+  :is(.metas-escena, .cuentas-escena) .cuentas-mes span:first-child {
     color: var(--text-2);
     font-size: 14px;
   }
-  .metas-escena .cuentas-mes-cifra {
+  :is(.metas-escena, .cuentas-escena) .cuentas-mes-cifra {
     overflow: hidden;
     font-size: 20px;
     font-weight: 650;
@@ -3851,11 +3851,11 @@ form.rapido {
   }
 
   /* Las metas, apiladas como en el móvil: grises que se oscurecen hacia abajo. */
-  .metas-escena .presu-pila {
+  :is(.metas-escena, .cuentas-escena) .presu-pila {
     display: flex;
     flex-direction: column;
   }
-  .metas-escena .presu-ficha {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha {
     --tinta: #111113;
     --tinta-2: rgb(17 17 19 / 0.58);
     --velo: rgb(17 17 19 / 0.08);
@@ -3874,42 +3874,42 @@ form.rapido {
     cursor: pointer;
     transition: filter 160ms ease;
   }
-  .metas-escena .presu-ficha:nth-child(3n + 1) {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha:nth-child(3n + 1) {
     --ficha: #f4f4f5;
   }
-  .metas-escena .presu-ficha:nth-child(3n + 2) {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha:nth-child(3n + 2) {
     --ficha: #e4e4e7;
   }
-  .metas-escena .presu-ficha:nth-child(3n) {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha:nth-child(3n) {
     --ficha: #d4d4d8;
   }
-  :root[data-tema='oscuro'] .metas-escena .presu-ficha {
+  :root[data-tema='oscuro'] :is(.metas-escena, .cuentas-escena) .presu-ficha {
     --tinta: #f4f4f5;
     --tinta-2: rgb(244 244 245 / 0.58);
     --velo: rgb(244 244 245 / 0.1);
   }
-  :root[data-tema='oscuro'] .metas-escena .presu-ficha:nth-child(3n + 1) {
+  :root[data-tema='oscuro'] :is(.metas-escena, .cuentas-escena) .presu-ficha:nth-child(3n + 1) {
     --ficha: #1c1c1f;
   }
-  :root[data-tema='oscuro'] .metas-escena .presu-ficha:nth-child(3n + 2) {
+  :root[data-tema='oscuro'] :is(.metas-escena, .cuentas-escena) .presu-ficha:nth-child(3n + 2) {
     --ficha: #27272a;
   }
-  :root[data-tema='oscuro'] .metas-escena .presu-ficha:nth-child(3n) {
+  :root[data-tema='oscuro'] :is(.metas-escena, .cuentas-escena) .presu-ficha:nth-child(3n) {
     --ficha: #3f3f46;
   }
-  .metas-escena .presu-ficha + .presu-ficha {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha + .presu-ficha {
     margin-top: -28px;
   }
-  .metas-escena .presu-ficha:last-child {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha:last-child {
     padding-bottom: 20px;
   }
-  .metas-escena .cuenta-ficha-cima {
+  :is(.metas-escena, .cuentas-escena) .cuenta-ficha-cima {
     display: flex;
     align-items: center;
     gap: 10px;
     margin-bottom: 16px;
   }
-  .metas-escena .presu-ficha-icono {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha-icono {
     display: grid;
     flex: none;
     place-items: center;
@@ -3918,7 +3918,7 @@ form.rapido {
     border-radius: 50%;
     background: var(--velo);
   }
-  .metas-escena .presu-ficha-etiqueta {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha-etiqueta {
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -3928,7 +3928,7 @@ form.rapido {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .metas-escena .cuenta-ficha-mes {
+  :is(.metas-escena, .cuentas-escena) .cuenta-ficha-mes {
     flex: none;
     padding: 4px 10px;
     border-radius: 999px;
@@ -3938,13 +3938,13 @@ form.rapido {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  .metas-escena .presu-ficha-fila {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha-fila {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
   }
-  .metas-escena .presu-ficha-nombre {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha-nombre {
     overflow: hidden;
     font-size: 21px;
     font-weight: 500;
@@ -3952,7 +3952,7 @@ form.rapido {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .metas-escena .presu-ficha-cifra {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha-cifra {
     flex: none;
     font-size: 21px;
     font-weight: 500;
@@ -3960,10 +3960,10 @@ form.rapido {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  .metas-escena .presu-ficha-cifra .cifra-dec {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha-cifra .cifra-dec {
     opacity: 0.55;
   }
-  .metas-escena .cuenta-ficha-pie {
+  :is(.metas-escena, .cuentas-escena) .cuenta-ficha-pie {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -3971,7 +3971,7 @@ form.rapido {
     min-height: 26px;
     margin-top: 10px;
   }
-  .metas-escena .cuenta-ficha-ultimo {
+  :is(.metas-escena, .cuentas-escena) .cuenta-ficha-ultimo {
     min-width: 0;
     overflow: hidden;
     color: var(--tinta-2);
@@ -3979,7 +3979,7 @@ form.rapido {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .metas-escena .meta-ficha-barra {
+  :is(.metas-escena, .cuentas-escena) .meta-ficha-barra {
     flex: none;
     width: 140px;
     height: 8px;
@@ -3988,15 +3988,15 @@ form.rapido {
     border-radius: 4px;
     background: var(--velo);
   }
-  .metas-escena .meta-ficha-barra span {
+  :is(.metas-escena, .cuentas-escena) .meta-ficha-barra span {
     display: block;
     height: 100%;
     border-radius: 4px;
     background: var(--tinta);
   }
 
-  .metas-escena .metas-asignar,
-  .metas-escena .metas-idea {
+  :is(.metas-escena, .cuentas-escena) .metas-asignar,
+  :is(.metas-escena, .cuentas-escena) .metas-idea {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -4013,7 +4013,7 @@ form.rapido {
     text-align: left;
     cursor: pointer;
   }
-  .metas-escena .metas-asignar {
+  :is(.metas-escena, .cuentas-escena) .metas-asignar {
     margin-top: 12px;
   }
   .metas-ideas-hoja {
@@ -4021,16 +4021,16 @@ form.rapido {
     border-radius: 28px;
     background: var(--hoja-fondo);
   }
-  .metas-escena .metas-ideas {
+  :is(.metas-escena, .cuentas-escena) .metas-ideas {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 8px;
     margin-top: 12px;
   }
-  .metas-escena .metas-idea {
+  :is(.metas-escena, .cuentas-escena) .metas-idea {
     background: var(--hoja-relleno);
   }
-  .metas-escena .metas-idea-icono {
+  :is(.metas-escena, .cuentas-escena) .metas-idea-icono {
     display: grid;
     flex: none;
     place-items: center;
@@ -4039,24 +4039,24 @@ form.rapido {
     border-radius: 12px;
     background: var(--hoja-fondo);
   }
-  .metas-escena .metas-idea-texto {
+  :is(.metas-escena, .cuentas-escena) .metas-idea-texto {
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: 2px;
   }
-  .metas-escena .metas-idea-texto small {
+  :is(.metas-escena, .cuentas-escena) .metas-idea-texto small {
     color: var(--text-2);
     font-size: 13px;
     font-weight: 400;
   }
-  .metas-escena .metas-nota {
+  :is(.metas-escena, .cuentas-escena) .metas-nota {
     grid-column: 1 / -1;
     margin: 6px 2px 0;
     color: var(--text-2);
     font-size: 13px;
   }
-  .metas-escena .cuentas-vacio {
+  :is(.metas-escena, .cuentas-escena) .cuentas-vacio {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -4066,34 +4066,140 @@ form.rapido {
     background: var(--hoja-fondo);
     color: var(--text-2);
   }
-  .metas-escena .cuentas-vacio strong {
+  :is(.metas-escena, .cuentas-escena) .cuentas-vacio strong {
     color: var(--text);
     font-size: 17px;
   }
-  .metas-escena .cuentas-vacio .btn {
+  :is(.metas-escena, .cuentas-escena) .cuentas-vacio .btn {
     margin-top: 8px;
   }
 }
 @media (min-width: 641px) and (max-width: 900px) {
-  .metas-escena {
+  :is(.metas-escena, .cuentas-escena) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .metas-lado {
+  :is(.metas-lado, .cuentas-lado) {
     position: static;
   }
 }
 @media (min-width: 641px) and (hover: hover) and (pointer: fine) {
-  .metas-escena .presu-ficha:hover {
+  :is(.metas-escena, .cuentas-escena) .presu-ficha:hover {
     filter: brightness(0.97);
   }
-  :root[data-tema='oscuro'] .metas-escena .presu-ficha:hover {
+  :root[data-tema='oscuro'] :is(.metas-escena, .cuentas-escena) .presu-ficha:hover {
     filter: brightness(1.15);
   }
-  .metas-escena :is(.metas-asignar, .metas-idea):hover {
+  :is(.metas-escena, .cuentas-escena) :is(.metas-asignar, .metas-idea):hover {
     background: color-mix(in srgb, var(--hoja-fondo), var(--text) 5%);
   }
-  .metas-escena .metas-idea:hover {
+  :is(.metas-escena, .cuentas-escena) .metas-idea:hover {
     background: color-mix(in srgb, var(--hoja-relleno), var(--text) 5%);
+  }
+}
+
+@media (min-width: 641px) {
+  /* Lo propio de Cuentas: el reparto del patrimonio, la tendencia de cada cuenta y la evolución. */
+  .cuentas-escena .cuentas-barra {
+    display: flex;
+    gap: 3px;
+    height: 12px;
+    margin-top: 18px;
+    overflow: hidden;
+    border-radius: 6px;
+  }
+  .cuentas-escena .cuentas-barra span {
+    flex-basis: 0;
+    min-width: 6px;
+    border-radius: 6px;
+    background: var(--parte);
+  }
+  .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='uso'] {
+    --parte: #111113;
+  }
+  .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='ahorro'] {
+    --parte: #a1a1aa;
+  }
+  .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='efectivo'] {
+    --parte: #d4d4d8;
+  }
+  :root[data-tema='oscuro'] .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='uso'] {
+    --parte: #f4f4f5;
+  }
+  :root[data-tema='oscuro'] .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='ahorro'] {
+    --parte: #71717a;
+  }
+  :root[data-tema='oscuro'] .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='efectivo'] {
+    --parte: #3f3f46;
+  }
+  .cuentas-escena .cuentas-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 12px 0 0;
+    padding: 0;
+    color: var(--text-2);
+    font-size: 13px;
+    list-style: none;
+  }
+  .cuentas-escena .cuentas-leyenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cuentas-escena .cuentas-leyenda i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--parte);
+  }
+  .cuentas-escena .cuentas-leyenda-cifra {
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .cuentas-escena .cuenta-ficha-negativo {
+    color: var(--danger);
+  }
+  .cuentas-escena .cuenta-ficha .sparkline {
+    flex: none;
+  }
+  .page .cuentas-escena .cuenta-ficha .sparkline .sparkline-line {
+    stroke: var(--tinta) !important;
+  }
+  .page .cuentas-escena .cuenta-ficha .sparkline .sparkline-area {
+    fill: var(--velo) !important;
+  }
+  .cuentas-escena .cuentas-metas {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    min-height: 40px;
+    margin-top: 6px;
+    padding: 0 6px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .cuentas-evolucion-hoja {
+    padding: 22px 24px;
+    border-radius: 28px;
+    background: var(--hoja-fondo);
+  }
+  .cuentas-escena .cuentas-evolucion p {
+    margin: 6px 0 14px;
+    color: var(--text-2);
+    font-size: 15px;
+  }
+  .cuentas-escena .cuentas-evolucion-cifra {
+    color: var(--text);
+    font-weight: 650;
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .cuentas-escena .cuentas-metas:hover {
+    text-decoration: underline;
   }
 }
 
@@ -4126,8 +4232,8 @@ form.rapido {
   }
 }
 
-/* ── Cápsulas por mes: la gráfica de Informes en el móvil ── */
-@media (max-width: 640px) {
+/* ── Cápsulas por mes: la gráfica de Informes en el móvil y de la evolución de Cuentas, en todos los tamaños ── */
+@media screen {
   .capsulas-cabeza {
     display: flex;
     flex-direction: column;
