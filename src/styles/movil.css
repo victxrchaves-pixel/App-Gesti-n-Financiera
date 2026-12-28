@@ -6178,3 +6178,209 @@ form.rapido {
     transform: rotate(45deg);
   }
 }
+
+/* ── Gastos del negocio en el ordenador: lo mismo que en el móvil, en la escena de dos columnas ── */
+@media (min-width: 641px) {
+  .gastos-escena .gastos-reparto {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .gastos-escena .gastos-reparto-barra {
+    display: flex;
+    gap: 4px;
+    height: 14px;
+  }
+  .gastos-escena .gastos-reparto-barra span {
+    flex-basis: 0;
+    min-width: 6px;
+    border-radius: 999px;
+  }
+  .gastos-escena .gastos-reparto [data-tono='0'] {
+    --tono: var(--text);
+  }
+  .gastos-escena .gastos-reparto [data-tono='1'] {
+    --tono: #71717a;
+  }
+  .gastos-escena .gastos-reparto [data-tono='2'] {
+    --tono: #a1a1aa;
+  }
+  .gastos-escena .gastos-reparto [data-tono='3'] {
+    --tono: #d4d4d8;
+  }
+  :root[data-tema='oscuro'] .gastos-escena .gastos-reparto [data-tono='1'] {
+    --tono: #a1a1aa;
+  }
+  :root[data-tema='oscuro'] .gastos-escena .gastos-reparto [data-tono='2'] {
+    --tono: #71717a;
+  }
+  :root[data-tema='oscuro'] .gastos-escena .gastos-reparto [data-tono='3'] {
+    --tono: #3f3f46;
+  }
+  .gastos-escena .gastos-reparto-barra span,
+  .gastos-escena .gastos-punto {
+    background: var(--tono);
+  }
+  .gastos-escena .gastos-reparto-leyenda {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  .gastos-escena .gastos-reparto-leyenda li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gastos-escena .gastos-reparto-leyenda b {
+    margin-left: auto;
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .gastos-escena .gastos-punto {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .gastos-escena .gastos-hoja .gastos-tipos {
+    margin: 12px 0 4px;
+  }
+  .gastos-escena .gastos-hoja .recur-seccion {
+    margin-top: 18px;
+  }
+  .gastos-escena .gastos-filas {
+    display: grid;
+    gap: 6px;
+  }
+  .gastos-escena .gasto-fila {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px 10px 10px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .gastos-escena .gasto-fila:active {
+    transform: scale(0.98);
+  }
+  .gastos-escena .gasto-fila-icono {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--hoja-fondo);
+  }
+  .gastos-escena .gasto-fila-texto {
+    display: grid;
+    flex: 1;
+    gap: 1px;
+    min-width: 0;
+  }
+  .gastos-escena .gasto-fila-texto b {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gastos-escena .gasto-fila-texto small,
+  .gastos-escena .gasto-fila-cifras small {
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gastos-escena .gasto-fila-cifras {
+    display: grid;
+    flex: none;
+    justify-items: end;
+    gap: 1px;
+    max-width: 46%;
+  }
+  .gastos-escena .gasto-fila-cifra {
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .gastos-escena .gasto-fila-cifras small.gasto-no {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .gastos-escena .gastos-hoja .recur-acciones .metas-asignar:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .gastos-escena .gastos-cuota {
+    margin: 12px 4px 0;
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .gastos-escena .neg-nota {
+    margin: 2px 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .page .gastos-escena .gastos-hoja .movs-buscar .input-search {
+    background-color: var(--mac-hoja);
+  }
+  .gastos-escena .gastos-hoja > .movs-buscar {
+    margin-top: 0;
+  }
+  .gastos-escena .recur-lado-acciones .recur-acciones {
+    margin-top: 0;
+  }
+  .gastos-escena .recur-lado-acciones .metas-asignar > span {
+    flex: 1;
+  }
+}
+/* En la columna de los gastos, las filas grises sobre el fondo del Mac (en el móvil van sobre la hoja). */
+@media (min-width: 641px) {
+  .gastos-escena .cuentas-cuerpo {
+    --hoja-fondo: var(--mac-fondo);
+    --hoja-relleno: var(--mac-hoja);
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .gastos-escena .gasto-fila {
+    transition:
+      transform 120ms var(--ease-out),
+      filter 160ms ease;
+  }
+  .gastos-escena .gasto-fila:hover {
+    filter: brightness(0.97);
+  }
+  :root[data-tema='oscuro'] .gastos-escena .gasto-fila:hover {
+    filter: brightness(1.15);
+  }
+}
+@media (min-width: 641px) {
+  .gastos-escena {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .gastos-escena {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
