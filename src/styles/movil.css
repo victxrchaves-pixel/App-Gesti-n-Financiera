@@ -715,8 +715,8 @@ form.rapido {
     min-width: 0;
     border: 0;
     border-radius: 16px;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     color: #fff;
     transition: transform 0.12s ease-out;
   }
@@ -726,8 +726,12 @@ form.rapido {
   .fila-accion-peligro {
     background: #d93025;
   }
+  /* Verde claro y brillante, el de iOS. */
   .fila-accion-exito {
-    background: #16803c;
+    background: #34c759;
+  }
+  :root[data-tema='oscuro'] .fila-accion-exito {
+    background: #30d158;
   }
   .fila-accion-neutro {
     background: #52525b;
