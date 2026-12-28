@@ -7419,3 +7419,26 @@ form.rapido {
     opacity: 0.85;
   }
 }
+/* Las acciones del Inicio en el ordenador, la mitad de grandes: cada botón a su medida, juntos a la
+   izquierda, en lugar de repartirse todo el ancho. */
+@media (min-width: 641px) {
+  .inicio-banda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .inicio-accion {
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px 0 4px;
+    font-size: 14px;
+  }
+  .inicio-accion-icono {
+    width: 28px;
+    height: 28px;
+  }
+  .inicio-accion-icono svg {
+    width: 15px;
+    height: 15px;
+  }
+}
