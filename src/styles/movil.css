@@ -6005,3 +6005,176 @@ form.rapido {
     background: var(--mac-relleno);
   }
 }
+
+/* ── Facturas en el ordenador: lo mismo que en el móvil, en la escena de dos columnas ── */
+@media (min-width: 641px) {
+  .facturas-escena .neg-nota {
+    margin: 2px 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .facturas-escena .neg-facturas {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .facturas-escena .neg-factura {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'texto cifra' 'texto boton';
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 12px 12px 16px;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+  }
+  .facturas-escena .neg-factura-texto {
+    display: grid;
+    grid-area: texto;
+    gap: 2px;
+    min-width: 0;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .facturas-escena .neg-factura-texto b {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .facturas-escena .neg-factura-texto small {
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .facturas-escena .neg-factura[data-estado='vencida'] .neg-factura-vence {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .facturas-escena .neg-factura-cifra {
+    grid-area: cifra;
+    justify-self: end;
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .facturas-escena .neg-cobrar {
+    display: inline-flex;
+    grid-area: boton;
+    justify-self: end;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--hoja-fondo);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .facturas-escena .neg-cobrar:active {
+    transform: scale(0.95);
+  }
+  .facturas-escena .facturas-vencidas {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .facturas-escena .facturas-hoja .facturas-tipos {
+    margin: 12px 0 4px;
+  }
+  .facturas-escena .facturas-hoja .recur-seccion {
+    margin-top: 18px;
+  }
+  .facturas-escena button.neg-factura-texto {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .facturas-escena .recur-pagada[data-estado='anulada'] {
+    background: var(--hoja-relleno);
+  }
+  .facturas-escena .recur-pagada[data-estado='anulada'] .recur-pagada-check {
+    background: var(--hoja-fondo);
+    color: var(--text-2);
+  }
+  .facturas-escena .facturas-hoja .recur-acciones .metas-asignar:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .facturas-escena .facturas-comercial {
+    margin-top: 8px;
+  }
+  .page .facturas-escena .facturas-comercial .biz-commercial {
+    margin: 0;
+    padding: 14px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--hoja-relleno);
+    box-shadow: none;
+  }
+  .page .facturas-escena a.metas-asignar {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .page .facturas-escena .facturas-comercial .biz-commercial .btn-secondary {
+    border-color: transparent;
+    background: var(--hoja-fondo);
+  }
+  .facturas-escena .recur-lado-acciones .facturas-comercial {
+    margin-top: 12px;
+  }
+  .facturas-escena .neg-factura {
+    background: var(--mac-hoja);
+  }
+  .facturas-escena .facturas-hoja > .movs-buscar {
+    margin-top: 0;
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .facturas-escena .neg-cobrar:hover {
+    opacity: 0.85;
+  }
+}
+
+/* Facturas en el ordenador: el buscador y el bloque de presupuestos y PDF en gris sobre el fondo, y el
+   enlace en negrita con su flecha, como en el móvil. */
+@media (min-width: 641px) {
+  .page .facturas-escena .facturas-hoja .movs-buscar .input-search {
+    background-color: var(--mac-hoja);
+  }
+  .page .facturas-escena .facturas-comercial .biz-commercial {
+    background: var(--mac-hoja);
+  }
+  .page .facturas-escena .facturas-comercial .biz-commercial .btn-secondary {
+    background: var(--mac-relleno);
+  }
+  .main .facturas-escena .biz-stack button.text-link {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .main .facturas-escena .biz-stack button.text-link:not(:has(svg))::after {
+    content: '';
+    display: inline-block;
+    width: 0.42em;
+    height: 0.42em;
+    margin: 0 0.1em 0 0.4em;
+    border-top: 1.6px solid currentColor;
+    border-right: 1.6px solid currentColor;
+    opacity: 0.5;
+    vertical-align: 0.1em;
+    transform: rotate(45deg);
+  }
+}
