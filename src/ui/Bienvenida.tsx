@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { textoEsperandoGoogle } from '../lib/nube';
 import { config } from '../config/neto.config';
 import { formatMoney } from '../lib/money';
-import { LogoGoogle } from './CuentaFlujo';
 import { BrandMark, Icon, Logotipo } from './Icon';
 
 const PANTALLAS = config.alta.bienvenida;
@@ -206,12 +205,9 @@ export function Bienvenida({
           {abriendo ? textoEsperandoGoogle : 'Crear cuenta'}
         </button>
         <button type="button" className="btn btn-secondary btn-lg" disabled={abriendo} onClick={onCuenta}>
-          <LogoGoogle />
           Iniciar sesión
         </button>
-        <p className="bv-nota">
-          Con tu cuenta de Google. Tus datos se cifran en tu dispositivo con una contraseña que solo tú conoces.
-        </p>
+        <p className="bv-nota">Con Google o con tu email. Tus datos se guardan cifrados.</p>
       </>
     );
   else

@@ -5,6 +5,7 @@ import {
   entrarConGoogle,
   textoEsperandoGoogle,
   nubeDisponible,
+  actualizarPerfil,
   olvidarAvisoDelEnlace,
   seguirTrasGoogle,
 } from '../lib/nube';
@@ -54,6 +55,15 @@ export function CuentaGlobal() {
     window.addEventListener(EVENTO_ELEGIR, abrir);
     return () => window.removeEventListener(EVENTO_ELEGIR, abrir);
   }, []);
+
+  // El perfil legible de la cuenta (nombre, modo autónomo, país) sigue a lo que hay en Ajustes.
+  const nombre = ajustes?.nombre ?? '';
+  const autonomo = ajustes?.autonomo ?? false;
+  const pais = ajustes?.negocio?.pais ?? (autonomo ? 'ES' : undefined);
+  const conPerfil = nubeDisponible && !!cuenta.userId && cuenta.desbloqueada && !!ajustes?.inicioCompletado;
+  useEffect(() => {
+    if (conPerfil) void actualizarPerfil({ nombre, autonomo, pais });
+  }, [conPerfil, cuenta.userId, nombre, autonomo, pais]);
 
   if (!nubeDisponible) return null;
 
@@ -128,8 +138,7 @@ export function CuentaGlobal() {
       <Modal titulo="Neto en todos tus dispositivos" onClose={cerrarAviso} pequeno>
         <div className="modal-body">
           <p className="muted">
-            Entra con Google y tus datos estarán al día en el móvil y en el ordenador. Se cifran aquí con una contraseña
-            que solo tú conoces: nadie más puede leerlos.
+            Entra con Google y tus datos estarán al día en el móvil y en el ordenador. Se guardan cifrados.
           </p>
           {error && (
             <p className="form-error" role="alert">

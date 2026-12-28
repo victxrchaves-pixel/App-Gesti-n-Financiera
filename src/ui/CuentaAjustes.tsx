@@ -96,9 +96,9 @@ export function CuentaAjustes() {
               {conGoogle && !conEmail
                 ? 'Entra con tu cuenta de Google.'
                 : conGoogle
-                  ? 'Entra con Google o con tu email, sin contraseñas.'
-                  : 'Entra con tu email, sin contraseñas.'}{' '}
-              Tus datos se cifran en este dispositivo con una contraseña que solo tú conoces.
+                  ? 'Entra con Google, sin contraseña, o con tu email y tu contraseña.'
+                  : 'Entra con tu email y tu contraseña.'}{' '}
+              Tus datos se cifran antes de subirlos.
             </div>
           </div>
           <button className="btn btn-primary" onClick={() => setAbierto(true)}>

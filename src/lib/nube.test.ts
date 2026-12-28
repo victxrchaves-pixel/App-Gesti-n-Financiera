@@ -2,22 +2,28 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  EmailSinConfirmar,
+  abrirConServidor,
   borrarCuenta,
   cerrarSesion,
   claveLocal,
+  comoAbrir,
   configurarPruebas,
+  confirmarAlta,
+  confirmarCambioDeContrasena,
   confirmarClaves,
+  crearCuentaConEmail,
   cuentaTieneFrase,
   desbloquear,
   emailValido,
+  entrarConEmail,
   entrarConGoogle,
   leerEstado,
   prepararClaves,
   recuperarConCodigo,
   traducir,
-  verificarCodigo,
 } from './nube';
-import { cifrarRegistro, descifrarRegistro } from './claves';
+import { cifrarRegistro, contrasenaDeAcceso, descifrarRegistro } from './claves';
 
 const app = vi.hoisted(() => ({ ios: false, vuelta: null as string | null, pedido: null as unknown }));
 vi.mock('./platform', () => ({ esEscritorio: () => app.ios, esAppIOS: () => app.ios }));
@@ -28,18 +34,32 @@ vi.mock('@tauri-apps/api/core', () => ({
   },
 }));
 
-type Fila = Record<string, string>;
+type Fila = Record<string, string | null>;
+const VUELTAS = 1000;
+const EMAIL = 'ana@ejemplo.es';
 
-/** Supabase simulado: una sola cuenta y la tabla de claves en memoria. */
-function servidor() {
+/**
+ * Supabase simulado: una sola cuenta, de Google o con email y contraseña, y la tabla de claves en memoria.
+ * Guarda lo que recibe como contraseña para comprobar que nunca es la del usuario.
+ */
+function servidor(proveedor: 'google' | 'email' = 'email') {
   const s = {
     fila: null as Fila | null,
-    sesion: true as boolean,
+    sesion: false as boolean,
+    confirmado: false,
+    contrasena: null as string | null,
+    recibidas: [] as string[],
+    secreto: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))),
+    pedidasClaveServidor: 0,
     borrada: false,
     oauth: null as unknown,
     canjeado: null as string | null,
+    perfil: null as Record<string, unknown> | null,
   };
-  const sesion = () => (s.sesion ? { user: { id: 'u1', email: 'ana@ejemplo.es' } } : null);
+  const sesion = () =>
+    s.sesion
+      ? { user: { id: 'u1', email: EMAIL, app_metadata: { provider: proveedor, providers: [proveedor] } } }
+      : null;
   const c = {
     auth: {
       getSession: async () => ({ data: { session: sesion() } }),
@@ -57,13 +77,35 @@ function servidor() {
         s.sesion = false;
         return { error: null };
       },
-      verifyOtp: async ({ token }: { token: string }) => {
+      signUp: async ({ password }: { email: string; password: string }) => {
+        s.recibidas.push(password);
+        if (s.contrasena) return { data: { user: { id: 'falso', identities: [] }, session: null }, error: null };
+        s.contrasena = password;
+        return { data: { user: { id: 'u1', identities: [{}] }, session: null }, error: null };
+      },
+      signInWithPassword: async ({ password }: { email: string; password: string }) => {
+        s.recibidas.push(password);
+        if (password !== s.contrasena)
+          return { data: { session: null }, error: { code: 'invalid_credentials', message: 'x' } };
+        if (!s.confirmado) return { data: { session: null }, error: { code: 'email_not_confirmed', message: 'x' } };
+        s.sesion = true;
+        return { data: { session: sesion() }, error: null };
+      },
+      resend: async () => ({ data: {}, error: null }),
+      resetPasswordForEmail: async () => ({ data: {}, error: null }),
+      updateUser: async ({ password }: { password: string }) => {
+        s.recibidas.push(password);
+        s.contrasena = password;
+        return { data: { user: {} }, error: null };
+      },
+      verifyOtp: async ({ token, type }: { token: string; type: string }) => {
         if (token !== '123456') return { data: { session: null }, error: { code: 'otp_expired', message: 'x' } };
+        if (type === 'signup') s.confirmado = true;
         s.sesion = true;
         return { data: { session: sesion() }, error: null };
       },
     },
-    from: () => ({
+    from: (tabla: string) => ({
       select: () => ({ maybeSingle: async () => ({ data: s.fila, error: null }) }),
       insert: async (f: Fila) => {
         if (s.fila) return { error: { code: '23505', message: 'duplicate' } };
@@ -72,68 +114,108 @@ function servidor() {
       },
       update: (cambios: Fila) => ({
         eq: async () => {
-          s.fila = { ...s.fila!, ...cambios };
+          if (tabla === 'perfiles') s.perfil = { ...s.perfil, ...cambios };
+          else s.fila = { ...s.fila!, ...cambios };
           return { data: null, error: null };
         },
       }),
     }),
-    rpc: async () => {
+    rpc: async (nombre: string) => {
+      if (nombre === 'clave_servidor') {
+        s.pedidasClaveServidor++;
+        if (proveedor === 'email') return { data: null, error: { message: 'cuenta con contraseña' } };
+        return { data: s.secreto, error: null };
+      }
       s.borrada = true;
       return { data: null, error: null };
     },
   };
-  configurarPruebas({ cliente: c as unknown as SupabaseClient, iteraciones: 1000 });
+  configurarPruebas({ cliente: c as unknown as SupabaseClient, iteraciones: VUELTAS });
   return s;
 }
 
-describe('cuenta', () => {
+/** Alta completa con email: crear, confirmar el código y guardar la clave. */
+async function altaConEmail(contrasena: string) {
+  await crearCuentaConEmail(EMAIL, contrasena);
+  await confirmarAlta(EMAIL, '123 456');
+  expect(await comoAbrir()).toBe('nueva');
+  const p = await prepararClaves(contrasena);
+  await confirmarClaves(p);
+  return p;
+}
+
+describe('cuenta con email y contraseña', () => {
   let s: ReturnType<typeof servidor>;
   beforeEach(async () => {
-    s = servidor();
-    await verificarCodigo('ana@ejemplo.es', '123 456');
-  });
-
-  it('el código se verifica y deja la sesión abierta, pero bloqueada hasta tener frase', async () => {
-    expect(leerEstado()).toMatchObject({ listo: true, email: 'ana@ejemplo.es', userId: 'u1', desbloqueada: false });
-    await expect(verificarCodigo('ana@ejemplo.es', '000000')).rejects.toThrow('ha caducado');
-  });
-
-  it('al crear la frase no se sube nada hasta confirmar que se ha guardado el código', async () => {
-    const p = await prepararClaves('mi frase muy larga');
-    expect(s.fila).toBeNull();
-    expect(await cuentaTieneFrase()).toBe(false);
-    await confirmarClaves(p);
-    expect(await cuentaTieneFrase()).toBe(true);
-    expect(leerEstado().desbloqueada).toBe(true);
-    expect(JSON.stringify(s.fila)).not.toContain('mi frase');
-    await expect(confirmarClaves(await prepararClaves('otra frase larga'))).rejects.toThrow('ya tiene contraseña');
-  });
-
-  it('otro dispositivo abre la misma clave con la frase, y el código pone una frase nueva', async () => {
-    const p = await prepararClaves('mi frase muy larga');
-    await confirmarClaves(p);
-    const fila = await cifrarRegistro((await claveLocal())!, 'movimientos', 'm1', { importe: 990 });
-
+    s = servidor('email');
     await cerrarSesion();
-    expect(leerEstado()).toMatchObject({ userId: null, desbloqueada: false });
-    await verificarCodigo('ana@ejemplo.es', '123456');
-    await expect(desbloquear('frase equivocada')).rejects.toThrow('no es correcta');
-    await desbloquear('mi frase muy larga');
-    expect(await descifrarRegistro((await claveLocal())!, 'movimientos', 'm1', fila)).toEqual({ importe: 990 });
+  });
 
-    await expect(recuperarConCodigo('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', 'nueva frase segura')).rejects.toThrow(
+  it('el alta pide confirmar el email con un código y no abre sesión antes', async () => {
+    await crearCuentaConEmail(EMAIL, 'mi contraseña larga');
+    expect(leerEstado().userId).toBeNull();
+    await expect(confirmarAlta(EMAIL, '000000')).rejects.toThrow('ha caducado');
+    await confirmarAlta(EMAIL, '123456');
+    expect(leerEstado()).toMatchObject({ userId: 'u1', conContrasena: true, desbloqueada: false });
+  });
+
+  it('al servidor nunca llega la contraseña, sino un valor sacado de ella', async () => {
+    await altaConEmail('mi contraseña larga');
+    expect(s.recibidas).toHaveLength(1);
+    expect(s.recibidas[0]).not.toContain('mi contraseña');
+    expect(s.recibidas[0]).toBe(await contrasenaDeAcceso(' ANA@ejemplo.es ', 'mi contraseña larga', VUELTAS));
+    expect(s.recibidas[0].length).toBeGreaterThanOrEqual(40);
+    // Ni la clave envuelta se puede abrir con lo que recibió el servidor.
+    await cerrarSesion();
+    s.sesion = true;
+    await expect(desbloquear(s.recibidas[0])).rejects.toThrow('no es correcta');
+  });
+
+  it('no se puede crear otra cuenta con el mismo email', async () => {
+    await altaConEmail('mi contraseña larga');
+    await expect(crearCuentaConEmail(EMAIL, 'otra contraseña larga')).rejects.toThrow('Ya hay una cuenta');
+  });
+
+  it('entrar sin haber confirmado el email lleva a pedir el código', async () => {
+    await crearCuentaConEmail(EMAIL, 'mi contraseña larga');
+    await expect(entrarConEmail(EMAIL, 'mi contraseña larga')).rejects.toBeInstanceOf(EmailSinConfirmar);
+  });
+
+  it('otro dispositivo entra y abre los datos con la misma contraseña', async () => {
+    await altaConEmail('mi contraseña larga');
+    const fila = await cifrarRegistro((await claveLocal())!, 'movimientos', 'm1', { importe: 990 });
+    await cerrarSesion();
+
+    await expect(entrarConEmail(EMAIL, 'contraseña equivocada')).rejects.toThrow('no son correctos');
+    await entrarConEmail(EMAIL, 'mi contraseña larga');
+    expect(await comoAbrir()).toBe('contrasena');
+    await desbloquear('mi contraseña larga');
+    expect(await descifrarRegistro((await claveLocal())!, 'movimientos', 'm1', fila)).toEqual({ importe: 990 });
+    // Una cuenta con contraseña nunca usa la clave del servidor.
+    expect(s.pedidasClaveServidor).toBe(0);
+    expect(s.fila?.clave_con_servidor ?? null).toBeNull();
+  });
+
+  it('al olvidar la contraseña, el código del email y el de recuperación ponen una nueva para entrar y cifrar', async () => {
+    const p = await altaConEmail('mi contraseña larga');
+    const fila = await cifrarRegistro((await claveLocal())!, 'movimientos', 'm1', { importe: 990 });
+    await cerrarSesion();
+
+    await confirmarCambioDeContrasena(EMAIL, '123456');
+    await expect(recuperarConCodigo('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', 'nueva contraseña segura')).rejects.toThrow(
       'código de recuperación',
     );
-    await recuperarConCodigo(p.codigo.toLowerCase(), 'nueva frase segura');
+    await recuperarConCodigo(p.codigo.toLowerCase(), 'nueva contraseña segura');
     await cerrarSesion();
-    await verificarCodigo('ana@ejemplo.es', '123456');
-    await expect(desbloquear('mi frase muy larga')).rejects.toThrow();
-    await desbloquear('nueva frase segura');
+
+    await expect(entrarConEmail(EMAIL, 'mi contraseña larga')).rejects.toThrow('no son correctos');
+    await entrarConEmail(EMAIL, 'nueva contraseña segura');
+    await desbloquear('nueva contraseña segura');
     expect(await descifrarRegistro((await claveLocal())!, 'movimientos', 'm1', fila)).toEqual({ importe: 990 });
   });
 
   it('borrar la cuenta llama al servidor y olvida la clave de este dispositivo', async () => {
-    await confirmarClaves(await prepararClaves('mi frase muy larga'));
+    await altaConEmail('mi contraseña larga');
     await borrarCuenta();
     expect(s.borrada).toBe(true);
     expect(leerEstado().desbloqueada).toBe(false);
@@ -141,9 +223,59 @@ describe('cuenta', () => {
   });
 });
 
+/** Entra con Google como en la app de iPhone: abre la sesión sin salir de la página. */
+async function entrarDesdeLaApp() {
+  app.ios = true;
+  app.vuelta = 'es.neto.app://auth?code=abc';
+  try {
+    expect(await entrarConGoogle()).toBe('dentro');
+  } finally {
+    app.ios = false;
+  }
+}
+
+describe('cuenta con Google', () => {
+  it('sin contraseña: la primera vez crea la clave con la del servidor y en otro dispositivo se abre sola', async () => {
+    const s = servidor('google');
+    await cerrarSesion();
+    await entrarDesdeLaApp();
+    expect(leerEstado().conContrasena).toBe(false);
+    expect(await comoAbrir()).toBe('servidor');
+    expect(await abrirConServidor()).toBe(true);
+    expect(s.fila?.clave_con_servidor).toBeTruthy();
+    expect(s.fila?.clave_con_frase ?? null).toBeNull();
+    expect(await cuentaTieneFrase()).toBe(false);
+    const fila = await cifrarRegistro((await claveLocal())!, 'movimientos', 'm1', { importe: 990 });
+
+    await cerrarSesion();
+    await entrarDesdeLaApp();
+    expect(await abrirConServidor()).toBe(false);
+    expect(await descifrarRegistro((await claveLocal())!, 'movimientos', 'm1', fila)).toEqual({ importe: 990 });
+  });
+
+  it('una cuenta de Google de antes, con contraseña de Neto, la pide una última vez', async () => {
+    const s = servidor('google');
+    await cerrarSesion();
+    await entrarDesdeLaApp();
+    const p = await prepararClaves('frase de antes');
+    s.fila = { ...p.fila };
+    const fila = await cifrarRegistro(p.clave, 'movimientos', 'm1', { importe: 990 });
+
+    expect(await comoAbrir()).toBe('pasar-a-servidor');
+    await desbloquear('frase de antes');
+    expect(s.fila?.clave_con_servidor).toBeTruthy();
+
+    await cerrarSesion();
+    await entrarDesdeLaApp();
+    expect(await comoAbrir()).toBe('servidor');
+    expect(await abrirConServidor()).toBe(false);
+    expect(await descifrarRegistro((await claveLocal())!, 'movimientos', 'm1', fila)).toEqual({ importe: 990 });
+  });
+});
+
 describe('Google', () => {
   it('sale a Google y pide volver a la misma dirección', async () => {
-    const s = servidor();
+    const s = servidor('google');
     vi.stubGlobal('location', { origin: 'https://neto.test', pathname: '/App-Gesti-n-Financiera/', search: '' });
     try {
       await entrarConGoogle();
@@ -170,7 +302,7 @@ describe('Google en la app de iPhone', () => {
   });
 
   it('abre la hoja del sistema, vuelve a es.neto.app y canjea el código sin salir', async () => {
-    const s = servidor();
+    const s = servidor('google');
     app.vuelta = 'es.neto.app://auth?code=abc123';
     expect(await entrarConGoogle()).toBe('dentro');
     expect(s.oauth).toEqual({
@@ -190,14 +322,14 @@ describe('Google en la app de iPhone', () => {
   });
 
   it('cerrar la hoja no es un error', async () => {
-    const s = servidor();
+    const s = servidor('google');
     app.vuelta = null;
     expect(await entrarConGoogle()).toBe('cancelado');
     expect(s.canjeado).toBeNull();
   });
 
   it('traduce el error con el que vuelve Google', async () => {
-    servidor();
+    servidor('google');
     app.vuelta = 'es.neto.app://auth?error=access_denied&error_description=access_denied';
     await expect(entrarConGoogle()).rejects.toThrow('Has cancelado la entrada con Google.');
   });
@@ -214,5 +346,8 @@ describe('ayudas', () => {
     expect(traducir({ message: 'Unsupported provider: provider is not enabled' })).toContain('no está activado');
     expect(traducir({ message: 'access_denied' })).toContain('cancelado');
     expect(traducir({ message: 'permission denied for table claves' })).not.toContain('cancelado');
+    expect(traducir({ code: 'invalid_credentials', message: 'Invalid login credentials' })).toContain(
+      'no son correctos',
+    );
   });
 });

@@ -2,7 +2,9 @@
  * Cifrado de extremo a extremo de la cuenta.
  *
  * Cada usuario tiene una clave de datos aleatoria (AES-GCM de 256 bits) que nunca sale del dispositivo sin cifrar.
- * En el servidor solo se guarda envuelta dos veces: con la frase del usuario y con su código de recuperación.
+ * En el servidor se guarda envuelta:
+ * - Cuentas con email: con su contraseña y con su código de recuperación. Solo el usuario la abre.
+ * - Cuentas con Google: con una clave que el servidor guarda aparte (Vault) y solo entrega al propio usuario.
  */
 
 const texto = new TextEncoder();
@@ -128,4 +130,55 @@ export async function descifrarRegistro(clave: CryptoKey, tabla: string, id: str
     bytes(cifrado),
   );
   return JSON.parse(lector.decode(claro));
+}
+
+// ── Contraseña de acceso (cuentas con email) ─────────────────────────────────
+
+/**
+ * Lo que se manda al servidor como contraseña al entrar con email. Sale de la contraseña con otra sal
+ * («neto-acceso:» y el email) que la que envuelve la clave de datos, así que el servidor no puede
+ * abrir los datos con lo que recibe. Son 32 bytes en base64 (44 caracteres).
+ */
+export async function contrasenaDeAcceso(email: string, contrasena: string, iteraciones: number): Promise<string> {
+  const base = await crypto.subtle.importKey('raw', texto.encode(contrasena), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      hash: 'SHA-256',
+      iterations: iteraciones,
+      salt: texto.encode('neto-acceso:' + email.trim().toLowerCase()),
+    },
+    base,
+    256,
+  );
+  return base64(new Uint8Array(bits));
+}
+
+// ── Clave de servidor (cuentas con Google) ───────────────────────────────────
+
+async function claveDeServidor(secreto: string) {
+  return crypto.subtle.importKey('raw', bytes(secreto), { name: 'AES-GCM', length: 256 }, false, [
+    'wrapKey',
+    'unwrapKey',
+  ]);
+}
+
+/** Envuelve la clave de datos con la clave que guarda el servidor (32 bytes en base64). Devuelve «iv.cifrado». */
+export async function envolverConServidor(clave: CryptoKey, secreto: string): Promise<string> {
+  const iv = aleatorio(12);
+  const envuelta = await crypto.subtle.wrapKey('raw', clave, await claveDeServidor(secreto), { name: 'AES-GCM', iv });
+  return base64(iv) + '.' + base64(new Uint8Array(envuelta));
+}
+
+export async function desenvolverConServidor(envuelta: string, secreto: string): Promise<CryptoKey> {
+  const [iv, cifrada] = envuelta.split('.');
+  return crypto.subtle.unwrapKey(
+    'raw',
+    bytes(cifrada),
+    await claveDeServidor(secreto),
+    { name: 'AES-GCM', iv: bytes(iv) },
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
 }

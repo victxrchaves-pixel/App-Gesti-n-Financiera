@@ -1,0 +1,25 @@
+# Servidor de Neto (Supabase)
+
+Todo lo que hay en el servidor está escrito aquí, para poder revisarlo y repetirlo.
+
+- `migrations/`: tablas, reglas por usuario (RLS), permisos, topes y funciones, en el orden en que se aplicaron.
+- `auth-config.json`: lo que se ha cambiado en la configuración de acceso (plantillas de los emails y longitud
+  mínima de la contraseña que recibe el servidor). No lleva claves: el SMTP y Google se configuran en el panel.
+
+## Cómo está protegido
+
+- Sin sesión (`anon`) no se puede leer ni escribir nada.
+- Con sesión, cada usuario solo ve y cambia sus propias filas, y solo con las operaciones que usa la app.
+- Topes por cuenta: 100.000 registros y 100 MB (4 MB por registro), y 500 series de facturas.
+- `perfiles` es lo único legible del usuario (email, nombre, foto, proveedor, modo autónomo, país, alta y
+  última conexión). El email y el proveedor los pone el servidor; el usuario solo cambia el resto.
+- Los datos financieros van cifrados en `registros`:
+  - Cuentas con email: la clave de datos va envuelta con la contraseña del usuario y con su código de
+    recuperación. Al servidor solo llega un valor sacado de la contraseña con otra sal, así que no puede
+    abrirla. Por eso el servidor exige al menos 40 caracteres: la app siempre manda 44.
+  - Cuentas con Google: la clave de datos va envuelta con una clave por usuario guardada en Vault, que solo
+    entrega `clave_servidor()` al propio usuario. Se borra con la cuenta.
+- Los emails de alta y de cambio de contraseña llevan un código de 6 cifras, que sirve igual en la web, el Mac y
+  el iPhone.
+
+Pendiente, solo en el plan Pro de Supabase: caducar la sesión tras 90 días sin uso.

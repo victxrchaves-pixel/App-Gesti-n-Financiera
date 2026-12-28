@@ -34,7 +34,7 @@ Decisiones tomadas:
 - **Perfiles:** no hay tabla de perfiles. El nombre y lo demás van cifrados dentro de los datos.
 - **Cambios del servidor sin escribir en el código:** la estructura del servidor no está en el repositorio. Solo hay una migración aplicada a mano.
 
-## Fase 1 — Cerrar el servidor y crear los perfiles
+## Fase 1 — Cerrar el servidor y crear los perfiles (hecha)
 
 Esta fase no cambia cómo se guardan los datos.
 
@@ -49,7 +49,7 @@ Esta fase no cambia cómo se guardan los datos.
    - Registro con email y contraseña: mínimo 10 caracteres, confirmación del email con un código de 6 cifras (sirve igual en la web, el Mac y el iPhone) y comprobación de contraseñas filtradas si el plan de Supabase lo permite.
    - Pantalla de entrada con dos opciones: «Continuar con Google» y «Continuar con email».
    - «He olvidado mi contraseña», con un código por email.
-   - La sesión caduca tras 90 días sin abrir la app.
+   - La sesión caduca tras 90 días sin abrir la app. **Pendiente:** Supabase solo lo permite en el plan Pro.
 4. **Tabla `perfiles`, legible:**
    - Se crea sola al darte de alta y se borra con la cuenta.
    - Cada usuario solo ve y cambia el suyo.

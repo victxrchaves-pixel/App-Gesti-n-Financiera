@@ -19,7 +19,8 @@ import { BrandMark, Icon } from '../ui/Icon';
 import { Opcion } from '../ui/Opcion';
 import { Segmented } from '../ui/Segmented';
 import { Switch } from '../ui/Switch';
-import { conGoogle, entrarConGoogle, seguirTrasGoogle } from '../lib/nube';
+import { puedeEntrar } from '../lib/nube';
+import { CuentaFlujo } from '../ui/CuentaFlujo';
 import { preferenciasAvisos } from '../lib/avisos';
 import { comoLleganAvisos, estadoPermiso, pedirPermiso, type Permiso } from '../lib/notificaciones';
 import { useCuenta } from '../ui/useCuenta';
@@ -189,9 +190,9 @@ export function Onboarding() {
   const cuentaNube = useCuenta();
   const sync = useSync();
   const conCuentaNube = !!cuentaNube.userId && cuentaNube.desbloqueada;
-  // Con Google la cuenta es obligatoria; sin él (app de escritorio) se empieza en este dispositivo.
+  // Con cuenta disponible es obligatoria; sin ella (app de escritorio) se empieza en este dispositivo.
   const [empezado, setEmpezado] = useState(false);
-  const [abriendoGoogle, setAbriendoGoogle] = useState(false);
+  const [entrando, setEntrando] = useState(false);
 
   // El nombre de Google, para no volver a preguntarlo.
   const nombreGoogle = cuentaNube.nombre?.trim().split(/\s+/)[0] ?? '';
@@ -252,19 +253,6 @@ export function Onboarding() {
   useEffect(() => {
     if (paso === 'presupuesto' && nominaTexto) ingreso.setTexto((t) => t || nominaTexto);
   }, [paso]);
-
-  const irAGoogle = async () => {
-    setError(null);
-    setAbriendoGoogle(true);
-    try {
-      const r = await entrarConGoogle();
-      if (r === 'dentro') seguirTrasGoogle();
-      if (r !== 'fuera') setAbriendoGoogle(false);
-    } catch (e) {
-      setError((e as Error).message);
-      setAbriendoGoogle(false);
-    }
-  };
 
   const cambiarUso = (u: UsoNeto) => {
     setUsos((actual) => (actual.includes(u) ? actual.filter((x) => x !== u) : [...actual, u]));
@@ -434,16 +422,17 @@ export function Onboarding() {
       </div>
     );
 
-  if (!conCuentaNube && (conGoogle || !empezado))
+  if (!conCuentaNube && (puedeEntrar || !empezado))
     return (
       <div className="onboarding">
         <Bienvenida
-          conCuenta={conGoogle}
-          abriendo={abriendoGoogle}
+          conCuenta={puedeEntrar}
+          abriendo={false}
           error={error}
-          onCuenta={() => void irAGoogle()}
+          onCuenta={() => setEntrando(true)}
           onEmpezar={() => setEmpezado(true)}
         />
+        {entrando && <CuentaFlujo onClose={() => setEntrando(false)} />}
       </div>
     );
 

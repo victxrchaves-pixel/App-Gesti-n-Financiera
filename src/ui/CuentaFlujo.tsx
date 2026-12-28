@@ -2,39 +2,57 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { createPortal } from 'react-dom';
 import { config } from '../config/neto.config';
 import {
+  EmailSinConfirmar,
+  abrirConServidor,
+  actualizarPerfil,
+  comoAbrir,
   conEmail,
   conGoogle,
-  textoEsperandoGoogle,
+  confirmarAlta,
+  confirmarCambioDeContrasena,
   confirmarClaves,
-  cuentaTieneFrase,
+  crearCuentaConEmail,
   desbloquear,
   emailValido,
+  entrarConEmail,
   entrarConGoogle,
-  enviarCodigo,
   leerEstado,
+  pedirCambioDeContrasena,
   prepararClaves,
   recuperarConCodigo,
-  verificarCodigo,
+  reenviarAlta,
+  textoEsperandoGoogle,
   type ClavesPreparadas,
 } from '../lib/nube';
 import { codigoValido } from '../lib/claves';
 import { Icon } from './Icon';
 
-type Paso = 'email' | 'codigo' | 'comprobando' | 'frase-nueva' | 'recuperacion' | 'frase' | 'olvido' | 'lista';
+type Paso =
+  | 'inicio'
+  | 'contrasena'
+  | 'crear'
+  | 'codigo-alta'
+  | 'codigo-cambio'
+  | 'comprobando'
+  | 'recuperacion'
+  | 'frase'
+  | 'nueva-contrasena'
+  | 'lista';
 
-// Con Google no hay paso de código: vuelve ya con la sesión abierta.
-const sinCodigo = (pasos: Paso[]) => (conEmail ? pasos : pasos.filter((p) => p !== 'codigo'));
-const ORDEN_ALTA = sinCodigo(['email', 'codigo', 'frase-nueva', 'recuperacion']);
-const ORDEN_ENTRAR = sinCodigo(['email', 'codigo', 'frase']);
+const ORDEN_ALTA: Paso[] = ['inicio', 'crear', 'codigo-alta', 'recuperacion'];
+const ORDEN_ENTRAR: Paso[] = ['inicio', 'contrasena'];
 
 /**
  * Crear cuenta o entrar, a pantalla completa: un paso por pantalla, título grande,
- * un solo campo y la acción principal abajo.
+ * pocos campos y la acción principal abajo.
+ *
+ * - Google: se entra sin contraseña; los datos los abre la clave que guarda el servidor.
+ * - Email: una sola contraseña para entrar y cifrar. El alta se confirma con un código del email.
  */
 export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => void; errorInicial?: string | null }) {
   const inicial = leerEstado();
-  const [paso, setPaso] = useState<Paso>(inicial.userId ? 'comprobando' : 'email');
-  const [alta, setAlta] = useState(true);
+  const [paso, setPaso] = useState<Paso>(inicial.userId ? 'comprobando' : 'inicio');
+  const [alta, setAlta] = useState(false);
   const [email, setEmail] = useState(inicial.email ?? '');
   const [codigo, setCodigo] = useState('');
   const [frase, setFrase] = useState('');
@@ -44,32 +62,40 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
   const [preparadas, setPreparadas] = useState<ClavesPreparadas | null>(null);
   const [error, setError] = useState<string | null>(errorInicial);
   const [ocupado, setOcupado] = useState(false);
-  // Camino de Google: la página se va; el botón se queda esperando.
+  // Camino de Google en la web: la página se va; el botón se queda esperando.
   const [saliendo, setSaliendo] = useState(false);
   const [enviadoEn, setEnviadoEn] = useState(0);
   const [ahora, setAhora] = useState(Date.now());
+  const conCodigo = paso === 'codigo-alta' || paso === 'codigo-cambio';
 
   useEffect(() => {
-    if (paso !== 'codigo') return;
+    if (!conCodigo) return;
     const id = setInterval(() => setAhora(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [paso]);
+  }, [conCodigo]);
 
-  // Con la sesión abierta, mira si la cuenta ya tiene frase (creada en otro dispositivo).
+  // Con la sesión abierta (vuelta de Google, o sesión guardada sin la clave en este dispositivo):
+  // Google se abre solo con la clave del servidor; con email hace falta la contraseña.
   useEffect(() => {
     if (paso !== 'comprobando') return;
     let vivo = true;
-    cuentaTieneFrase()
-      .then((tiene) => {
+    (async () => {
+      const como = await comoAbrir();
+      if (como === 'servidor') {
+        const nueva = await abrirConServidor();
         if (!vivo) return;
-        setAlta(!tiene);
-        setPaso(tiene ? 'frase' : 'frase-nueva');
-      })
-      .catch((e: Error) => {
-        if (!vivo) return;
-        setError(e.message);
-        setPaso('email');
-      });
+        setAlta(nueva);
+        void actualizarPerfil();
+        setPaso('lista');
+      } else if (vivo) {
+        setEmail(leerEstado().email ?? '');
+        setPaso(como === 'pasar-a-servidor' ? 'frase' : 'contrasena');
+      }
+    })().catch((e: Error) => {
+      if (!vivo) return;
+      setError(e.message);
+      setPaso('inicio');
+    });
     return () => {
       vivo = false;
     };
@@ -107,19 +133,41 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
     return null;
   };
 
+  const codigoEnviado = () => {
+    setCodigo('');
+    setEnviadoEn(Date.now());
+    setAhora(Date.now());
+  };
+
+  /** Con la sesión abierta y la contraseña escrita: abre la clave, o la crea si la cuenta aún no tiene. */
+  async function abrirConContrasena() {
+    if ((await comoAbrir()) === 'nueva') {
+      setPreparadas(await prepararClaves(frase));
+      setGuardado(false);
+      setAlta(true);
+      setPaso('recuperacion');
+      return;
+    }
+    await desbloquear(frase);
+    void actualizarPerfil();
+    setFrase('');
+    setPaso('lista');
+  }
+
   const espera = Math.max(0, config.nube.reenviarSegundos - Math.floor((ahora - enviadoEn) / 1000));
-  const cifras = codigo.length;
-  const codigoListo = (config.nube.cifrasCodigo as readonly number[]).includes(cifras);
+  const codigoListo = (config.nube.cifrasCodigo as readonly number[]).includes(codigo.length);
   const orden = alta ? ORDEN_ALTA : ORDEN_ENTRAR;
   const indice = orden.indexOf(paso);
+  const emailLimpio = email.trim().toLowerCase();
 
   const atras: Partial<Record<Paso, () => void>> = {
-    email: onClose,
-    codigo: () => ir('email'),
-    'frase-nueva': onClose,
-    recuperacion: () => ir('frase-nueva'),
+    inicio: onClose,
+    contrasena: () => ir('inicio'),
+    crear: () => ir('inicio'),
+    'codigo-alta': () => ir('crear'),
+    'codigo-cambio': () => ir('contrasena'),
     frase: onClose,
-    olvido: () => ir('frase'),
+    'nueva-contrasena': () => ir(leerEstado().conContrasena ? 'contrasena' : 'frase'),
   };
 
   let contenido: ReactNode = null;
@@ -127,60 +175,85 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
     hacer(async () => {
       const r = await entrarConGoogle();
       if (r === 'fuera') setSaliendo(true);
-      // App de iPhone: ya hay sesión, se sigue aquí con la contraseña.
+      // Apps de iPhone y del ordenador: ya hay sesión, se sigue aquí.
       else if (r === 'dentro') ir('comprobando');
     });
-  const esperandoGoogle = saliendo || (ocupado && !conEmail);
 
-  if (paso === 'email' && !conEmail)
+  const botonGoogle = conGoogle && (
+    <button type="button" className="btn auth-google" onClick={() => void irAGoogle()} disabled={ocupado || saliendo}>
+      <LogoGoogle />
+      {saliendo || (ocupado && !conEmail) ? textoEsperandoGoogle : 'Continuar con Google'}
+    </button>
+  );
+
+  const reenviar = (enviar: () => Promise<void>) => (
+    <button
+      type="button"
+      className="auth-link"
+      disabled={espera > 0 || ocupado}
+      onClick={() =>
+        void hacer(async () => {
+          await enviar();
+          codigoEnviado();
+        })
+      }
+    >
+      {espera > 0 ? `Reenviar código en ${espera} s` : 'Reenviar código'}
+    </button>
+  );
+
+  if (paso === 'inicio' && !conEmail)
     contenido = (
       <Pantalla
         titulo="Tu cuenta de Neto"
-        texto="Entra con tu cuenta de Google. Si todavía no tienes cuenta en Neto, la creamos. Tus datos se cifran con una contraseña que solo tú conoces."
+        texto="Entra con tu cuenta de Google. Si todavía no tienes cuenta en Neto, la creamos."
         error={error}
         accion={
           <>
             <LogoGoogle />
-            {esperandoGoogle ? textoEsperandoGoogle : 'Continuar con Google'}
+            {saliendo || ocupado ? textoEsperandoGoogle : 'Continuar con Google'}
           </>
         }
-        deshabilitada={esperandoGoogle}
+        deshabilitada={saliendo || ocupado}
         onSubmit={irAGoogle}
       />
     );
-  else if (paso === 'email')
+  else if (paso === 'inicio')
     contenido = (
       <Pantalla
         titulo="Tu cuenta de Neto"
         texto={
           conGoogle
-            ? 'Entra con Google o escribe tu email y te enviaremos un código. Sin contraseñas. Si todavía no tienes cuenta, la creamos.'
-            : 'Escribe tu email y te enviaremos un código para entrar. Sin contraseñas. Si todavía no tienes cuenta, la creamos.'
+            ? 'Entra con Google, sin contraseña, o con tu email.'
+            : 'Escribe tu email para entrar o crear tu cuenta.'
         }
         error={error}
-        accion={ocupado && !saliendo ? 'Enviando…' : 'Continuar'}
+        accion="Entrar"
         deshabilitada={!emailValido(email) || ocupado || saliendo}
-        onSubmit={() =>
-          hacer(async () => {
-            await enviarCodigo(email);
-            setCodigo('');
-            setEnviadoEn(Date.now());
-            setAhora(Date.now());
-            setPaso('codigo');
-          })
+        onSubmit={() => {
+          setAlta(false);
+          setFrase('');
+          ir('contrasena');
+        }}
+        pie={
+          <button
+            type="button"
+            className="auth-link"
+            disabled={!emailValido(email) || ocupado || saliendo}
+            onClick={() => {
+              setAlta(true);
+              setFrase('');
+              setRepetir('');
+              ir('crear');
+            }}
+          >
+            Crear cuenta con este email
+          </button>
         }
       >
-        {conGoogle && (
+        {botonGoogle && (
           <>
-            <button
-              type="button"
-              className="btn auth-google"
-              onClick={() => void irAGoogle()}
-              disabled={ocupado || saliendo}
-            >
-              <LogoGoogle />
-              {saliendo ? textoEsperandoGoogle : 'Continuar con Google'}
-            </button>
+            {botonGoogle}
             <p className="auth-o" aria-hidden="true">
               o con tu email
             </p>
@@ -193,6 +266,7 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
             type="email"
             inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
             placeholder="tu@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -201,42 +275,106 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
         </label>
       </Pantalla>
     );
-  else if (paso === 'codigo')
+  else if (paso === 'contrasena')
     contenido = (
       <Pantalla
-        titulo="Revisa tu email"
+        titulo="Escribe tu contraseña"
         texto={
           <>
-            Te hemos enviado un código a <b>{email.trim().toLowerCase()}</b>. También puedes abrir el enlace del email
-            en este navegador.
+            La de tu cuenta <b>{emailLimpio}</b>.
           </>
         }
         error={error}
-        accion={ocupado ? 'Comprobando…' : 'Entrar'}
-        deshabilitada={!codigoListo || ocupado}
+        accion={ocupado ? 'Entrando…' : 'Entrar'}
+        deshabilitada={!frase || ocupado}
         onSubmit={() =>
           hacer(async () => {
-            await verificarCodigo(email, codigo);
-            setPaso('comprobando');
+            try {
+              // También con la sesión ya abierta: así se comprueba que es la contraseña de la cuenta.
+              await entrarConEmail(email, frase);
+            } catch (e) {
+              if (e instanceof EmailSinConfirmar) {
+                setAlta(true);
+                codigoEnviado();
+                setPaso('codigo-alta');
+                return;
+              }
+              throw e;
+            }
+            await abrirConContrasena();
           })
         }
         pie={
           <button
             type="button"
             className="auth-link"
-            disabled={espera > 0 || ocupado}
+            disabled={ocupado}
             onClick={() =>
               void hacer(async () => {
-                await enviarCodigo(email);
-                setCodigo('');
-                setEnviadoEn(Date.now());
-                setAhora(Date.now());
+                await pedirCambioDeContrasena(email);
+                codigoEnviado();
+                setPaso('codigo-cambio');
               })
             }
           >
-            {espera > 0 ? `Reenviar código en ${espera} s` : 'Reenviar código'}
+            He olvidado mi contraseña
           </button>
         }
+      >
+        <input type="email" autoComplete="username" value={emailLimpio} readOnly hidden />
+        <CampoFrase etiqueta="Contraseña" valor={frase} onChange={setFrase} autoFocus />
+      </Pantalla>
+    );
+  else if (paso === 'crear')
+    contenido = (
+      <Pantalla
+        titulo="Crea tu contraseña"
+        texto="Con ella entrarás en Neto y se cifrarán tus datos en tu dispositivo antes de subirlos: ni Neto puede leerlos."
+        error={error}
+        accion={ocupado ? 'Creando…' : 'Continuar'}
+        deshabilitada={!frase || !repetir || ocupado}
+        onSubmit={() => {
+          const fallo = fraseError();
+          if (fallo) return setError(fallo);
+          return hacer(async () => {
+            await crearCuentaConEmail(email, frase);
+            codigoEnviado();
+            setPaso('codigo-alta');
+          });
+        }}
+      >
+        <input type="email" autoComplete="username" value={emailLimpio} readOnly hidden />
+        <CampoFrase etiqueta="Contraseña" valor={frase} onChange={setFrase} nueva autoFocus />
+        <CampoFrase etiqueta="Repite la contraseña" valor={repetir} onChange={setRepetir} nueva />
+        <p className="auth-hint">Mínimo {config.nube.fraseMinima} caracteres. Mejor una frase que puedas recordar.</p>
+      </Pantalla>
+    );
+  else if (conCodigo)
+    contenido = (
+      <Pantalla
+        titulo="Revisa tu email"
+        texto={
+          <>
+            Te hemos enviado un código de 6 cifras a <b>{emailLimpio}</b>.
+          </>
+        }
+        error={error}
+        accion={ocupado ? 'Comprobando…' : 'Confirmar'}
+        deshabilitada={!codigoListo || ocupado}
+        onSubmit={() =>
+          hacer(async () => {
+            if (paso === 'codigo-alta') {
+              await confirmarAlta(email, codigo);
+              await abrirConContrasena();
+            } else {
+              await confirmarCambioDeContrasena(email, codigo);
+              setFrase('');
+              setRepetir('');
+              setPaso('nueva-contrasena');
+            }
+          })
+        }
+        pie={reenviar(() => (paso === 'codigo-alta' ? reenviarAlta(email) : pedirCambioDeContrasena(email)))}
       >
         <CodigoCasillas
           valor={codigo}
@@ -254,31 +392,6 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
         <span className="sr-only">Comprobando tu cuenta…</span>
       </div>
     );
-  else if (paso === 'frase-nueva')
-    contenido = (
-      <Pantalla
-        titulo="Protege tus datos"
-        texto="Elige una contraseña. Con ella se cifran tus datos en tu dispositivo antes de subirlos: ni Neto puede leerlos. La pediremos al entrar en un dispositivo nuevo."
-        error={error}
-        accion={ocupado ? 'Preparando…' : 'Continuar'}
-        deshabilitada={!frase || !repetir || ocupado}
-        onSubmit={() => {
-          const fallo = fraseError();
-          if (fallo) return setError(fallo);
-          return hacer(async () => {
-            setPreparadas(await prepararClaves(frase));
-            setGuardado(false);
-            setPaso('recuperacion');
-          });
-        }}
-      >
-        <CampoFrase etiqueta="Contraseña" valor={frase} onChange={setFrase} nueva autoFocus />
-        <CampoFrase etiqueta="Repite la contraseña" valor={repetir} onChange={setRepetir} nueva />
-        <p className="auth-hint">
-          Es distinta de la de Google: solo sirve para cifrar tus datos. Mínimo {config.nube.fraseMinima} caracteres.
-        </p>
-      </Pantalla>
-    );
   else if (paso === 'recuperacion' && preparadas)
     contenido = (
       <Pantalla
@@ -290,6 +403,7 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
         onSubmit={() =>
           hacer(async () => {
             await confirmarClaves(preparadas);
+            void actualizarPerfil();
             setFrase('');
             setRepetir('');
             setPaso('lista');
@@ -322,20 +436,29 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
   else if (paso === 'frase')
     contenido = (
       <Pantalla
-        titulo="Desbloquea tus datos"
-        texto="Escribe la contraseña de Neto que elegiste al crear tu cuenta."
+        titulo="Una última vez"
+        texto="Escribe la contraseña de Neto que elegiste al crear tu cuenta. Después ya no te la pediremos: al entrar con Google tus datos se abrirán solos."
         error={error}
         accion={ocupado ? 'Abriendo…' : 'Desbloquear'}
         deshabilitada={!frase || ocupado}
         onSubmit={() =>
           hacer(async () => {
             await desbloquear(frase);
+            void actualizarPerfil();
             setFrase('');
             setPaso('lista');
           })
         }
         pie={
-          <button type="button" className="auth-link" onClick={() => ir('olvido')}>
+          <button
+            type="button"
+            className="auth-link"
+            onClick={() => {
+              setFrase('');
+              setRepetir('');
+              ir('nueva-contrasena');
+            }}
+          >
             He olvidado mi contraseña
           </button>
         }
@@ -343,19 +466,20 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
         <CampoFrase etiqueta="Contraseña" valor={frase} onChange={setFrase} autoFocus />
       </Pantalla>
     );
-  else if (paso === 'olvido')
+  else if (paso === 'nueva-contrasena')
     contenido = (
       <Pantalla
-        titulo="Recupera tu cuenta"
-        texto="Escribe tu código de recuperación y elige una contraseña nueva."
+        titulo="Pon una contraseña nueva"
+        texto="Escribe tu código de recuperación para volver a tus datos y elige la contraseña nueva."
         error={error}
-        accion={ocupado ? 'Recuperando…' : 'Guardar contraseña nueva'}
+        accion={ocupado ? 'Guardando…' : 'Guardar contraseña nueva'}
         deshabilitada={!codigoValido(recuperacion) || !frase || !repetir || ocupado}
         onSubmit={() => {
           const fallo = fraseError();
           if (fallo) return setError(fallo);
           return hacer(async () => {
             await recuperarConCodigo(recuperacion, frase);
+            void actualizarPerfil();
             setFrase('');
             setRepetir('');
             setRecuperacion('');
@@ -385,8 +509,8 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
         titulo={alta ? 'Tu cuenta está lista' : 'Ya estás dentro'}
         texto={
           alta
-            ? 'Tus datos se cifran en este dispositivo con tu contraseña y se guardan en tu cuenta para tus otros dispositivos.'
-            : 'Tu clave está en este dispositivo. Tus datos se descifran solo aquí y se mantienen al día en todos tus dispositivos.'
+            ? 'Tus datos se cifran antes de subirlos y se guardan en tu cuenta para tus otros dispositivos.'
+            : 'Tus datos se descifran solo aquí y se mantienen al día en todos tus dispositivos.'
         }
         accion="Empezar"
         onSubmit={onClose}

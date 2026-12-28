@@ -1,5 +1,10 @@
 /**
- * Cuenta de Neto en Supabase: sesión con Google o por código de email, y clave de cifrado del usuario.
+ * Cuenta de Neto en Supabase: sesión con Google o con email y contraseña, y clave de cifrado del usuario.
+ *
+ * - Con email: una sola contraseña sirve para entrar y para cifrar. Al servidor solo llega un valor
+ *   sacado de ella con otra sal (ver `contrasenaDeAcceso`), con el que no se pueden abrir los datos.
+ * - Con Google: no hay contraseña. La clave de datos se guarda envuelta con una clave que el servidor
+ *   guarda aparte (Vault) y solo entrega al propio usuario (`clave_servidor`).
  *
  * El cliente de Supabase se carga solo cuando hace falta, para que quien no usa cuenta no lo descargue.
  * La clave de datos se guarda en este dispositivo como CryptoKey no exportable (IndexedDB «neto-cuenta»).
@@ -9,8 +14,11 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { config } from '../config/neto.config';
 import {
   claveNoExportable,
+  contrasenaDeAcceso,
   desenvolverClave,
+  desenvolverConServidor,
   envolverClave,
+  envolverConServidor,
   generarClaveDatos,
   generarCodigoRecuperacion,
   normalizarCodigo,
@@ -115,6 +123,8 @@ export interface EstadoCuenta {
   errorEnlace: string | null;
   /** Se acaba de entrar con Google o con el enlace del email: hay que seguir con la frase. */
   vieneDelEnlace: boolean;
+  /** La cuenta se registró con email y contraseña: sus datos solo los abre su contraseña. */
+  conContrasena: boolean;
 }
 
 let estado: EstadoCuenta = {
@@ -126,6 +136,7 @@ let estado: EstadoCuenta = {
   desbloqueada: false,
   errorEnlace: null,
   vieneDelEnlace: false,
+  conContrasena: false,
 };
 const oyentes = new Set<() => void>();
 function fijar(cambios: Partial<EstadoCuenta>) {
@@ -149,7 +160,9 @@ async function actualizar(sesion: Session | null) {
   const nombre = [meta.full_name, meta.name].find((n): n is string => typeof n === 'string' && !!n.trim()) ?? null;
   const foto =
     [meta.avatar_url, meta.picture].find((f): f is string => typeof f === 'string' && f.startsWith('https://')) ?? null;
-  fijar({ listo: true, email: sesion?.user.email ?? null, nombre, foto, userId, desbloqueada });
+  const proveedores = (sesion?.user.app_metadata?.providers as string[] | undefined) ?? [];
+  const conContrasena = proveedores.includes('email') || sesion?.user.app_metadata?.provider === 'email';
+  fijar({ listo: true, email: sesion?.user.email ?? null, nombre, foto, userId, desbloqueada, conContrasena });
 }
 
 let iniciado: Promise<void> | null = null;
@@ -189,6 +202,10 @@ export function traducir(e: unknown): string {
   const code = err?.code ?? '';
   if (err?.status === 429 || code.includes('rate_limit') || m.includes('rate limit') || m.includes('security purposes'))
     return 'Has pedido demasiados códigos seguidos. Espera unos minutos y vuelve a intentarlo.';
+  if (code === 'invalid_credentials' || m.includes('invalid login credentials'))
+    return 'El email o la contraseña no son correctos. Si todavía no tienes cuenta, créala.';
+  if (code === 'user_already_exists' || m.includes('already registered'))
+    return 'Ya hay una cuenta con este email. Entra con tu contraseña o con Google.';
   if (code === 'otp_expired' || m.includes('expired') || m.includes('token has expired or is invalid'))
     return 'El código no es correcto o ha caducado. Revisa el último email o pide uno nuevo.';
   if (code === 'email_address_not_authorized' || m.includes('not authorized'))
@@ -294,51 +311,147 @@ export function seguirTrasGoogle() {
   fijar({ vieneDelEnlace: true, errorEnlace: null });
 }
 
-/** Envía el código (y el enlace) al email. Si la cuenta no existe, se crea. */
-export async function enviarCodigo(email: string) {
-  const c = await cliente();
-  await comprobar(
-    c.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname },
-    }),
-  );
+// ── Entrar con email y contraseña ────────────────────────────────────────────
+
+const limpio = (email: string) => email.trim().toLowerCase();
+const soloCifras = (codigo: string) => codigo.replace(/\D/g, '');
+
+/** Error de «entrar» cuando el email aún no se ha confirmado: la pantalla pasa a pedir el código. */
+export class EmailSinConfirmar extends Error {
+  constructor() {
+    super('Confirma tu email: te hemos enviado un código.');
+  }
 }
 
-export async function verificarCodigo(email: string, codigo: string) {
+/** Crea la cuenta y envía el código de confirmación al email. No abre sesión hasta confirmarlo. */
+export async function crearCuentaConEmail(email: string, contrasena: string) {
   const c = await cliente();
   const data = await comprobar(
-    c.auth.verifyOtp({ email: email.trim().toLowerCase(), token: codigo.replace(/\D/g, ''), type: 'email' }),
+    c.auth.signUp({ email: limpio(email), password: await contrasenaDeAcceso(email, contrasena, vueltas) }),
   );
+  // Si el email ya tiene cuenta, Supabase no lo dice (para no revelar quién está registrado):
+  // devuelve un usuario sin identidades y no envía nada.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+    throw new Error('Ya hay una cuenta con este email. Entra con tu contraseña o con Google.');
+}
+
+/** Comprueba el código del email de alta y abre la sesión. */
+export async function confirmarAlta(email: string, codigo: string) {
+  const c = await cliente();
+  const data = await comprobar(c.auth.verifyOtp({ email: limpio(email), token: soloCifras(codigo), type: 'signup' }));
+  await actualizar(data.session);
+}
+
+export async function reenviarAlta(email: string) {
+  const c = await cliente();
+  await comprobar(c.auth.resend({ type: 'signup', email: limpio(email) }));
+}
+
+/** Entra con email y contraseña. Lanza EmailSinConfirmar si falta confirmar el email (y reenvía el código). */
+export async function entrarConEmail(email: string, contrasena: string) {
+  const c = await cliente();
+  const { data, error } = await c.auth.signInWithPassword({
+    email: limpio(email),
+    password: await contrasenaDeAcceso(email, contrasena, vueltas),
+  });
+  if (error) {
+    const e = error as { code?: string; message?: string };
+    if (e.code === 'email_not_confirmed' || (e.message ?? '').toLowerCase().includes('not confirmed')) {
+      await reenviarAlta(email).catch(() => undefined);
+      throw new EmailSinConfirmar();
+    }
+    throw new Error(traducir(error));
+  }
+  await actualizar(data.session);
+}
+
+/** «He olvidado mi contraseña»: envía un código al email. */
+export async function pedirCambioDeContrasena(email: string) {
+  const c = await cliente();
+  await comprobar(c.auth.resetPasswordForEmail(limpio(email)));
+}
+
+/** Comprueba el código del email de cambio de contraseña y abre la sesión para poner una nueva. */
+export async function confirmarCambioDeContrasena(email: string, codigo: string) {
+  const c = await cliente();
+  const data = await comprobar(c.auth.verifyOtp({ email: limpio(email), token: soloCifras(codigo), type: 'recovery' }));
   await actualizar(data.session);
 }
 
 // ── Clave de cifrado ─────────────────────────────────────────────────────────
 
 interface FilaClaves {
-  sal: string;
-  clave_con_frase: string;
-  sal_recuperacion: string;
-  clave_con_recuperacion: string;
+  sal: string | null;
+  clave_con_frase: string | null;
+  sal_recuperacion: string | null;
+  clave_con_recuperacion: string | null;
+  clave_con_servidor?: string | null;
 }
 
 async function usuario() {
   const c = await cliente();
   const { data } = await c.auth.getSession();
-  if (!data.session) throw new Error('Tu sesión ha caducado. Vuelve a entrar con tu email.');
-  return { c, userId: data.session.user.id };
+  if (!data.session) throw new Error('Tu sesión ha caducado. Vuelve a entrar.');
+  return { c, userId: data.session.user.id, email: data.session.user.email ?? '' };
 }
 
 async function leerFila(): Promise<FilaClaves | null> {
   const { c } = await usuario();
   return comprobar(
-    c.from('claves').select('sal, clave_con_frase, sal_recuperacion, clave_con_recuperacion').maybeSingle(),
+    c
+      .from('claves')
+      .select('sal, clave_con_frase, sal_recuperacion, clave_con_recuperacion, clave_con_servidor')
+      .maybeSingle(),
   ) as Promise<FilaClaves | null>;
 }
 
 /** ¿La cuenta ya tiene frase (se creó en otro dispositivo)? */
 export async function cuentaTieneFrase(): Promise<boolean> {
-  return !!(await leerFila());
+  return !!(await leerFila())?.clave_con_frase;
+}
+
+/**
+ * Qué falta para abrir los datos en este dispositivo, según la cuenta:
+ * - «nueva»: cuenta con email sin clave todavía (hay que crearla con su contraseña).
+ * - «contrasena»: cuenta con email que ya tiene clave (se abre con su contraseña).
+ * - «servidor»: cuenta con Google; se abre sola (o se crea) con la clave del servidor.
+ * - «pasar-a-servidor»: cuenta con Google de antes, con contraseña de Neto; se pide una última vez.
+ */
+export type ComoAbrir = 'nueva' | 'contrasena' | 'servidor' | 'pasar-a-servidor';
+
+export async function comoAbrir(): Promise<ComoAbrir> {
+  const fila = await leerFila();
+  if (estado.conContrasena) return fila?.clave_con_frase ? 'contrasena' : 'nueva';
+  if (fila?.clave_con_servidor || !fila) return 'servidor';
+  return 'pasar-a-servidor';
+}
+
+async function claveDelServidor(): Promise<string> {
+  const c = await cliente();
+  const secreto = await comprobar(c.rpc('clave_servidor'));
+  if (typeof secreto !== 'string' || !secreto) throw new Error(traducir(null));
+  return secreto;
+}
+
+/** Cuenta con Google: abre la clave de datos con la del servidor, o la crea si la cuenta es nueva. Devuelve si era nueva. */
+export async function abrirConServidor(): Promise<boolean> {
+  const { c, userId } = await usuario();
+  const fila = await leerFila();
+  const secreto = await claveDelServidor();
+  if (fila?.clave_con_servidor) {
+    await guardarLocal(await desenvolverConServidor(fila.clave_con_servidor, secreto), userId);
+    return false;
+  }
+  if (fila) throw new Error('Esta cuenta tiene contraseña de Neto. Escríbela para seguir.');
+  const clave = await generarClaveDatos();
+  const { error } = await c.from('claves').insert({ clave_con_servidor: await envolverConServidor(clave, secreto) });
+  if (error) {
+    // Otro dispositivo la ha creado a la vez: vale la suya.
+    if ((error as { code?: string }).code === '23505') return abrirConServidor();
+    throw new Error(traducir(error));
+  }
+  await guardarLocal(clave, userId);
+  return true;
 }
 
 async function guardarLocal(clave: CryptoKey, userId: string) {
@@ -386,20 +499,33 @@ export async function confirmarClaves(p: ClavesPreparadas) {
 export async function desbloquear(frase: string) {
   const { userId } = await usuario();
   const fila = await leerFila();
-  if (!fila) throw new Error('Esta cuenta todavía no tiene contraseña.');
+  if (!fila?.sal || !fila.clave_con_frase) throw new Error('Esta cuenta todavía no tiene contraseña.');
+  let clave: CryptoKey;
   try {
-    const clave = await desenvolverClave({ sal: fila.sal, envuelta: fila.clave_con_frase }, frase, vueltas);
-    await guardarLocal(clave, userId);
+    clave = await desenvolverClave({ sal: fila.sal, envuelta: fila.clave_con_frase }, frase, vueltas, true);
   } catch {
     throw new Error('La contraseña no es correcta.');
   }
+  // Cuenta con Google de antes: desde ahora la abre la clave del servidor y no se vuelve a pedir.
+  if (!estado.conContrasena && !fila.clave_con_servidor) {
+    const { c } = await usuario();
+    const envuelta = await envolverConServidor(clave, await claveDelServidor());
+    await comprobar(
+      c
+        .from('claves')
+        .update({ clave_con_servidor: envuelta, actualizada: new Date().toISOString() })
+        .eq('user_id', userId),
+    );
+  }
+  await guardarLocal(clave, userId);
 }
 
 /** Con el código de recuperación, pone una frase nueva. */
 export async function recuperarConCodigo(codigo: string, nuevaFrase: string) {
-  const { c, userId } = await usuario();
+  const { c, userId, email } = await usuario();
   const fila = await leerFila();
-  if (!fila) throw new Error('Esta cuenta todavía no tiene contraseña.');
+  if (!fila?.sal_recuperacion || !fila.clave_con_recuperacion)
+    throw new Error('Esta cuenta todavía no tiene contraseña.');
   let clave: CryptoKey;
   try {
     clave = await desenvolverClave(
@@ -412,6 +538,12 @@ export async function recuperarConCodigo(codigo: string, nuevaFrase: string) {
     throw new Error('El código de recuperación no es correcto.');
   }
   const nueva = await envolverClave(clave, nuevaFrase, vueltas);
+  // Con email, la misma contraseña sirve para entrar: primero se cambia la de acceso.
+  if (estado.conContrasena) {
+    const acceso = await contrasenaDeAcceso(email, nuevaFrase, vueltas);
+    const { error } = await c.auth.updateUser({ password: acceso });
+    if (error) throw new Error(traducir(error));
+  }
   await comprobar(
     c
       .from('claves')
@@ -419,6 +551,30 @@ export async function recuperarConCodigo(codigo: string, nuevaFrase: string) {
       .eq('user_id', userId),
   );
   await guardarLocal(clave, userId);
+}
+
+// ── Perfil ───────────────────────────────────────────────────────────────────
+
+/** Lo legible de la cuenta (tabla «perfiles»): nombre, modo autónomo y país. El email lo pone el servidor. */
+export interface CambiosPerfil {
+  nombre?: string;
+  autonomo?: boolean;
+  pais?: string;
+}
+
+/** Guarda en el perfil la última conexión y, si se dan, el nombre, el modo autónomo y el país. Nunca falla. */
+export async function actualizarPerfil(cambios: CambiosPerfil = {}) {
+  if (!estado.userId) return;
+  const fila: Record<string, unknown> = { ultima_conexion: new Date().toISOString() };
+  if (cambios.nombre !== undefined) fila.nombre = cambios.nombre.trim().slice(0, 120) || null;
+  if (cambios.autonomo !== undefined) fila.autonomo = cambios.autonomo;
+  if (cambios.pais !== undefined) fila.pais = /^[A-Z]{2}$/.test(cambios.pais) ? cambios.pais : null;
+  try {
+    const c = await cliente();
+    await c.from('perfiles').update(fila).eq('id', estado.userId);
+  } catch {
+    // El perfil es informativo: si falla, se vuelve a intentar en la próxima conexión.
+  }
 }
 
 /** La clave de datos de este dispositivo, para cifrar y descifrar al sincronizar. */
@@ -443,7 +599,7 @@ export async function cerrarSesion() {
   const c = await cliente();
   await c.auth.signOut({ scope: 'local' });
   await local().clave.clear();
-  fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false });
+  fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false, conContrasena: false });
   await vaciarWidget();
 }
 
@@ -453,6 +609,6 @@ export async function borrarCuenta() {
   await comprobar(c.rpc('borrar_mi_cuenta'));
   await c.auth.signOut({ scope: 'local' });
   await local().clave.clear();
-  fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false });
+  fijar({ email: null, nombre: null, foto: null, userId: null, desbloqueada: false, conContrasena: false });
   await vaciarWidget();
 }

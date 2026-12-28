@@ -16,13 +16,13 @@ export const config = {
     clavePublica: 'sb_publishable_N-Rgal3RcvQoT8PBdVbbbA_9CgMR3RV',
     /** Entrar con Google (solo en el navegador: en el escritorio no hay dirección a la que volver). */
     entrarConGoogle: true,
-    /** Entrar con un código por email. Necesita un SMTP que funcione en Supabase. */
-    entrarConEmail: false,
+    /** Registrarse y entrar con email y contraseña (el email se confirma con un código). */
+    entrarConEmail: true,
     /** Segundos antes de poder pedir otro código por email. */
     reenviarSegundos: 60,
     /** Cifras del código que llega por email (Supabase envía 6 u 8). */
     cifrasCodigo: [6, 8],
-    /** Longitud mínima de la frase que cifra los datos. */
+    /** Longitud mínima de la contraseña (con email, sirve para entrar y para cifrar los datos). */
     fraseMinima: 10,
     /** Vueltas de PBKDF2 para derivar la clave desde la frase. */
     iteraciones: 600000,

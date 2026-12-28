@@ -260,14 +260,12 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
   cursor: pointer;
 }
 
 .auth-link:disabled {
   color: var(--text-3);
-  text-decoration: none;
   cursor: default;
 }
 
