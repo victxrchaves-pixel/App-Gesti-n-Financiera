@@ -9189,3 +9189,22 @@ a.text-link {
   margin: 0;
   font-size: 17px;
 }
+
+/* Control segmentado compacto, como el de iOS: 36 px de alto en total. Va al final para mandar
+   sobre las alturas táctiles de arriba; ocupa todo el ancho, así que sigue siendo fácil de pulsar. */
+.segmented {
+  min-height: 36px;
+  padding: 3px;
+  border-radius: 11px;
+}
+.segmented button,
+.segmented.block button {
+  height: 30px;
+  min-height: 30px;
+  padding-block: 0;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.segmented.has-indicator > .segmented-indicator {
+  border-radius: 8px;
+}
