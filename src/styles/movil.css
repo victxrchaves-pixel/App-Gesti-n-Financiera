@@ -2281,7 +2281,7 @@ form.rapido {
 }
 /* En las pantallas del ordenador ya pasadas al diseño nuevo, la barra lateral va del color del fondo. */
 @media (min-width: 641px) {
-  .shell:has(> .main :is(.inicio-escena, .movs-escena, .presu-escena)) > .sidebar {
+  .shell:has(> .main :is(.inicio-escena, .movs-escena, .presu-escena, .metas-escena)) > .sidebar {
     background: var(--mac-fondo);
     border-color: transparent;
   }
@@ -3738,6 +3738,362 @@ form.rapido {
     margin: 8px 2px 0;
     color: var(--text-2);
     font-size: 13px;
+  }
+}
+
+/* ── Metas en el ordenador: el ahorro de todas a la izquierda, las metas apiladas a la derecha ── */
+@media (min-width: 641px) {
+  .main:has(.metas-escena) {
+    --hoja-fondo: var(--mac-hoja);
+    --hoja-relleno: var(--mac-relleno);
+    background: var(--mac-fondo);
+  }
+  .metas-escena {
+    display: grid;
+    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+  .metas-lado {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+    padding: 24px;
+    border-radius: 28px;
+    background: var(--hoja-fondo);
+  }
+  .metas-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .metas-escena .cuentas-cima-fila {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-2);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .metas-escena .cuentas-cima-cifras {
+    flex-wrap: wrap;
+    margin-top: 4px;
+    color: var(--text);
+  }
+  .metas-escena .cuentas-cifra {
+    font-size: 38px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .metas-escena .cuentas-cifra .cifra-dec {
+    font-size: 0.6em;
+    opacity: 0.4;
+  }
+  .metas-escena .cuentas-cambio {
+    font-size: 17px;
+    font-weight: 650;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .metas-escena .metas-barra {
+    height: 12px;
+    margin-top: 18px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--hoja-relleno);
+  }
+  .metas-escena .metas-barra span {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--text);
+  }
+  .metas-escena .metas-barra-pie {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .metas-escena .cuentas-mes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .metas-escena .cuentas-mes > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--hoja-relleno);
+  }
+  .metas-escena .cuentas-mes span:first-child {
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  .metas-escena .cuentas-mes-cifra {
+    overflow: hidden;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Las metas, apiladas como en el móvil: grises que se oscurecen hacia abajo. */
+  .metas-escena .presu-pila {
+    display: flex;
+    flex-direction: column;
+  }
+  .metas-escena .presu-ficha {
+    --tinta: #111113;
+    --tinta-2: rgb(17 17 19 / 0.58);
+    --velo: rgb(17 17 19 / 0.08);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    padding: 16px 24px 46px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--ficha);
+    color: var(--tinta);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: filter 160ms ease;
+  }
+  .metas-escena .presu-ficha:nth-child(3n + 1) {
+    --ficha: #f4f4f5;
+  }
+  .metas-escena .presu-ficha:nth-child(3n + 2) {
+    --ficha: #e4e4e7;
+  }
+  .metas-escena .presu-ficha:nth-child(3n) {
+    --ficha: #d4d4d8;
+  }
+  :root[data-tema='oscuro'] .metas-escena .presu-ficha {
+    --tinta: #f4f4f5;
+    --tinta-2: rgb(244 244 245 / 0.58);
+    --velo: rgb(244 244 245 / 0.1);
+  }
+  :root[data-tema='oscuro'] .metas-escena .presu-ficha:nth-child(3n + 1) {
+    --ficha: #1c1c1f;
+  }
+  :root[data-tema='oscuro'] .metas-escena .presu-ficha:nth-child(3n + 2) {
+    --ficha: #27272a;
+  }
+  :root[data-tema='oscuro'] .metas-escena .presu-ficha:nth-child(3n) {
+    --ficha: #3f3f46;
+  }
+  .metas-escena .presu-ficha + .presu-ficha {
+    margin-top: -28px;
+  }
+  .metas-escena .presu-ficha:last-child {
+    padding-bottom: 20px;
+  }
+  .metas-escena .cuenta-ficha-cima {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .metas-escena .presu-ficha-icono {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--velo);
+  }
+  .metas-escena .presu-ficha-etiqueta {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--tinta-2);
+    font-size: 13px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .metas-escena .cuenta-ficha-mes {
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--velo);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .metas-escena .presu-ficha-fila {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .metas-escena .presu-ficha-nombre {
+    overflow: hidden;
+    font-size: 21px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .metas-escena .presu-ficha-cifra {
+    flex: none;
+    font-size: 21px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .metas-escena .presu-ficha-cifra .cifra-dec {
+    opacity: 0.55;
+  }
+  .metas-escena .cuenta-ficha-pie {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 26px;
+    margin-top: 10px;
+  }
+  .metas-escena .cuenta-ficha-ultimo {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--tinta-2);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .metas-escena .meta-ficha-barra {
+    flex: none;
+    width: 140px;
+    height: 8px;
+    margin-bottom: 4px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--velo);
+  }
+  .metas-escena .meta-ficha-barra span {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--tinta);
+  }
+
+  .metas-escena .metas-asignar,
+  .metas-escena .metas-idea {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--hoja-fondo);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .metas-escena .metas-asignar {
+    margin-top: 12px;
+  }
+  .metas-ideas-hoja {
+    padding: 22px 24px;
+    border-radius: 28px;
+    background: var(--hoja-fondo);
+  }
+  .metas-escena .metas-ideas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .metas-escena .metas-idea {
+    background: var(--hoja-relleno);
+  }
+  .metas-escena .metas-idea-icono {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--hoja-fondo);
+  }
+  .metas-escena .metas-idea-texto {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .metas-escena .metas-idea-texto small {
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .metas-escena .metas-nota {
+    grid-column: 1 / -1;
+    margin: 6px 2px 0;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .metas-escena .cuentas-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 22px 24px;
+    border-radius: 28px;
+    background: var(--hoja-fondo);
+    color: var(--text-2);
+  }
+  .metas-escena .cuentas-vacio strong {
+    color: var(--text);
+    font-size: 17px;
+  }
+  .metas-escena .cuentas-vacio .btn {
+    margin-top: 8px;
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .metas-escena {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metas-lado {
+    position: static;
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .metas-escena .presu-ficha:hover {
+    filter: brightness(0.97);
+  }
+  :root[data-tema='oscuro'] .metas-escena .presu-ficha:hover {
+    filter: brightness(1.15);
+  }
+  .metas-escena :is(.metas-asignar, .metas-idea):hover {
+    background: color-mix(in srgb, var(--hoja-fondo), var(--text) 5%);
+  }
+  .metas-escena .metas-idea:hover {
+    background: color-mix(in srgb, var(--hoja-relleno), var(--text) 5%);
   }
 }
 

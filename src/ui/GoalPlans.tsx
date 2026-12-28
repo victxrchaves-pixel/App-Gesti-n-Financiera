@@ -568,7 +568,9 @@ export function GoalPlans({ mes = monthKey(todayISO()), completo = false }: { me
     </>
   );
 
-  if (completo && esMovil) {
+  // Metas a pantalla completa: lo mismo en el móvil y en el ordenador; en el ordenador, el resumen a la
+  // izquierda y las metas a la derecha.
+  if (completo) {
     const dineros = new Map(metas.map((m) => [m.id, dineroMeta(m, aportes, cuentas, movimientos)]));
     const disponible = [...dineros.values()].reduce((s, d) => s + d.disponible, 0);
     const conObjetivo = metas.filter((m) => m.objetivo > 0);
@@ -576,163 +578,205 @@ export function GoalPlans({ mes = monthKey(todayISO()), completo = false }: { me
     const progresoTotal = conObjetivo.reduce((s, m) => s + Math.min(m.objetivo, dineros.get(m.id)?.progreso ?? 0), 0);
     const pctTotal = objetivoTotal > 0 ? Math.round((progresoTotal / objetivoTotal) * 100) : null;
     const sugeridas = PROPUESTAS.filter((p) => !metas.some((m) => m.nombre === p.nombre));
-    return (
-      <>
-        <PageHeader
-          titulo="Metas"
-          acciones={
+    const ideas = sugeridas.length > 0 && (
+      <div className="metas-ideas">
+        {sugeridas.map((p) => (
+          <button type="button" className="metas-idea" key={p.nombre} onClick={() => setForm({ sugerida: p })}>
+            <span className="metas-idea-icono" aria-hidden="true">
+              <Icon name={p.icono} size={20} />
+            </span>
+            <span className="metas-idea-texto">
+              {p.nombre}
+              <small>Propuesta: {formatMoney(p.mensual)} al mes</small>
+            </span>
+            <Icon name="mas" size={18} />
+          </button>
+        ))}
+        <p className="metas-nota">
+          Estas propuestas son editables. Las transferencias de ahorro no cuentan como gasto en tus presupuestos.
+        </p>
+      </div>
+    );
+    const lista =
+      metas.length === 0 ? (
+        <div className="cuentas-vacio">
+          <strong>Aún no tienes metas</strong>
+          <span>Crea una meta y empieza a separar tu ahorro.</span>
+          <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+            Nueva meta
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="presu-pila cuentas-pila">
+            {metas.map((m) => {
+              const d = dineros.get(m.id)!;
+              const pct = porcentajeMeta(d.progreso, m.objetivo);
+              const viaje =
+                m.categoriaAhorro === 'viajes' || m.nombre.toLowerCase().includes('viaj') || !!m.desglose?.length;
+              const estado = !m.activa
+                ? 'Pausada'
+                : pct === null
+                  ? 'Sin objetivo'
+                  : pct >= 100
+                    ? 'Conseguida'
+                    : `${pct} % ${viaje ? 'financiado' : 'conseguido'}`;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="presu-ficha cuenta-ficha"
+                  data-meta-id={m.id}
+                  onClick={() => abrir(m)}
+                  aria-haspopup="dialog"
+                  aria-label={`Ver meta ${m.nombre}: ${formatMoney(d.disponible)} disponibles. ${estado}`}
+                >
+                  <span className="cuenta-ficha-cima">
+                    <span className="presu-ficha-icono" aria-hidden="true">
+                      <Icon name={iconoMeta(m)} size={17} stroke={2} />
+                    </span>
+                    <span className="presu-ficha-etiqueta">{estado}</span>
+                    <span className="cuenta-ficha-mes">
+                      {m.mensual > 0 ? `${formatMoney(m.mensual)} / mes` : 'Sin cuota'}
+                    </span>
+                  </span>
+                  <span className="presu-ficha-fila">
+                    <span className="presu-ficha-nombre">{m.nombre}</span>
+                    <Cifra className="presu-ficha-cifra" cents={d.disponible} />
+                  </span>
+                  <span className="cuenta-ficha-pie">
+                    <span className="cuenta-ficha-ultimo">
+                      {pct === null ? 'Reúne lo que reservas' : `Objetivo ${formatMoney(m.objetivo)}`}
+                    </span>
+                    {pct !== null && (
+                      <span className="meta-ficha-barra" aria-hidden="true">
+                        <span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className="metas-asignar" onClick={() => setElegirDestino(true)}>
+            <Icon name="transferencia" size={18} />
+            Asignar ahorro a una meta
+          </button>
+        </>
+      );
+    const cima = (
+      <section className="cuentas-cima" aria-label="Tu ahorro en metas">
+        <div className="cuentas-cima-fila">
+          <span>Ahorrado en tus metas</span>
+          <span>Cada mes</span>
+        </div>
+        <div className="cuentas-cima-fila cuentas-cima-cifras">
+          <Cifra className="cuentas-cifra" cents={disponible} />
+          <Cifra className="cuentas-cambio" cents={totalMes} />
+        </div>
+        {pctTotal !== null && (
+          <>
+            <div
+              className="metas-barra"
+              role="progressbar"
+              aria-label="Progreso de todas tus metas"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.min(100, pctTotal)}
+            >
+              <span style={{ width: `${Math.min(100, pctTotal)}%` }} />
+            </div>
+            <div className="metas-barra-pie">
+              <span>{pctTotal} % de tus objetivos</span>
+              <span>
+                de <Cifra cents={objetivoTotal} />
+              </span>
+            </div>
+          </>
+        )}
+      </section>
+    );
+    const mesHoja = (
+      <section className="cuentas-mes" aria-label="Resumen">
+        <div>
+          <span>Metas activas</span>
+          <span className="cuentas-mes-cifra">{metas.filter((m) => m.activa).length}</span>
+        </div>
+        <div>
+          <span>Te falta</span>
+          <Cifra className="cuentas-mes-cifra" cents={Math.max(0, objetivoTotal - progresoTotal)} />
+        </div>
+      </section>
+    );
+    const cabecera = (
+      <PageHeader
+        titulo="Metas"
+        acciones={
+          esMovil ? (
             <button type="button" className="cuentas-nueva" onClick={() => setForm({})} aria-label="Nueva meta">
               <Icon name="mas" size={20} stroke={2.2} />
             </button>
-          }
-        />
-        <section className="cuentas-cima" aria-label="Tu ahorro en metas">
-          <div className="cuentas-cima-fila">
-            <span>Ahorrado en tus metas</span>
-            <span>Cada mes</span>
-          </div>
-          <div className="cuentas-cima-fila cuentas-cima-cifras">
-            <Cifra className="cuentas-cifra" cents={disponible} />
-            <Cifra className="cuentas-cambio" cents={totalMes} />
-          </div>
-          {pctTotal !== null && (
-            <>
-              <div
-                className="metas-barra"
-                role="progressbar"
-                aria-label="Progreso de todas tus metas"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.min(100, pctTotal)}
-              >
-                <span style={{ width: `${Math.min(100, pctTotal)}%` }} />
-              </div>
-              <div className="metas-barra-pie">
-                <span>{pctTotal} % de tus objetivos</span>
-                <span>
-                  de <Cifra cents={objetivoTotal} />
-                </span>
-              </div>
-            </>
-          )}
-        </section>
-
-        <section className="cuentas-mes" aria-label="Resumen">
-          <div>
-            <span>Metas activas</span>
-            <span className="cuentas-mes-cifra">{metas.filter((m) => m.activa).length}</span>
-          </div>
-          <div>
-            <span>Te falta</span>
-            <Cifra className="cuentas-mes-cifra" cents={Math.max(0, objetivoTotal - progresoTotal)} />
-          </div>
-        </section>
-
-        <section className="cuentas-hoja">
-          {sugeridas.length > 0 && (
-            <Segmented
-              opciones={[
-                { valor: 'metas', texto: 'Tus metas' },
-                { valor: 'ideas', texto: 'Ideas' },
-              ]}
-              valor={vistaMovil}
-              onChange={setVistaMovil}
-              block
-              etiqueta="Ver"
-            />
-          )}
-          {vistaMovil === 'ideas' && sugeridas.length > 0 ? (
-            <div className="metas-ideas">
-              {sugeridas.map((p) => (
-                <button type="button" className="metas-idea" key={p.nombre} onClick={() => setForm({ sugerida: p })}>
-                  <span className="metas-idea-icono" aria-hidden="true">
-                    <Icon name={p.icono} size={20} />
-                  </span>
-                  <span className="metas-idea-texto">
-                    {p.nombre}
-                    <small>Propuesta: {formatMoney(p.mensual)} al mes</small>
-                  </span>
-                  <Icon name="mas" size={18} />
-                </button>
-              ))}
-              <p className="metas-nota">
-                Estas propuestas son editables. Las transferencias de ahorro no cuentan como gasto en tus presupuestos.
-              </p>
-            </div>
-          ) : metas.length === 0 ? (
-            <div className="cuentas-vacio">
-              <strong>Aún no tienes metas</strong>
-              <span>Crea una meta y empieza a separar tu ahorro.</span>
-              <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
-                Nueva meta
-              </button>
-            </div>
           ) : (
-            <>
-              <div className="presu-pila cuentas-pila">
-                {metas.map((m) => {
-                  const d = dineros.get(m.id)!;
-                  const pct = porcentajeMeta(d.progreso, m.objetivo);
-                  const viaje =
-                    m.categoriaAhorro === 'viajes' || m.nombre.toLowerCase().includes('viaj') || !!m.desglose?.length;
-                  const estado = !m.activa
-                    ? 'Pausada'
-                    : pct === null
-                      ? 'Sin objetivo'
-                      : pct >= 100
-                        ? 'Conseguida'
-                        : `${pct} % ${viaje ? 'financiado' : 'conseguido'}`;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      className="presu-ficha cuenta-ficha"
-                      data-meta-id={m.id}
-                      onClick={() => abrir(m)}
-                      aria-haspopup="dialog"
-                      aria-label={`Ver meta ${m.nombre}: ${formatMoney(d.disponible)} disponibles. ${estado}`}
-                    >
-                      <span className="cuenta-ficha-cima">
-                        <span className="presu-ficha-icono" aria-hidden="true">
-                          <Icon name={iconoMeta(m)} size={17} stroke={2} />
-                        </span>
-                        <span className="presu-ficha-etiqueta">{estado}</span>
-                        <span className="cuenta-ficha-mes">
-                          {m.mensual > 0 ? `${formatMoney(m.mensual)} / mes` : 'Sin cuota'}
-                        </span>
-                      </span>
-                      <span className="presu-ficha-fila">
-                        <span className="presu-ficha-nombre">{m.nombre}</span>
-                        <Cifra className="presu-ficha-cifra" cents={d.disponible} />
-                      </span>
-                      <span className="cuenta-ficha-pie">
-                        <span className="cuenta-ficha-ultimo">
-                          {pct === null ? 'Reúne lo que reservas' : `Objetivo ${formatMoney(m.objetivo)}`}
-                        </span>
-                        {pct !== null && (
-                          <span className="meta-ficha-barra" aria-hidden="true">
-                            <span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              <button type="button" className="metas-asignar" onClick={() => setElegirDestino(true)}>
-                <Icon name="transferencia" size={18} />
-                Asignar ahorro a una meta
-              </button>
-            </>
-          )}
-        </section>
+            <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+              <Icon name="mas" size={16} stroke={2.2} />
+              Nueva meta
+            </button>
+          )
+        }
+      />
+    );
+    // En el móvil la cima va suelta dentro de la página: sus estilos dependen de ello.
+    if (esMovil)
+      return (
+        <>
+          {cabecera}
+          {cima}
+          {mesHoja}
+          <section className="cuentas-hoja">
+            {esMovil && sugeridas.length > 0 && (
+              <Segmented
+                opciones={[
+                  { valor: 'metas', texto: 'Tus metas' },
+                  { valor: 'ideas', texto: 'Ideas' },
+                ]}
+                valor={vistaMovil}
+                onChange={setVistaMovil}
+                block
+                etiqueta="Ver"
+              />
+            )}
+            {vistaMovil === 'ideas' && ideas ? ideas : lista}
+          </section>
+          {ventanas}
+        </>
+      );
+    return (
+      <>
+        {cabecera}
+        <div className="metas-escena">
+          <div className="metas-lado">
+            {cima}
+            {mesHoja}
+          </div>
+          <div className="metas-cuerpo">
+            <section className="cuentas-hoja">{lista}</section>
+            {ideas && (
+              <section className="metas-ideas-hoja" aria-labelledby="metas-ideas-titulo">
+                <h2 className="card-title" id="metas-ideas-titulo">
+                  Ideas para empezar
+                </h2>
+                {ideas}
+              </section>
+            )}
+          </div>
+        </div>
         {ventanas}
       </>
     );
   }
 
   return (
-    <section ref={panel} className={`savings-panel${completo ? ' savings-full' : ' savings-deck-panel'}`}>
+    <section ref={panel} className="savings-panel savings-deck-panel">
       <div className="savings-heading">
         <span className="section-symbol">
           <Icon name="metas" size={28} />
@@ -742,34 +786,7 @@ export function GoalPlans({ mes = monthKey(todayISO()), completo = false }: { me
           <p>Escoge una meta para ver su detalle.</p>
         </div>
       </div>
-      {completo && (
-        <div className="savings-overview">
-          <div className="savings-monthly">
-            <span>Cuota de ahorro mensual</span>
-            <strong>{formatMoney(totalMes)}</strong>
-          </div>
-          <div className="savings-monthly">
-            <span>Disponible en tus metas</span>
-            <strong>
-              {formatMoney(metas.reduce((s, m) => s + dineroMeta(m, aportes, cuentas, movimientos).disponible, 0))}
-            </strong>
-          </div>
-          <div className="savings-monthly">
-            <span>Metas activas</span>
-            <strong>{metas.filter((m) => m.activa).length}</strong>
-          </div>
-        </div>
-      )}
-      {completo ? (
-        <div className="goal-list goal-preview-grid">
-          {metas.map((m) => (
-            <article className="goal-preview-card" key={m.id}>
-              {m.foto && <img className="neto-photo" alt="" src={m.foto} />}
-              <GoalPreview meta={m} dinero={dineroMeta(m, aportes, cuentas, movimientos)} abrir={() => abrir(m)} />
-            </article>
-          ))}
-        </div>
-      ) : metas.length > 0 ? (
+      {metas.length > 0 ? (
         <>
           <div
             className="goal-deck"
@@ -800,46 +817,14 @@ export function GoalPlans({ mes = monthKey(todayISO()), completo = false }: { me
         </div>
       )}
       <div className="goal-collection-actions">
-        <button className={`btn ${completo ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setForm({})}>
+        <button className="btn btn-secondary" onClick={() => setForm({})}>
           <Icon name="mas" size={16} />
           Nueva meta
         </button>
-        {completo && metas.length > 0 && (
-          <button className="btn btn-secondary" onClick={() => setElegirDestino(true)}>
-            <Icon name="transferencia" size={16} />
-            Asignar ahorro a una meta
-          </button>
-        )}
-        {!completo && (
-          <a className="text-link" href="#/metas">
-            Ver todas mis metas <Icon name="flecha" size={16} />
-          </a>
-        )}
+        <a className="text-link" href="#/metas">
+          Ver todas mis metas <Icon name="flecha" size={16} />
+        </a>
       </div>
-      {completo && PROPUESTAS.some((p) => !metas.some((m) => m.nombre === p.nombre)) && (
-        <section className="goal-ideas" aria-labelledby="ideas-metas">
-          <h2 className="card-title" id="ideas-metas">
-            Ideas para empezar
-          </h2>
-          <div className="goal-suggestions">
-            {PROPUESTAS.filter((p) => !metas.some((m) => m.nombre === p.nombre)).map((p) => (
-              <button className="goal-suggestion" key={p.nombre} onClick={() => setForm({ sugerida: p })}>
-                <Icon name={p.icono} size={20} />
-                <span>
-                  {p.nombre}
-                  <small>Propuesta: {formatMoney(p.mensual)}/mes</small>
-                </span>
-                <Icon name="mas" size={16} />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      {completo && (
-        <p className="field-hint">
-          Estas propuestas son editables. Las transferencias de ahorro no cuentan como gasto en tus presupuestos.
-        </p>
-      )}
       {ventanas}
     </section>
   );
