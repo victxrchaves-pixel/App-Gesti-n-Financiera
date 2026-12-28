@@ -3,5 +3,13 @@
   "identifier": "default",
   "description": "Permisos de la ventana principal de Neto",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-start-dragging", "acceso:default", "notification:default"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "acceso:default",
+    "notification:default",
+    "haptics:allow-impact-feedback",
+    "haptics:allow-notification-feedback",
+    "haptics:allow-selection-feedback"
+  ]
 }

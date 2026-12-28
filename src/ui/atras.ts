@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CURVA_HOJA, esHojaMovil } from './hoja';
+import { vibrar } from '../lib/haptica';
 
 /** Desde cuántos píxeles del borde izquierdo empieza el gesto, como en iOS. */
 const BORDE_PX = 24;
@@ -26,7 +27,8 @@ export function useDeslizarAtras(volver: () => void, activo = true) {
       ultimoX = 0,
       ultimoT = 0,
       velocidad = 0,
-      dx = 0;
+      dx = 0,
+      pasadoUmbral = false;
     let pagina: HTMLElement | null = null;
 
     const inicio = (e: TouchEvent) => {
@@ -41,6 +43,7 @@ export function useDeslizarAtras(volver: () => void, activo = true) {
       ultimoT = performance.now();
       velocidad = 0;
       dx = 0;
+      pasadoUmbral = false;
     };
 
     const mover = (e: TouchEvent) => {
@@ -57,6 +60,11 @@ export function useDeslizarAtras(volver: () => void, activo = true) {
       }
       e.preventDefault();
       dx = Math.max(0, mx);
+      const pasado = dx > Math.min(120, pagina.offsetWidth / 3);
+      if (pasado !== pasadoUmbral) {
+        pasadoUmbral = pasado;
+        vibrar('umbral');
+      }
       pagina.style.transform = `translateX(${dx}px)`;
       const ahora = performance.now();
       if (ahora > ultimoT) velocidad = (t.clientX - ultimoX) / (ahora - ultimoT);

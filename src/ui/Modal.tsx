@@ -1,5 +1,6 @@
 import { Icon } from './Icon';
 import { dejarFantasma, useHoja } from './hoja';
+import { vibrar } from '../lib/haptica';
 import {
   createContext,
   useCallback,
@@ -43,7 +44,13 @@ export function Modal({
   useLayoutEffect(() => {
     const dialog = ref.current;
     const abiertaEn = performance.now();
+    // Si se cierra justo después de enviar su formulario, es que se ha guardado: vibra como éxito.
+    let enviadoEn = -Infinity;
+    const alEnviar = () => (enviadoEn = performance.now());
+    dialog?.addEventListener('submit', alEnviar);
     return () => {
+      dialog?.removeEventListener('submit', alEnviar);
+      if (performance.now() - enviadoEn < 1500) vibrar('exito');
       if (dialog && !salidaHecha.current && performance.now() - abiertaEn > 150) dejarFantasma(dialog);
     };
   }, []);
@@ -119,6 +126,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     [],
   );
   const cerrar = (v: boolean) => {
+    if (v && peticion?.peligro) vibrar('fuerte');
     peticion?.resolver(v);
     setPeticion(null);
   };

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { vibrar } from '../lib/haptica';
 
 /**
  * Hojas del móvil: suben desde abajo, se cierran deslizándose hacia abajo y se pueden arrastrar
@@ -117,7 +118,8 @@ export function useHoja(ref: RefObject<HTMLDialogElement | null>, cerrar: () => 
       ultimoT = 0,
       velocidad = 0,
       desplazamiento = 0,
-      desdeCabecera = false;
+      desdeCabecera = false,
+      pasadoUmbral = false;
 
     const inicio = (e: TouchEvent) => {
       if (!esHojaMovil() || cerrando.current || e.touches.length !== 1) return;
@@ -132,6 +134,7 @@ export function useHoja(ref: RefObject<HTMLDialogElement | null>, cerrar: () => 
       ultimoT = performance.now();
       velocidad = 0;
       desplazamiento = 0;
+      pasadoUmbral = false;
       desde = el.scrollTop;
     };
 
@@ -154,6 +157,12 @@ export function useHoja(ref: RefObject<HTMLDialogElement | null>, cerrar: () => 
       // Hacia arriba apenas se mueve (resistencia); hacia abajo sigue al dedo.
       const d = t.clientY - y0;
       desplazamiento = d > 0 ? d : d / 6;
+      // Un toque al pasar el punto en el que soltar la cierra (y otro si se vuelve atrás).
+      const pasado = desplazamiento > Math.min(140, el.offsetHeight * 0.25);
+      if (pasado !== pasadoUmbral) {
+        pasadoUmbral = pasado;
+        vibrar('umbral');
+      }
       el.style.transform = `translateY(${desplazamiento}px)`;
       ponerFondo(el, 1 - Math.max(0, desplazamiento) / el.offsetHeight);
       const dt = performance.now() - ultimoT;

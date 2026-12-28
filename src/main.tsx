@@ -10,6 +10,7 @@ import './styles/cuenta.css';
 import './styles/listas.css';
 import './styles/movil.css';
 import { demo } from './db/db';
+import { instalarHaptica } from './lib/haptica';
 import { hayRastroDeSesion, iniciar } from './lib/nube';
 import { iniciarSincronizacion } from './lib/sincronizacion';
 
@@ -20,6 +21,8 @@ iniciarSincronizacion();
 
 // Pide al sistema que no borre los datos de Neto si falta espacio (en el navegador).
 void navigator.storage?.persist?.();
+
+instalarHaptica();
 
 function montar() {
   createRoot(document.getElementById('root')!).render(

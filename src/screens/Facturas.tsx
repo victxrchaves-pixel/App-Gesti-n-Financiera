@@ -1,3 +1,4 @@
+import { FilaDeslizable } from '../ui/FilaDeslizable';
 import { pendienteTotal, pendienteFactura } from '../lib/facturas';
 import { facturasDelTrimestre } from '../lib/impuestos';
 import { useMemo, useState } from 'react';
@@ -43,37 +44,41 @@ function FilaFactura({ f, hoy, abrir, cobrar }: { f: Factura; hoy: string; abrir
     .join(' · ');
   return (
     <li className={`invoice-row is-${estado}`}>
-      <button type="button" className="invoice-row-main" onClick={abrir}>
-        <span className="invoice-row-icon" aria-hidden="true">
-          <Icon name="facturas" size={18} />
-        </span>
-        <span className="invoice-row-text">
-          <span className="invoice-row-title">
-            <strong>{f.clienteNombre}</strong>
-            <span className="faint">{f.numero}</span>
+      <FilaDeslizable
+        acciones={pendienteFactura(f) > 0 ? [{ texto: 'Cobrar', icono: 'check', tono: 'exito', alPulsar: cobrar }] : []}
+      >
+        <button type="button" className="invoice-row-main" onClick={abrir}>
+          <span className="invoice-row-icon" aria-hidden="true">
+            <Icon name="facturas" size={18} />
           </span>
-          <span className="invoice-row-sub">
-            {shortDate(f.fecha, hoy)}
-            {concepto ? ` · ${concepto}` : ''}
+          <span className="invoice-row-text">
+            <span className="invoice-row-title">
+              <strong>{f.clienteNombre}</strong>
+              <span className="faint">{f.numero}</span>
+            </span>
+            <span className="invoice-row-sub">
+              {shortDate(f.fecha, hoy)}
+              {concepto ? ` · ${concepto}` : ''}
+            </span>
           </span>
-        </span>
-        <span className="invoice-row-amount">
-          <strong>{formatMoney(t.total)}</strong>
-          <span className={`invoice-status is-${estado}`}>
-            {f.rectifica
-              ? 'Rectificativa'
-              : f.anuladaPor
-                ? 'Rectificada'
-                : f.parciales?.length && !f.cobradaEn
-                  ? 'Pendiente · ' + formatMoney(pendienteFactura(f))
-                  : estado === 'cobrada' && f.cobradaEn
-                    ? `Cobrada ${shortDate(f.cobradaEn, hoy)}`
-                    : estado === 'vencida'
-                      ? `Vencida ${shortDate(f.vencimiento, hoy)}`
-                      : `Vence ${shortDate(f.vencimiento, hoy)}`}
+          <span className="invoice-row-amount">
+            <strong>{formatMoney(t.total)}</strong>
+            <span className={`invoice-status is-${estado}`}>
+              {f.rectifica
+                ? 'Rectificativa'
+                : f.anuladaPor
+                  ? 'Rectificada'
+                  : f.parciales?.length && !f.cobradaEn
+                    ? 'Pendiente · ' + formatMoney(pendienteFactura(f))
+                    : estado === 'cobrada' && f.cobradaEn
+                      ? `Cobrada ${shortDate(f.cobradaEn, hoy)}`
+                      : estado === 'vencida'
+                        ? `Vencida ${shortDate(f.vencimiento, hoy)}`
+                        : `Vence ${shortDate(f.vencimiento, hoy)}`}
+            </span>
           </span>
-        </span>
-      </button>
+        </button>
+      </FilaDeslizable>
       {pendienteFactura(f) > 0 && (
         <button type="button" className="btn btn-secondary btn-sm invoice-row-collect" onClick={cobrar}>
           <Icon name="check" size={16} />

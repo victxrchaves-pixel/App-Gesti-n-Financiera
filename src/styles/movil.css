@@ -569,3 +569,240 @@ form.rapido {
     animation: none;
   }
 }
+
+/* ── Barra de arriba con el título pequeño ─────────────────────────────── */
+.barra-titulo {
+  display: none;
+}
+@media (max-width: 640px) {
+  .barra-titulo {
+    --barra-alto: calc(max(var(--titlebar-h, 0px), env(safe-area-inset-top, 0px)) + 44px);
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: var(--barra-alto);
+    padding: 0 72px 12px;
+    pointer-events: none;
+    background: transparent;
+    transition:
+      background-color 0.2s ease-out,
+      box-shadow 0.2s ease-out;
+  }
+  /* En cuanto algo pasa por debajo, la barra tapa la zona de la isla con un fondo translúcido. */
+  .barra-titulo[data-fondo='true'] {
+    pointer-events: auto;
+    background: color-mix(in srgb, var(--bg-app, #f4f4f5) 82%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    backdrop-filter: saturate(1.6) blur(18px);
+  }
+  .barra-titulo[data-titulo='true'] {
+    box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.12);
+  }
+  :root[data-tema='oscuro'] .barra-titulo[data-fondo='true'] {
+    background: color-mix(in srgb, #0c0c0e 78%, transparent);
+  }
+  :root[data-tema='oscuro'] .barra-titulo[data-titulo='true'] {
+    box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.12);
+  }
+  .barra-titulo-texto {
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 0.2s ease-out,
+      transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .barra-titulo[data-titulo='true'] .barra-titulo-texto {
+    opacity: 1;
+    transform: none;
+  }
+  /* Con la ventana o el registro abiertos no hace falta. */
+  :root:has(.onboarding) .barra-titulo {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra-titulo-texto {
+    transform: none;
+  }
+}
+
+/* ── Movimientos: la fecha del día se queda arriba mientras recorres sus filas ── */
+@media (max-width: 640px) {
+  .day-header {
+    position: sticky;
+    top: calc(max(var(--titlebar-h, 0px), env(safe-area-inset-top, 0px)) + 44px);
+    z-index: 2;
+    margin: 0 -22px;
+    padding: 8px 22px 6px;
+    transition: background-color 0.15s ease-out;
+  }
+  .day-header[data-fijo='true'] {
+    background: color-mix(in srgb, var(--bg-app, #f4f4f5) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    backdrop-filter: saturate(1.6) blur(18px);
+  }
+  :root[data-tema='oscuro'] .day-header[data-fijo='true'] {
+    background: color-mix(in srgb, #141519 88%, transparent);
+  }
+  /* La casilla de los repartos internos nace a la izquierda, como el resto. */
+  .internos-toggle {
+    margin-left: 0;
+    align-self: flex-start;
+    min-height: 44px;
+  }
+}
+
+/* ── Filas que se deslizan para enseñar sus acciones ───────────────────── */
+.fila-deslizable {
+  position: relative;
+}
+.fila-acciones {
+  display: none;
+}
+@media (max-width: 640px) {
+  .fila-deslizable {
+    overflow: hidden;
+    margin: 0 -10px;
+    border-radius: 16px;
+  }
+  .fila-deslizable > .fila-contenido {
+    position: relative;
+    z-index: 1;
+    touch-action: pan-y;
+    will-change: transform;
+  }
+  .fila-deslizable > .fila-contenido > .list-row {
+    margin: 0;
+    width: 100%;
+  }
+  /* El fondo de la fila tapa las acciones mientras está cerrada. */
+  .fila-deslizable[data-abierta='true'] > .fila-contenido,
+  .fila-deslizable[data-arrastrando] > .fila-contenido {
+    background: var(--bg-app, #f4f4f5);
+    border-radius: 16px;
+  }
+  :root[data-tema='oscuro'] .fila-deslizable[data-abierta='true'] > .fila-contenido,
+  :root[data-tema='oscuro'] .fila-deslizable[data-arrastrando] > .fila-contenido {
+    background: #141519;
+  }
+  .fila-acciones {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 6px 6px 6px 0;
+  }
+  .fila-accion {
+    display: grid;
+    flex: 1 0 0;
+    place-content: center;
+    justify-items: center;
+    gap: 4px;
+    min-width: 0;
+    border: 0;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    transition: transform 0.12s ease-out;
+  }
+  .fila-accion:active {
+    transform: scale(0.96);
+  }
+  .fila-accion-peligro {
+    background: #d93025;
+  }
+  .fila-accion-exito {
+    background: #16803c;
+  }
+  .fila-accion-neutro {
+    background: #52525b;
+  }
+  /* Al pasar el punto de lanzar, la acción ocupa todo el hueco, como en Mail. */
+  .fila-deslizable[data-lanzar='true'] > .fila-acciones {
+    left: 0;
+  }
+}
+@media (max-width: 640px) {
+  /* Cerrada, la fila es transparente: las acciones solo existen mientras se desliza o está abierta. */
+  .fila-deslizable:not([data-abierta='true'], [data-arrastrando]) > .fila-acciones {
+    visibility: hidden;
+  }
+}
+/* En Facturas la fila ocupa todo el ancho, como el botón que envuelve. */
+.invoice-row > .fila-deslizable {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.fila-deslizable > .fila-contenido > .invoice-row-main {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .invoice-row > .fila-deslizable {
+    margin: 0;
+  }
+}
+
+/* ── Enlaces y zonas táctiles ──────────────────────────────────────────── */
+/* En el móvil los enlaces de texto no van subrayados (eso es cosa de webs): van en negrita con una
+   flecha pequeña detrás, como las filas que llevan a otra pantalla en iOS. */
+@media (max-width: 640px) {
+  .main a:not([class]),
+  .main .text-link,
+  .main .biz-stack button.text-link {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .main a:not([class]):not(:has(svg))::after,
+  .main .text-link:not(:has(svg))::after {
+    content: '';
+    display: inline-block;
+    width: 0.42em;
+    height: 0.42em;
+    margin: 0 0.1em 0 0.4em;
+    border-top: 1.6px solid currentColor;
+    border-right: 1.6px solid currentColor;
+    opacity: 0.5;
+    vertical-align: 0.1em;
+    transform: rotate(45deg);
+  }
+}
+/* Todo lo que se pulsa tiene al menos 44 × 44 px de zona táctil (Apple), aunque se vea más pequeño:
+   se amplía por dentro con una capa invisible, sin mover nada del diseño. */
+@media (pointer: coarse) {
+  .list-card-link,
+  .pill-link,
+  .mobile-identidad,
+  .segmented button,
+  .btn-sm,
+  .main a:not([class]) {
+    position: relative;
+  }
+  .list-card-link::before,
+  .pill-link::before,
+  .mobile-identidad::before,
+  .segmented button::before,
+  .btn-sm::before,
+  .neto-eye::before,
+  .main a:not([class])::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

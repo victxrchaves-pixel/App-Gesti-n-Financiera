@@ -1,3 +1,4 @@
+import { vibrar } from '../lib/haptica';
 import { Foto, prepararImagen } from './Foto';
 import { etiquetaFecha, importeVisible, teclear, type Tecla } from '../lib/teclado';
 import { Icon } from './Icon';
@@ -283,6 +284,7 @@ export function MovimientoForm({
 
   if (rapido) {
     const pulsar = (t: Tecla) => {
+      vibrar('tecla');
       importe.setTexto(teclear(importe.texto, t));
       setError(null);
     };

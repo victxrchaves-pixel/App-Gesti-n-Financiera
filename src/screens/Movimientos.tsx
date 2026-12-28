@@ -1,3 +1,5 @@
+import { FilaDeslizable } from '../ui/FilaDeslizable';
+import { useBorrarMovimiento } from '../ui/useBorrarMovimiento';
 import { ImportCSV } from '../ui/ImportCSV';
 import { useMemo, useState } from 'react';
 import { useCuentas, useMapaCategorias, useMovimientos } from '../db/hooks';
@@ -29,6 +31,7 @@ const normalizar = (s: string) =>
 
 export function Movimientos() {
   const espacio = useEspacio();
+  const borrar = useBorrarMovimiento();
   const todasCuentas = useCuentas();
   // Solo las cuentas de este espacio: lo personal y lo del negocio no se mezclan.
   const cuentas = useMemo(() => todasCuentas.filter((c) => c.ambito === espacio), [todasCuentas, espacio]);
@@ -230,13 +233,17 @@ export function Movimientos() {
               </div>
               <div className="list">
                 {lista.map((m) => (
-                  <MovimientoRow
+                  <FilaDeslizable
                     key={m.id}
-                    m={m}
-                    categorias={categorias}
-                    cuentas={mapaCuentas}
-                    onClick={() => setForm({ movimiento: m })}
-                  />
+                    acciones={[{ texto: 'Borrar', icono: 'papelera', tono: 'peligro', alPulsar: () => void borrar(m) }]}
+                  >
+                    <MovimientoRow
+                      m={m}
+                      categorias={categorias}
+                      cuentas={mapaCuentas}
+                      onClick={() => setForm({ movimiento: m })}
+                    />
+                  </FilaDeslizable>
                 ))}
               </div>
             </div>

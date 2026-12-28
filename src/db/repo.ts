@@ -220,21 +220,19 @@ export async function actualizarMovimiento(id: string, datos: DatosMovimiento, d
   });
 }
 
+/** Los movimientos sueltos se pueden recuperar; los vinculados (a una meta, factura, recurrente…) no. */
+export function vaALaPapelera(m: Movimiento): boolean {
+  return (
+    !m.metaId && !m.facturaId && !m.gastoNegocioId && !m.devolucionDe && !m.operacionId && m.origen !== 'recurrente'
+  );
+}
+
 export async function borrarMovimiento(id: string, d: NetoDB = db): Promise<void> {
   await d.transaction('rw', [d.movimientos, d.facturas, d.gastosNegocio, d.papelera], async () => {
     if (await d.movimientos.filter((m) => m.devolucionDe === id).count())
       throw new Error('Anula primero las devoluciones vinculadas antes de borrar el gasto original.');
     const m = await d.movimientos.get(id);
-    if (
-      m &&
-      !m.metaId &&
-      !m.facturaId &&
-      !m.gastoNegocioId &&
-      !m.devolucionDe &&
-      !m.operacionId &&
-      m.origen !== 'recurrente'
-    )
-      await d.papelera.put({ id, m, borrado: ahora() });
+    if (m && vaALaPapelera(m)) await d.papelera.put({ id, m, borrado: ahora() });
     await d.movimientos.delete(id);
     // El cobro de una factura o el pago de un gasto del negocio dejan de estar apuntados en la cuenta,
     // pero la factura sigue cobrada y el gasto sigue registrado.

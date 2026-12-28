@@ -8,6 +8,7 @@ import { ir, useRuta, type Ruta } from '../router';
 import { rutaAlCambiar, type Espacio } from '../lib/espacio';
 import { Icon } from '../ui/Icon';
 import { useHoja } from '../ui/hoja';
+import { BarraTitulo } from './BarraTitulo';
 import { Avatar, useIdentidad } from '../ui/Identidad';
 import { ordenarMenu } from '../lib/personalizar';
 
@@ -147,6 +148,7 @@ export function Shell({ ruta, espacio, children }: { ruta: Ruta; espacio: Espaci
           {children}
         </div>
       </main>
+      <BarraTitulo ruta={ruta} />
       <nav className="mobile-dock" aria-label="Navegación principal">
         {dock.slice(0, 2).map((e) => (
           <Enlace key={e.ruta} {...e} activa={activa(e, ruta)} />
