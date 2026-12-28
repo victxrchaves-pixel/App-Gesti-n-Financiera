@@ -1868,3 +1868,13 @@
   font-size: 13px;
   color: var(--text-2);
 }
+
+/* ── Registro con fondo liso ───────────────────────────────────────────── */
+/* Bienvenida, cuenta y altas (personal y del negocio): sin el degradado animado, fondo #FAFAFA. */
+/* !important: FondoApp pone --bg-app en línea en el html. En oscuro manda el negro liso. */
+:root:not([data-tema='oscuro']):has(.onboarding) {
+  --bg-app: #fafafa !important;
+}
+:root:has(.onboarding) .app-background {
+  display: none;
+}
