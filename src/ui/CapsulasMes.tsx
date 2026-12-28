@@ -84,9 +84,20 @@ export interface ValorCapsula {
 /**
  * La misma gráfica de cápsulas para un solo valor por mes (el patrimonio): la cápsula entera es lo
  * que tenías al cerrar el mes y arriba sale su cifra y cuánto cambió respecto al anterior.
+ * Con `soloAlElegir`, esa cifra no sale hasta que pulsas un mes (y se va al volver a pulsarlo):
+ * sirve donde la del mes en curso ya está a la vista, como el patrimonio de Cuentas en el ordenador.
  */
-export function CapsulasValor({ datos, titulo }: { datos: ValorCapsula[]; titulo: string }) {
+export function CapsulasValor({
+  datos,
+  titulo,
+  soloAlElegir = false,
+}: {
+  datos: ValorCapsula[];
+  titulo: string;
+  soloAlElegir?: boolean;
+}) {
   const [elegido, setElegido] = useState(datos.length - 1);
+  const [visto, setVisto] = useState(!soloAlElegir);
   const entrar = usePrimeraVez('CapsulasValor');
   const tope = Math.max(1, ...datos.map((d) => d.valor));
   const i = Math.min(elegido, datos.length - 1);
@@ -96,15 +107,19 @@ export function CapsulasValor({ datos, titulo }: { datos: ValorCapsula[]; titulo
   return (
     <div className="capsulas">
       <div className="capsulas-cabeza" aria-live="polite">
-        <span className="capsulas-mes primera-mayuscula">
-          {actual.nombre}
-          {actual.enCurso ? ' · en curso' : ''}
-        </span>
-        <Cifra className="capsulas-cifra" cents={actual.valor} />
-        {cambio !== null && (
-          <span className="capsulas-detalle">
-            <span>{formatMoney(cambio, { signo: 'siempre' })} respecto al mes anterior</span>
-          </span>
+        {visto && (
+          <>
+            <span className="capsulas-mes primera-mayuscula">
+              {actual.nombre}
+              {actual.enCurso ? ' · en curso' : ''}
+            </span>
+            <Cifra className="capsulas-cifra" cents={actual.valor} />
+            {cambio !== null && (
+              <span className="capsulas-detalle">
+                <span>{formatMoney(cambio, { signo: 'siempre' })} respecto al mes anterior</span>
+              </span>
+            )}
+          </>
         )}
       </div>
       <div className="capsulas-zona" role="group" aria-label={titulo} data-entrar={entrar || undefined}>
@@ -115,7 +130,14 @@ export function CapsulasValor({ datos, titulo }: { datos: ValorCapsula[]; titulo
             className="capsulas-col"
             aria-pressed={k === i}
             aria-label={`${d.nombre}: ${formatMoney(d.valor)}`}
-            onClick={() => setElegido(k)}
+            onClick={() => {
+              if (soloAlElegir && visto && k === i) {
+                setVisto(false);
+                return;
+              }
+              setElegido(k);
+              setVisto(true);
+            }}
             style={{ '--i': k } as CSSProperties}
           >
             <span className="capsulas-hueco">

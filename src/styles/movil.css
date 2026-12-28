@@ -4195,6 +4195,9 @@ form.rapido {
   .cuentas-escena .capsulas-zona {
     height: 180px;
   }
+  .cuentas-escena .capsulas-cabeza:empty {
+    display: none;
+  }
   .cuentas-evolucion-hoja {
     padding: 22px 24px;
     border-radius: 28px;

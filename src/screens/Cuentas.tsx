@@ -129,6 +129,7 @@ export function Cuentas() {
         <Cifra className="cuentas-evolucion-cifra" cents={Math.abs(cambio6)} />
       </p>
       <CapsulasValor
+        soloAlElegir={!esMovil}
         titulo={`Evolución ${negocio ? 'del dinero del negocio' : 'del patrimonio'} en los últimos ${MESES_EVOLUCION} meses`}
         datos={evolucion.map((e) => ({
           clave: e.mes,
