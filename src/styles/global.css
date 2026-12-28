@@ -6794,9 +6794,9 @@ input[type='checkbox'] {
   place-items: center;
   flex: none;
   border-radius: 50%;
-  color: var(--cat-color);
+  color: var(--cat-ink, var(--cat-color));
   background: #f1f1ef;
-  background: color-mix(in srgb, var(--cat-color) 16%, #fff);
+  background: color-mix(in srgb, var(--cat-color) 24%, #fff);
 }
 
 /* Ajustes: el icono de cada categoría abre su color y su icono. */

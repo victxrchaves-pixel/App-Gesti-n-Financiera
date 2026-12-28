@@ -239,24 +239,22 @@ function PlanMes({ mes }: { mes: string }) {
     (a, b) => (mapa.get(a.categoriaId)?.orden ?? 0) - (mapa.get(b.categoriaId)?.orden ?? 0),
   );
   const rueda = presupuestos.length > 0 && (
-    <div className="rueda-marco">
-      <RuedaPresupuestos
-        porciones={ordenadas.map((p) => {
-          const cat = mapa.get(p.categoriaId);
-          const nombre = cat?.nombre ?? 'Categoría';
-          return {
-            id: p.id,
-            categoriaId: p.categoriaId,
-            nombre,
-            icono: iconoCategoria(cat ?? { nombre, tipo: 'gasto' }),
-            color: tinta(colorCategoria(p.color ?? cat?.color)),
-            gastado: p.gastado,
-            limite: p.limite,
-          };
-        })}
-        onElegir={setDetalle}
-      />
-    </div>
+    <RuedaPresupuestos
+      porciones={ordenadas.map((p) => {
+        const cat = mapa.get(p.categoriaId);
+        const nombre = cat?.nombre ?? 'Categoría';
+        return {
+          id: p.id,
+          categoriaId: p.categoriaId,
+          nombre,
+          icono: iconoCategoria(cat ?? { nombre, tipo: 'gasto' }),
+          color: colorCategoria(p.color ?? cat?.color),
+          gastado: p.gastado,
+          limite: p.limite,
+        };
+      })}
+      onElegir={setDetalle}
+    />
   );
   const pctTotal = resumen.limite ? Math.round((resumen.gastado / resumen.limite) * 100) : 0;
   return (
@@ -398,26 +396,20 @@ function PlanMes({ mes }: { mes: string }) {
                             type="button"
                             className="presu-ficha"
                             key={p.id}
-                            style={{ '--ficha': tinta(colorCategoria(p.color ?? cat?.color)) } as CSSProperties}
+                            style={{ '--ficha': colorCategoria(p.color ?? cat?.color) } as CSSProperties}
                             onClick={() => setDetalle(p.categoriaId)}
                             aria-label={`${nombre}: ${restante < 0 ? `${formatMoney(-restante)} por encima del límite` : `quedan ${formatMoney(restante)} de ${formatMoney(p.limite)}`}. Ver gastos`}
                           >
                             <span className="presu-ficha-icono" aria-hidden="true">
-                              <Icon name={iconoCategoria(cat ?? { nombre, tipo: 'gasto' })} size={20} />
+                              <Icon name={iconoCategoria(cat ?? { nombre, tipo: 'gasto' })} size={17} stroke={2} />
                             </span>
-                            <span className="presu-ficha-texto">
-                              <span className="presu-ficha-etiqueta">
-                                {estadoPresupuesto(p.gastado, p.limite)} ·{' '}
-                                {pct.toLocaleString('es-ES', { maximumFractionDigits: 0 })} %
-                              </span>
+                            <span className="presu-ficha-etiqueta">
+                              {estadoPresupuesto(p.gastado, p.limite)} ·{' '}
+                              {pct.toLocaleString('es-ES', { maximumFractionDigits: 0 })} % de {formatMoney(p.limite)}
+                            </span>
+                            <span className="presu-ficha-fila">
                               <span className="presu-ficha-nombre">{nombre}</span>
-                            </span>
-                            <span className="presu-ficha-cifra">
-                              <TextoCifra texto={formatMoney(Math.abs(restante))} />
-                              <small>{restante < 0 ? 'de más' : `de ${formatMoney(p.limite)}`}</small>
-                            </span>
-                            <span className="presu-ficha-barra" aria-hidden="true">
-                              <i style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+                              <TextoCifra className="presu-ficha-cifra" texto={formatMoney(restante)} />
                             </span>
                           </button>
                         );

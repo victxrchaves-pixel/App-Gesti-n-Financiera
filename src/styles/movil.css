@@ -2014,38 +2014,33 @@ form.rapido {
   .presu-pila {
     display: flex;
     flex-direction: column;
-    margin-top: 4px;
+    margin: 4px -18px 0;
   }
+  /* Como hojas apiladas: cada ficha tapa el pie de la anterior, que asoma tras sus esquinas. */
   .presu-ficha {
     position: relative;
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
     width: 100%;
-    min-height: 104px;
-    padding: 20px 18px 46px;
+    padding: 16px 20px 46px;
     border: 0;
     border-radius: 28px;
-    background: var(--ficha, #3f3f46);
-    color: #fff;
+    background: var(--ficha, #94a3b8);
+    color: #111113;
     font: inherit;
     text-align: left;
-    box-shadow: 0 -10px 24px rgb(0 0 0 / 0.14);
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition: transform 160ms var(--ease-out);
   }
-  /* Cada ficha tapa el pie de la anterior, como una pila de tarjetas. */
   .presu-ficha + .presu-ficha {
-    margin-top: -26px;
-  }
-  .presu-ficha:first-child {
-    box-shadow: none;
+    margin-top: -28px;
   }
   .presu-ficha:last-child {
-    padding-bottom: 24px;
+    padding-bottom: 22px;
   }
   .presu-ficha:active {
     transform: scale(0.985);
@@ -2053,67 +2048,42 @@ form.rapido {
   .presu-ficha-icono {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 18px;
     border-radius: 50%;
-    background: #fff;
-    color: var(--ficha, #3f3f46);
-  }
-  .presu-ficha-texto {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
+    background: rgb(17 17 19 / 0.1);
   }
   .presu-ficha-etiqueta {
-    color: rgb(255 255 255 / 0.78);
+    color: rgb(17 17 19 / 0.6);
     font-size: 13px;
     font-weight: 500;
   }
+  .presu-ficha-fila {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 2px;
+  }
   .presu-ficha-nombre {
     overflow: hidden;
-    font-size: 19px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
+    font-size: 21px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .presu-ficha-cifra {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    font-size: 19px;
-    font-weight: 650;
+    flex: none;
+    font-size: 21px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .presu-ficha-cifra .cifra-dec {
-    opacity: 0.7;
-  }
-  .presu-ficha-cifra small {
-    color: rgb(255 255 255 / 0.78);
-    font-size: 13px;
-    font-weight: 500;
-  }
-  .presu-ficha-barra {
-    position: absolute;
-    right: 18px;
-    bottom: 30px;
-    left: 18px;
-    height: 4px;
-    overflow: hidden;
-    border-radius: 2px;
-    background: rgb(255 255 255 / 0.25);
-  }
-  .presu-ficha:last-child .presu-ficha-barra {
-    bottom: 12px;
-  }
-  .presu-ficha-barra i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: #fff;
+    opacity: 0.55;
   }
   @media (prefers-reduced-motion: reduce) {
     .presu-ficha {
@@ -2122,16 +2092,25 @@ form.rapido {
   }
 }
 
-/* ── Rueda de presupuestos: una porción por sobre; clara, el límite; de color, lo gastado ── */
-:root {
-  --rueda-base: #ffffff;
-}
-:root[data-tema='oscuro'] {
-  --rueda-base: #0c0c0e;
-}
+/* ── Anillo de presupuestos: porciones del color de cada categoría, con el porcentaje dentro ── */
 .rueda-marco {
   width: 100%;
-  max-width: 340px;
+  max-width: 420px;
+  margin: 0;
+}
+.rueda-titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.rueda-titulo span {
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .rueda {
   display: block;
@@ -2144,64 +2123,57 @@ form.rapido {
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
-.rueda-pista,
-.rueda-valor {
-  stroke-width: 18px;
+.rueda-trozo {
+  fill: var(--c);
+  stroke: var(--c);
   stroke-linejoin: round;
   transition: opacity 140ms var(--ease-out);
 }
-.rueda-pista {
-  fill: color-mix(in srgb, var(--c) 20%, var(--rueda-base));
-  stroke: color-mix(in srgb, var(--c) 20%, var(--rueda-base));
+.rueda-porcion:active .rueda-trozo {
+  opacity: 0.82;
 }
-.rueda-valor {
-  fill: var(--c);
-  stroke: var(--c);
-}
-:root[data-tema='oscuro'] .rueda-pista {
-  fill: color-mix(in srgb, var(--c) 34%, var(--rueda-base));
-  stroke: color-mix(in srgb, var(--c) 34%, var(--rueda-base));
-}
-.rueda-porcion:active .rueda-pista,
-.rueda-porcion:active .rueda-valor {
-  opacity: 0.85;
-}
-.rueda-porcion:focus-visible .rueda-pista {
+.rueda-porcion:focus-visible .rueda-trozo {
   stroke: var(--text);
 }
-.rueda-etiqueta {
-  color: var(--c);
-  fill: var(--c);
-  font-size: 15px;
+/* Dentro, texto casi negro: los colores son claros. */
+.rueda-dentro {
+  color: #111113;
+  fill: #111113;
+  font-size: 13px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-:root[data-tema='oscuro'] .rueda-etiqueta[data-sobre='pista'] {
-  color: color-mix(in srgb, var(--c) 45%, white);
-  fill: color-mix(in srgb, var(--c) 45%, white);
-}
-.rueda-etiqueta[data-sobre='valor'] {
-  color: #fff;
-  fill: #fff;
-}
-.rueda-etiqueta text {
+.rueda-dentro text {
   stroke: none;
 }
+.rueda-fuera {
+  fill: var(--c-tinta);
+  font-size: 12.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+:root[data-tema='oscuro'] .rueda-fuera {
+  fill: var(--c);
+}
+.rueda-fuera-cifra {
+  fill: var(--text-2);
+  font-weight: 500;
+}
 @media (prefers-reduced-motion: no-preference) {
-  /* Lo gastado crece desde el centro, una porción detrás de otra. */
   .rueda[data-dibujar] {
     animation: none;
   }
-  .rueda[data-dibujar] .rueda-valor {
+  /* Cada porción aparece en su sitio, una detrás de otra, siguiendo el anillo. */
+  .rueda[data-dibujar] .rueda-trozo {
     transform-box: view-box;
     transform-origin: center;
-    animation: rueda-crecer 0.6s var(--ease-out) both;
-    animation-delay: calc(var(--i) * 45ms);
+    animation: rueda-aparecer 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 50ms);
   }
-  @keyframes rueda-crecer {
+  @keyframes rueda-aparecer {
     from {
-      transform: scale(0.3);
+      transform: scale(0.9);
       opacity: 0;
     }
   }

@@ -670,7 +670,7 @@ html[data-tema='oscuro'] body {
 }
 [data-tema='oscuro'] .cat-icon {
   background: color-mix(in srgb, var(--cat-color) 28%, #141518);
-  color: color-mix(in srgb, var(--cat-color) 70%, white);
+  color: var(--cat-color);
 }
 [data-tema='oscuro'] .service-icon {
   background: var(--fill);

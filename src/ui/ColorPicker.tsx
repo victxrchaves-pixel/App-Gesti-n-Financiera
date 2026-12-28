@@ -15,7 +15,7 @@ export function ColorPicker({
     <div className="color-setting">
       <span>{etiqueta}</span>
       <div className="biz-actions" role="group" aria-label={etiqueta}>
-        {['#3F3F46', '#2563EB', '#0D9488', '#7C3AED', '#DC2626', '#EA580C'].map((col, i) => (
+        {['#52525B', '#3D9BFF', '#1FD1C1', '#9F7AFF', '#FF5A5F', '#FF8A3D'].map((col, i) => (
           <button
             type="button"
             className="neto-swatch"

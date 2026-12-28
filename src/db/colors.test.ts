@@ -17,8 +17,8 @@ afterEach(async () => {
 });
 it('mantiene el tema neutro y da significado a los colores de categorías y gráficos', async () => {
   const cats = await d.categorias.toArray();
-  expect(cats.find((c) => c.nombre === 'Comida')?.color).toBe('#16A34A');
-  expect(cats.find((c) => c.nombre === 'Transporte')?.color).toBe('#2563EB');
+  expect(cats.find((c) => c.nombre === 'Comida')?.color).toBe('#3DDC84');
+  expect(cats.find((c) => c.nombre === 'Transporte')?.color).toBe('#3D9BFF');
   expect(variablesTema()['--chart-income']).toBe('#00873E');
   expect(variablesTema()['--chart-expense']).toBe('#DC2626');
   expect(variablesTema()['--chart-income']).not.toBe(variablesTema()['--chart-expense']);
@@ -80,7 +80,7 @@ it('migra solo los colores iniciales heredados y conserva elecciones diferentes'
   vieja.close();
   const nueva = new NetoDB('old-colors');
   await nueva.open();
-  expect((await nueva.categorias.get('a'))?.color).toBe('#7C3AED');
+  expect((await nueva.categorias.get('a'))?.color).toBe('#9F7AFF');
   expect((await nueva.categorias.get('b'))?.color).toBe('#123456');
   await nueva.delete();
 });
@@ -107,8 +107,8 @@ it('actualiza los valores iniciales grises de bases existentes conservando color
   vieja.close();
   const nueva = new NetoDB('semantic-colors');
   await nueva.open();
-  expect((await nueva.categorias.get('a'))?.color).toBe('#16A34A');
-  expect((await nueva.categorias.get('b'))?.color).toBe('#2563EB');
+  expect((await nueva.categorias.get('a'))?.color).toBe('#3DDC84');
+  expect((await nueva.categorias.get('b'))?.color).toBe('#3D9BFF');
   expect((await nueva.categorias.get('c'))?.color).toBe('#123456');
   await nueva.delete();
 });
@@ -127,9 +127,10 @@ it('los ajustes explícitos de gráficos son independientes del destaque general
 });
 it('los colores apagados de antes se ven con su versión viva y los grises no cambian', async () => {
   const { vivo } = await import('../lib/colors');
-  expect(vivo('#8B5FBF')).toBe('#7C3AED');
-  expect(vivo('#2563eb')).toBe('#2563EB');
-  expect(vivo('#64748B')).toBe('#64748B');
+  expect(vivo('#8B5FBF')).toBe('#9F7AFF');
+  expect(vivo('#2563eb')).toBe('#3D9BFF');
+  expect(vivo('#3d9bff')).toBe('#3D9BFF');
+  expect(vivo('#64748B')).toBe('#94A3B8');
   expect(vivo('#707070')).toBe('#707070');
   const propio = vivo('#5a7a5a');
   expect(propio).not.toBe('#5A7A5A');

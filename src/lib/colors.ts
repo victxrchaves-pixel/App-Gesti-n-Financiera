@@ -1,45 +1,59 @@
 import type { Ajustes } from '../db/types';
 // Saturados pero legibles como texto sobre blanco (contraste 4,5:1 o más).
 export const COLORES_UX = { ingreso: '#00873E', gasto: '#DC2626', inversion: '#2563EB', aviso: '#B45309' } as const;
-// Colores vivos para iconos y gráficas (como trazo o relleno basta un contraste de 3:1).
+// Colores digitales: claros, vivos y saturados. Llevan texto oscuro encima; para texto o trazos sobre blanco se
+// usa su versión oscurecida con `tinta`.
 export const COLORES_CATEGORIAS: Record<string, string> = {
-  Casa: '#7C3AED',
-  Comida: '#16A34A',
-  Transporte: '#2563EB',
-  Ocio: '#EA580C',
-  Salud: '#0D9488',
-  Ropa: '#DB2777',
-  Suscripciones: '#4F46E5',
-  Otros: '#64748B',
-  Nómina: '#16A34A',
-  'Otros ingresos': '#0D9488',
+  Casa: '#9F7AFF',
+  Comida: '#3DDC84',
+  Transporte: '#3D9BFF',
+  Ocio: '#FF8A3D',
+  Salud: '#1FD1C1',
+  Ropa: '#FF5FA8',
+  Suscripciones: '#7A7CFF',
+  Otros: '#94A3B8',
+  Nómina: '#3DDC84',
+  'Otros ingresos': '#1FD1C1',
 };
 export const COLORES_INVERSION: Record<string, string> = {
-  cripto: '#EA580C',
-  divisa: '#0D9488',
-  accion: '#2563EB',
-  fondo: '#7C3AED',
-  otra: '#64748B',
+  cripto: '#FF8A3D',
+  divisa: '#1FD1C1',
+  accion: '#3D9BFF',
+  fondo: '#9F7AFF',
+  otra: '#94A3B8',
 };
-/** Los colores apagados de antes, ya guardados en categorías y cuentas, se ven con su versión viva. */
+/** Paletas anteriores, ya guardadas en categorías y cuentas: se ven con su color digital equivalente. */
 const ANTERIORES: Record<string, string> = {
-  '#16803C': '#16A34A',
-  '#2563B8': '#2563EB',
-  '#8B5FBF': '#7C3AED',
-  '#C07816': '#EA580C',
-  '#0F817D': '#0D9488',
-  '#BA4E83': '#DB2777',
-  '#5D62C2': '#4F46E5',
-  '#2762A8': '#2563EB',
-  '#08776C': '#0D9488',
-  '#874BB2': '#7C3AED',
-  '#B44C42': '#DC2626',
-  '#AF6B18': '#EA580C',
+  // Primera paleta, apagada.
+  '#16803C': '#3DDC84',
+  '#2563B8': '#3D9BFF',
+  '#8B5FBF': '#9F7AFF',
+  '#C07816': '#FF8A3D',
+  '#0F817D': '#1FD1C1',
+  '#BA4E83': '#FF5FA8',
+  '#5D62C2': '#7A7CFF',
+  '#64748B': '#94A3B8',
+  '#2762A8': '#3D9BFF',
+  '#08776C': '#1FD1C1',
+  '#874BB2': '#9F7AFF',
+  '#B44C42': '#FF5A5F',
+  '#AF6B18': '#FF8A3D',
+  '#414756': '#52525B',
+  // Segunda paleta, viva pero oscura.
+  '#16A34A': '#3DDC84',
+  '#2563EB': '#3D9BFF',
+  '#7C3AED': '#9F7AFF',
+  '#EA580C': '#FF8A3D',
+  '#0D9488': '#1FD1C1',
+  '#DB2777': '#FF5FA8',
+  '#4F46E5': '#7A7CFF',
+  '#DC2626': '#FF5A5F',
+  '#3F3F46': '#52525B',
 };
 const VIVOS = new Set([...Object.values(ANTERIORES), ...Object.values(COLORES_CATEGORIAS)]);
 /**
- * El color con el que se ve una categoría, cuenta o meta: los de la paleta, tal cual; los antiguos,
- * con su versión viva; y uno elegido a mano, algo más saturado (los grises se quedan grises).
+ * El color con el que se ve una categoría, cuenta o meta: los de la paleta, tal cual; los de paletas anteriores,
+ * con su equivalente digital; y uno elegido a mano, más saturado y algo más claro (los grises se quedan grises).
  */
 export function vivo(color: string): string {
   const c = color.toUpperCase();
@@ -54,10 +68,11 @@ export function vivo(color: string): string {
   const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
   if (s < 0.15) return c;
   const h = d === 0 ? 0 : max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  const s2 = Math.min(0.92, s * 1.3 + 0.08);
+  const s2 = Math.min(0.95, s * 1.3 + 0.1);
+  const l2 = Math.min(0.68, Math.max(0.55, l + 0.1));
   const k = (n: number) => (n + h * 2) % 12;
-  const a = s2 * Math.min(l, 1 - l);
-  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  const a = s2 * Math.min(l2, 1 - l2);
+  const f = (n: number) => l2 - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
   return (
     '#' +
     [f(0), f(8), f(4)]

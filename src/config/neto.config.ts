@@ -47,7 +47,7 @@ export const config = {
    * Colores funcionales de categorías. Las leyendas incluyen siempre nombre e
    * importe para que la información no dependa del color.
    */
-  paleta: ['#16A34A', '#2563EB', '#7C3AED', '#EA580C', '#0D9488', '#DB2777', '#4F46E5'],
+  paleta: ['#3DDC84', '#3D9BFF', '#9F7AFF', '#FF8A3D', '#1FD1C1', '#FF5FA8', '#7A7CFF'],
   colorOtros: '#858585',
 
   /** Colores del gráfico de líneas (ingresos frente a gastos). */
