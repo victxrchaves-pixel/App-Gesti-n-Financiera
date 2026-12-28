@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { formatMoney } from '../lib/money';
+import { codigoMoneda, formatMoney } from '../lib/money';
 import { shortDate } from '../lib/dates';
 import { useWidth } from './useWidth';
 
@@ -70,7 +70,7 @@ export function BudgetChart({
               </g>
             ))}
             <text x={left - 8} y="7" textAnchor="end" fill="var(--text-3)" fontSize="9">
-              EUR
+              {codigoMoneda()}
             </text>
             <line
               x1={left}

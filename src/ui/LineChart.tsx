@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { curva } from '../lib/chartPath';
-import { formatMoney } from '../lib/money';
+import { codigoMoneda, formatMoney } from '../lib/money';
 import { useWidth } from './useWidth';
 
 export interface PuntoMensual {
@@ -98,7 +98,7 @@ export function LineChart({ datos, titulo }: { datos: PuntoMensual[]; titulo: st
             </g>
           ))}
           <text x={margen.izquierda - 10} y="7" textAnchor="end" fill="var(--text-3)" fontSize="11">
-            EUR
+            {codigoMoneda()}
           </text>
           <rect
             x={x(indice) - banda * 0.28}

@@ -8509,6 +8509,11 @@ select {
   align-items: center;
   gap: 8px;
 }
+/* El tipo de cliente ocupa su propia línea debajo del nombre y el NIF. */
+.client-tipo {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
 .client-count {
   font-size: 12px;
   white-space: nowrap;
@@ -8522,6 +8527,9 @@ select {
   }
   .client-nif {
     grid-column: 1;
+  }
+  .client-tipo {
+    grid-row: auto;
   }
   .client-count {
     display: none;

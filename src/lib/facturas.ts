@@ -173,17 +173,17 @@ export function resumirFacturas(facturas: readonly Pick<Factura, 'lineas' | 'ret
 export type DatosFactura = Pick<
   Factura,
   'numero' | 'fecha' | 'vencimiento' | 'clienteNombre' | 'lineas' | 'retencion' | 'nota'
-> & { mensual?: boolean; diaMensual?: number; clienteNif?: string };
+> & { mensual?: boolean; diaMensual?: number; clienteNif?: string; tipoCliente?: Factura['tipoCliente'] };
 
 /** Devuelve el primer problema de la factura o null si se puede guardar. */
 export function validarFactura(f: DatosFactura): string | null {
-  const { autonomo } = config;
   if (
     (f.mensual !== undefined && typeof f.mensual !== 'boolean') ||
     (f.clienteNif !== undefined && typeof f.clienteNif !== 'string') ||
     (f.diaMensual !== undefined && (!Number.isInteger(f.diaMensual) || f.diaMensual < 1 || f.diaMensual > 31))
   )
     return 'Datos de cliente o periodicidad no válidos.';
+  if (f.tipoCliente !== undefined && !esTipoCliente(f.tipoCliente)) return 'El tipo de cliente no es válido.';
   if (typeof f.numero !== 'string' || !f.numero.trim()) return 'Escribe el número de la factura.';
   if (f.numero.trim().length > 40) return 'El número de factura es demasiado largo.';
   if (typeof f.fecha !== 'string' || !isISODate(f.fecha)) return 'La fecha de la factura no es válida.';
@@ -194,11 +194,19 @@ export function validarFactura(f: DatosFactura): string | null {
   for (const l of f.lineas) {
     if (!l || typeof l.concepto !== 'string') return 'Hay un concepto no válido.';
     if (!Number.isSafeInteger(l.base) || l.base <= 0) return 'Cada concepto necesita una base mayor que 0.';
-    if (!(autonomo.iva.tipos as readonly number[]).includes(l.tipoIVA)) return 'Elige un tipo de IVA de la lista.';
+    if (!esTipo(l.tipoIVA, 100)) return 'El tipo de impuesto no es válido.';
   }
-  if (!(autonomo.irpf.tipos as readonly number[]).includes(f.retencion)) return 'Elige una retención de la lista.';
+  if (!esTipo(f.retencion, 50)) return 'La retención no es válida.';
   return null;
 }
+
+/** Porcentaje con hasta dos decimales entre 0 y `max` (IGIC del 9,5 %, IPSI del 0,5 %…). */
+export function esTipo(v: unknown, max: number): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max && Math.round(v * 100) === v * 100;
+}
+
+const TIPOS_CLIENTE = ['nacional-empresa', 'nacional-particular', 'ue-empresa', 'ue-particular', 'extranjero'];
+export const esTipoCliente = (v: unknown) => typeof v === 'string' && TIPOS_CLIENTE.includes(v);
 
 /** Devuelve el primer problema del perfil fiscal o null si es válido. */
 export function validarPerfilNegocio(p: PerfilNegocio): string | null {
@@ -206,8 +214,22 @@ export function validarPerfilNegocio(p: PerfilNegocio): string | null {
   if (p.fechaAlta !== null && (typeof p.fechaAlta !== 'string' || !isISODate(p.fechaAlta)))
     return 'La fecha de alta no es válida.';
   if (typeof p.nuevoAutonomo !== 'boolean') return 'Indica si eres nuevo autónomo.';
-  if (!['devengo', 'caja'].includes(p.regimenIVA)) return 'Elige cuándo declaras el IVA.';
-  if (!['simplificada', 'normal'].includes(p.regimenIRPF)) return 'Elige tu régimen de IRPF.';
+  if (!['devengo', 'caja', 'recargo', 'exento', 'simplificado'].includes(p.regimenIVA))
+    return 'Elige tu régimen de IVA.';
+  if (!['simplificada', 'normal', 'modulos'].includes(p.regimenIRPF)) return 'Elige tu régimen de IRPF.';
+  if (p.pais !== undefined && (typeof p.pais !== 'string' || !/^[A-Z]{2}$/.test(p.pais)))
+    return 'El país no es válido.';
+  if (
+    p.territorio !== undefined &&
+    !['comun', 'canarias', 'ceuta-melilla', 'pais-vasco', 'navarra'].includes(p.territorio)
+  )
+    return 'El territorio no es válido.';
+  if (p.ivaPorDefecto !== undefined && !esTipo(p.ivaPorDefecto, 100)) return 'El tipo de impuesto no es válido.';
+  if (p.retencionPorDefecto !== undefined && !esTipo(p.retencionPorDefecto, 50)) return 'La retención no es válida.';
+  if (p.clientePorDefecto !== undefined && !esTipoCliente(p.clientePorDefecto)) return 'Elige a quién facturas.';
+  if (p.roi !== undefined && typeof p.roi !== 'boolean') return 'Indica si estás en el ROI.';
+  if (p.nombreImpuesto !== undefined && (typeof p.nombreImpuesto !== 'string' || p.nombreImpuesto.length > 20))
+    return 'El nombre del impuesto no es válido.';
   if (!Number.isSafeInteger(p.cuotaMensual) || p.cuotaMensual < 0) return 'La cuota de autónomos no es válida.';
   if (typeof p.reservaIRPF !== 'number' || !Number.isFinite(p.reservaIRPF) || p.reservaIRPF < 0 || p.reservaIRPF > 60)
     return 'La reserva para el IRPF tiene que estar entre 0 % y 60 %.';

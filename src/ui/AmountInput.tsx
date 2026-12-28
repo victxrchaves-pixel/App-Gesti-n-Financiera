@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { centsToInput, parseMoney } from '../lib/money';
+import { centsToInput, parseMoney, simboloMoneda } from '../lib/money';
 
 /**
  * Campo de importe: guarda el texto mientras se escribe y entrega céntimos (o null si no es válido).
@@ -44,7 +44,7 @@ export function AmountInput({
           if (permitido.test(v)) onChange(v);
         }}
       />
-      <span className="suffix">€</span>
+      <span className="suffix">{simboloMoneda()}</span>
     </div>
   );
 }

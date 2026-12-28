@@ -19,31 +19,53 @@ const clave = (s: string) => s.trim().toLocaleLowerCase('es-ES');
 // ── Clientes ───────────────────────────────────────────────────────────────
 
 /** Devuelve el cliente con ese nombre (sin distinguir mayúsculas) o lo crea. Actualiza el NIF si llega uno. */
-async function clientePorNombre(nombre: string, nif: string | undefined, d: NetoDB): Promise<Cliente> {
+async function clientePorNombre(
+  nombre: string,
+  nif: string | undefined,
+  d: NetoDB,
+  tipo?: Cliente['tipo'],
+): Promise<Cliente> {
   const existente = (await d.clientes.toArray()).find((c) => clave(c.nombre) === clave(nombre));
   if (existente) {
-    if (nif?.trim() && nif.trim() !== existente.nif) {
+    let cambiado = false;
+    if (nif?.trim() && nif.trim().toUpperCase() !== existente.nif) {
       existente.nif = nif.trim().toUpperCase();
-      await d.clientes.put(existente);
+      cambiado = true;
     }
+    // El tipo elegido en la factura queda en la ficha para la siguiente.
+    if (tipo && tipo !== existente.tipo) {
+      existente.tipo = tipo;
+      cambiado = true;
+    }
+    if (cambiado) await d.clientes.put(existente);
     return existente;
   }
   const cliente: Cliente = {
     id: newId(),
     nombre: nombre.trim(),
     nif: (nif ?? '').trim().toUpperCase(),
+    ...(tipo ? { tipo } : {}),
     creadoEn: ahora(),
   };
   await d.clientes.add(cliente);
   return cliente;
 }
 
-export async function actualizarCliente(id: string, datos: Pick<Cliente, 'nombre' | 'nif'>, d: NetoDB = db) {
+export async function actualizarCliente(
+  id: string,
+  datos: Pick<Cliente, 'nombre' | 'nif'> & Partial<Pick<Cliente, 'tipo' | 'pais'>>,
+  d: NetoDB = db,
+) {
   if (!datos.nombre.trim()) throw new Error('Escribe el nombre del cliente.');
   await d.transaction('rw', d.clientes, d.facturas, async () => {
     const otro = (await d.clientes.toArray()).find((c) => c.id !== id && clave(c.nombre) === clave(datos.nombre));
     if (otro) throw new Error(`Ya tienes un cliente llamado «${otro.nombre}».`);
-    await d.clientes.update(id, { nombre: datos.nombre.trim(), nif: datos.nif.trim().toUpperCase() });
+    await d.clientes.update(id, {
+      nombre: datos.nombre.trim(),
+      nif: datos.nif.trim().toUpperCase(),
+      ...(datos.tipo ? { tipo: datos.tipo } : {}),
+      ...(datos.pais !== undefined ? { pais: datos.pais || undefined } : {}),
+    });
   });
 }
 
@@ -68,6 +90,7 @@ function limpiar(datos: DatosFactura) {
     mensual: datos.mensual,
     diaMensual: datos.mensual ? datos.diaMensual : undefined,
     clienteNif: datos.clienteNif,
+    tipoCliente: datos.tipoCliente,
     numero: datos.numero.trim(),
     fecha: datos.fecha,
     vencimiento: datos.vencimiento,
@@ -83,7 +106,7 @@ export async function crearFactura(datos: DatosFactura, d: NetoDB = db): Promise
   const id = newId();
   await d.transaction('rw', d.facturas, d.clientes, async () => {
     await comprobarNumero(datos.numero, null, d);
-    const cliente = await clientePorNombre(datos.clienteNombre, datos.clienteNif, d);
+    const cliente = await clientePorNombre(datos.clienteNombre, datos.clienteNif, d, datos.tipoCliente);
     const t = ahora();
     await d.facturas.add({
       ...limpiar(datos),
@@ -114,7 +137,7 @@ export async function actualizarFactura(id: string, datos: DatosFactura, d: Neto
     )
       throw Error('Revisa los importes y fechas de los anticipos.');
     await comprobarNumero(datos.numero, id, d);
-    const cliente = await clientePorNombre(datos.clienteNombre, datos.clienteNif, d);
+    const cliente = await clientePorNombre(datos.clienteNombre, datos.clienteNif, d, datos.tipoCliente);
     const nueva: Factura = {
       ...actual,
       ...limpiar(datos),

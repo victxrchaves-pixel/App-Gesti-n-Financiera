@@ -31,6 +31,7 @@ import { Facturas } from './screens/Facturas';
 import { GastosNegocio } from './screens/GastosNegocio';
 import { Impuestos } from './screens/Impuestos';
 import { ConfirmProvider, ToastProvider } from './ui/Modal';
+import { establecerMoneda } from './lib/money';
 import { CuentaGlobal } from './ui/CuentaGlobal';
 
 if (esEscritorio() && esMac()) document.documentElement.classList.add('is-mac');
@@ -56,6 +57,8 @@ function Pantalla() {
   }, [autonomo, alAbrir]);
 
   if (!ajustes) return null; // cargando la base de datos (milisegundos)
+  // Antes de pintar nada: todos los importes salen en la moneda elegida.
+  establecerMoneda(ajustes.moneda);
   if (!ajustes.inicioCompletado) {
     return (
       <>
@@ -75,7 +78,7 @@ function Pantalla() {
     );
   return (
     <EspacioContext.Provider value={espacio}>
-      <Shell ruta={efectiva} espacio={espacio}>
+      <Shell ruta={efectiva} espacio={espacio} key={ajustes.moneda ?? 'EUR'}>
         {efectiva === 'inicio' && <Inicio />}
         {demo && (
           <div className="biz-line demo-note">

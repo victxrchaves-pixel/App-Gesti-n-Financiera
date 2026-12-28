@@ -1847,3 +1847,24 @@
 .alta-limites-resto.negativo b {
   color: var(--danger);
 }
+
+/* Alta del negocio: cómo saldrán las facturas con lo elegido. */
+.alta-fiscal {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 15px;
+}
+.alta-fiscal-titulo {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.alta-fiscal-nota {
+  font-size: 13px;
+  color: var(--text-2);
+}

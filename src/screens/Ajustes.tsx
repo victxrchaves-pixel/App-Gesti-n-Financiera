@@ -11,6 +11,7 @@ import { colorCategoria, config } from '../config/neto.config';
 import { Seguridad } from '../ui/Seguridad';
 import { cifrar, descifrar, esCifrada } from '../lib/seguridad';
 import { useAjustes, useCategorias, useMovimientos } from '../db/hooks';
+import { simboloDe } from '../lib/money';
 import { actualizarCategoria, borrarCategoria, borrarTodo, crearCategoria, guardarAjustes } from '../db/repo';
 import type { Categoria, TipoCategoria } from '../db/types';
 import { crearCopia, nombreArchivoCopia, restaurarCopia, resumenCopia, validarCopia } from '../lib/backup';
@@ -689,6 +690,24 @@ export function Ajustes() {
           )}
           <Fila icono="inicio" titulo="Tu Inicio" valor={prioridad?.titulo} onClick={() => abrir('inicio')} />
           <Fila icono="avisos" titulo="Notificaciones" valor={estadoAvisos} onClick={() => abrir('avisos')} />
+          <label className="lista-fila">
+            <span className="lista-icono" aria-hidden="true">
+              <Icon name="efectivo" size={17} />
+            </span>
+            <span className="lista-texto">Moneda</span>
+            <select
+              className="lista-select"
+              aria-label="Moneda"
+              value={ajustes.moneda ?? 'EUR'}
+              onChange={(e) => void guardarAjustes({ moneda: e.target.value })}
+            >
+              {config.fiscal.monedas.map((m) => (
+                <option key={m.codigo} value={m.codigo}>
+                  {m.nombre} ({simboloDe(m.codigo)})
+                </option>
+              ))}
+            </select>
+          </label>
         </Grupo>
 
         <Grupo titulo="Apariencia">

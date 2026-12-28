@@ -137,7 +137,10 @@ describe('validarFactura', () => {
     expect(validarFactura({ ...ok, clienteNombre: '' })).toMatch(/a quién/);
     expect(validarFactura({ ...ok, lineas: [] })).toMatch(/concepto/);
     expect(validarFactura({ ...ok, lineas: [{ concepto: 'x', base: 0, tipoIVA: 21 }] })).toMatch(/base/);
-    expect(validarFactura({ ...ok, lineas: [{ concepto: 'x', base: 100, tipoIVA: 16 }] })).toMatch(/IVA/);
-    expect(validarFactura({ ...ok, retencion: 19 })).toMatch(/retención/);
+    // Se admite cualquier tipo real (el 16 % de México, el 9,5 % del IGIC), pero no uno imposible.
+    expect(validarFactura({ ...ok, lineas: [{ concepto: 'x', base: 100, tipoIVA: 16 }] })).toBeNull();
+    expect(validarFactura({ ...ok, lineas: [{ concepto: 'x', base: 100, tipoIVA: 120 }] })).toMatch(/impuesto/);
+    expect(validarFactura({ ...ok, retencion: 60 })).toMatch(/retención/);
+    expect(validarFactura({ ...ok, tipoCliente: 'marte' as unknown as 'extranjero' })).toMatch(/cliente/);
   });
 });

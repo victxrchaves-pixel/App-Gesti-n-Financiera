@@ -16,7 +16,7 @@ import { validarSuscripcion } from './subscriptions';
 import { validarInversion } from './investments';
 import type { Inversion, Suscripcion, Presupuesto, Factura, PerfilNegocio, GastoNegocio } from '../db/types';
 import { validarGastoNegocio } from './gastosNegocio';
-import { anticipos, totalesFactura, validarFactura, validarPerfilNegocio } from './facturas';
+import { anticipos, esTipoCliente, totalesFactura, validarFactura, validarPerfilNegocio } from './facturas';
 import { validarPresupuesto } from './budgets';
 
 /** Formato del archivo de copia de seguridad. */
@@ -232,6 +232,8 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
         (av.hora as number) > 23)
     )
       return { ok: false, error: 'Preferencias de avisos no válidas.' };
+    if (a.moneda !== undefined && (typeof a.moneda !== 'string' || !/^[A-Z]{3}$/.test(a.moneda)))
+      return { ok: false, error: 'La moneda no es válida.' };
     if (a.foto !== undefined && (typeof a.foto !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(a.foto)))
       return { ok: false, error: 'Foto de perfil no válida.' };
     const e = a.emisor;
@@ -254,6 +256,11 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
   const idsClientes = new Set<string>();
   for (const c of datos.clientes as Record<string, unknown>[]) {
     if (!ficha(c)) return { ok: false, error: 'Hay un cliente sin nombre válido.' };
+    if (
+      (c.tipo !== undefined && !esTipoCliente(c.tipo)) ||
+      (c.pais !== undefined && (typeof c.pais !== 'string' || !/^[A-Z]{2}$/.test(c.pais)))
+    )
+      return { ok: false, error: 'Hay un cliente con tipo o país no válido.' };
     idsClientes.add(c.id as string);
   }
   const numerosFactura = new Set<string>();

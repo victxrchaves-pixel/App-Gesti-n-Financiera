@@ -1,7 +1,7 @@
 import { config } from '../config/neto.config';
 import type { GastoNegocio, PerfilNegocio } from '../db/types';
 import { addDays, isISODate } from './dates';
-import { aplicarPorcentaje } from './facturas';
+import { aplicarPorcentaje, esTipo } from './facturas';
 
 export type CategoriaGasto = (typeof config.autonomo.categoriasGasto)[number];
 
@@ -25,13 +25,15 @@ export function afectacionVivienda(perfil: Pick<PerfilNegocio, 'metrosVivienda' 
 /** Porcentajes deducibles que Neto propone para una categoría. */
 export function deduciblesSugeridos(
   categoria: string,
-  perfil: Pick<PerfilNegocio, 'metrosVivienda' | 'metrosTrabajo'>,
+  perfil: Pick<PerfilNegocio, 'metrosVivienda' | 'metrosTrabajo'> & Partial<Pick<PerfilNegocio, 'regimenIVA'>>,
 ): { iva: number; irpf: number } {
   const c = categoriaGasto(categoria);
-  if (c.id !== 'casa') return { iva: c.iva, irpf: c.irpf };
+  // En actividad exenta o recargo de equivalencia el IVA de los gastos no se deduce: pasa a ser gasto.
+  const sinIVA = perfil.regimenIVA === 'exento' || perfil.regimenIVA === 'recargo';
+  if (c.id !== 'casa') return { iva: sinIVA ? 0 : c.iva, irpf: c.irpf };
   // Suministros de casa: el 30 % de la parte de la vivienda dedicada a trabajar.
   const pct = Math.round(c.irpf * afectacionVivienda(perfil)) / 100;
-  return { iva: pct, irpf: pct };
+  return { iva: sinIVA ? 0 : pct, irpf: pct };
 }
 
 /** Desde un total con IVA incluido: base y cuota que suman exactamente ese total. */
@@ -150,7 +152,7 @@ export function validarGastoNegocio(g: DatosGastoNegocio): string | null {
     return 'Hay un texto no válido.';
   if (!CATEGORIAS_GASTO.some((c) => c.id === g.categoria)) return 'Elige una categoría.';
   if (!Number.isSafeInteger(g.base) || g.base <= 0) return 'La base tiene que ser mayor que 0.';
-  if (!(config.autonomo.iva.tipos as readonly number[]).includes(g.tipoIVA)) return 'Elige un tipo de IVA de la lista.';
+  if (!esTipo(g.tipoIVA, 100)) return 'El tipo de impuesto no es válido.';
   if (!Number.isSafeInteger(g.cuotaIVA) || g.cuotaIVA < 0) return 'El IVA no es válido.';
   // Se admite el céntimo de diferencia de los tickets, pero no un IVA que no cuadra con el tipo.
   if (Math.abs(g.cuotaIVA - aplicarPorcentaje(g.base, g.tipoIVA)) > 2)

@@ -8,6 +8,35 @@ import { config } from '../config/neto.config';
 const MENOS = '−'; // signo menos tipográfico
 const ESPACIO_FINO = ' '; // espacio que no parte la línea antes de "€"
 
+/** Moneda en la que se muestran los importes (Ajustes › Moneda). Por defecto, euros. */
+let monedaActual: { codigo: string; simbolo: string } = {
+  codigo: config.moneda.codigo,
+  simbolo: config.moneda.simbolo,
+};
+
+/** Símbolo corto de una moneda ISO 4217 («$», «£», «CHF»…), o el propio código si no se conoce. */
+export function simboloDe(codigo: string): string {
+  if (codigo === 'EUR') return '€';
+  try {
+    const partes = new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency: codigo,
+      currencyDisplay: 'narrowSymbol',
+    }).formatToParts(1);
+    return partes.find((p) => p.type === 'currency')?.value ?? codigo;
+  } catch {
+    return codigo;
+  }
+}
+
+/** Cambia la moneda de toda la app; se llama al cargar los ajustes. */
+export function establecerMoneda(codigo?: string | null): void {
+  const c = codigo && /^[A-Z]{3}$/.test(codigo) ? codigo : config.moneda.codigo;
+  if (c !== monedaActual.codigo) monedaActual = { codigo: c, simbolo: simboloDe(c) };
+}
+export const simboloMoneda = () => monedaActual.simbolo;
+export const codigoMoneda = () => monedaActual.codigo;
+
 function assertCents(cents: number): void {
   if (!Number.isSafeInteger(cents)) {
     throw new Error(`Importe no válido: ${cents}. Los importes deben ser céntimos enteros.`);
@@ -33,7 +62,7 @@ export interface FormatOptions {
   sinCentimosSiCero?: boolean;
 }
 
-/** 123456 → "1.234,56 €" (con espacio de no separación antes del símbolo). */
+/** 123456 → "1.234,56 €" (con espacio de no separación antes del símbolo de la moneda elegida). */
 export function formatMoney(cents: number, opts: FormatOptions = {}): string {
   assertCents(cents);
   const { signo = 'auto', simbolo = true, sinCentimosSiCero = false } = opts;
@@ -46,7 +75,7 @@ export function formatMoney(cents: number, opts: FormatOptions = {}): string {
     if (cents < 0) prefijo = MENOS;
     else if (signo === 'siempre' && cents > 0) prefijo = '+';
   }
-  return `${prefijo}${numero}${simbolo ? ESPACIO_FINO + config.moneda.simbolo : ''}`;
+  return `${prefijo}${numero}${simbolo ? ESPACIO_FINO + monedaActual.simbolo : ''}`;
 }
 
 /** Texto para un campo de formulario: 123456 → "1234,56" (sin miles ni símbolo). */

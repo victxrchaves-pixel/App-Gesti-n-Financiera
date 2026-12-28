@@ -2,19 +2,14 @@ import { VistaDocumento } from './VistaDocumento';
 import { anticipos } from '../lib/facturas';
 import { Envio } from './Comercial';
 import { numerar, propuesta } from '../db/comercial';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { config } from '../config/neto.config';
 import { abonar, actualizarFactura, anularCobro, borrarFactura, crearFactura } from '../db/facturas';
 import { useCuentas, useAjustes, useClientes, useFacturas } from '../db/hooks';
-import type { Factura } from '../db/types';
+import type { Factura, TipoCliente } from '../db/types';
+import { fiscalidadCliente, nombreImpuesto, tiposCliente, tiposImpuesto } from '../lib/fiscal';
 import { longDate, todayISO } from '../lib/dates';
-import {
-  perfilNegocio,
-  retencionSugerida,
-  totalesFactura,
-  vencimientoSugerido,
-  type DatosFactura,
-} from '../lib/facturas';
+import { perfilNegocio, totalesFactura, vencimientoSugerido, type DatosFactura } from '../lib/facturas';
 import { centsToInput, formatMoney, parseMoney } from '../lib/money';
 import { AmountInput } from './AmountInput';
 import { Icon } from './Icon';
@@ -28,17 +23,14 @@ interface LineaEditable {
   tipoIVA: number;
 }
 
-const RETENCIONES = config.autonomo.irpf.tipos.map((t) => ({
-  valor: String(t),
-  texto: t === 0 ? 'Sin retención' : `${t} %`,
-}));
+const textoPct = (t: number) => `${t.toLocaleString('es-ES')} %`;
 
 let claves = 0;
-const nuevaLinea = (l?: { concepto: string; base: number; tipoIVA: number }): LineaEditable => ({
+const nuevaLinea = (l?: { concepto: string; base: number; tipoIVA: number }, tipo = 21): LineaEditable => ({
   clave: ++claves,
   concepto: l?.concepto ?? '',
   base: l ? centsToInput(l.base) : '',
-  tipoIVA: l?.tipoIVA ?? config.autonomo.iva.porDefecto,
+  tipoIVA: l?.tipoIVA ?? tipo,
 });
 
 export function FacturaForm({
@@ -70,9 +62,42 @@ export function FacturaForm({
   const [nifEscrito, setNif] = useState<string | null>(factura?.clienteNif ?? inicial?.nif ?? null);
   const nifGuardado = (factura?.clienteId && clientes.find((c) => c.id === factura.clienteId)?.nif) || '';
   const nif = nifEscrito ?? nifGuardado;
+  // A quién va: el de la factura, el de la ficha del cliente o el habitual del negocio.
+  const clienteInicial =
+    (factura?.clienteId && clientes.find((c) => c.id === factura.clienteId)) || inicial || undefined;
+  const [tipoElegido, setTipoElegido] = useState<TipoCliente | null>(factura?.tipoCliente ?? null);
+  const tipoDeFicha = (nombre: string) =>
+    clientes.find((x) => x.nombre.toLocaleLowerCase('es-ES') === nombre.trim().toLocaleLowerCase('es-ES'))?.tipo;
+  const tipoCliente: TipoCliente =
+    tipoElegido ?? tipoDeFicha(cliente) ?? clienteInicial?.tipo ?? perfil.clientePorDefecto ?? 'nacional-empresa';
+  const fiscalidad = fiscalidadCliente(perfil, tipoCliente, fecha);
+  const imp = nombreImpuesto(perfil);
   const [lineas, setLineas] = useState<LineaEditable[]>(() =>
-    factura ? factura.lineas.map((l) => nuevaLinea(l)) : [nuevaLinea()],
+    factura
+      ? factura.lineas.map((l) => nuevaLinea(l))
+      : [
+          nuevaLinea(
+            undefined,
+            fiscalidadCliente(perfil, inicial?.tipo ?? perfil.clientePorDefecto ?? 'nacional-empresa', hoy).impuesto,
+          ),
+        ],
   );
+  // Factura nueva: los conceptos aún vacíos siguen el impuesto que toca (el perfil carga después).
+  useEffect(() => {
+    if (factura) return;
+    setLineas((ls) =>
+      ls.some((l) => !l.base && !l.concepto && l.tipoIVA !== fiscalidad.impuesto)
+        ? ls.map((l) => (!l.base && !l.concepto ? { ...l, tipoIVA: fiscalidad.impuesto } : l))
+        : ls,
+    );
+  }, [factura, fiscalidad.impuesto]);
+  /** Al cambiar a quién va, el impuesto de cada concepto pasa al que toca (se puede cambiar después). */
+  const aplicarTipo = (t: TipoCliente, elegido: boolean) => {
+    if (elegido) setTipoElegido(t);
+    setRetencion(null);
+    const nuevo = fiscalidadCliente(perfil, t, fecha).impuesto;
+    setLineas((ls) => ls.map((l) => ({ ...l, tipoIVA: nuevo })));
+  };
   const [retencion, setRetencion] = useState<number | null>(factura?.retencion ?? null);
   const [nota, setNota] = useState(factura?.nota ?? '');
   const cuentas = useCuentas().filter((c) => !c.eliminada && !c.archivada && !c.cuentaPadreId);
@@ -100,7 +125,12 @@ export function FacturaForm({
         ajustes?.emisor?.serie,
       );
   const numeroFinal = numeroTocado ? numero : numeroSugerido;
-  const retencionFinal = retencion ?? retencionSugerida(perfil, fecha);
+  const retencionFinal = retencion ?? fiscalidad.retencion;
+  const retenciones = [...new Set([...config.autonomo.irpf.tipos, perfil.retencionPorDefecto ?? 0, retencionFinal])]
+    .sort((a, b) => b - a)
+    .map((t) => ({ valor: String(t), texto: t === 0 ? 'Sin retención' : textoPct(t) }));
+  const tiposLinea = (actual: number) =>
+    [...new Set([...tiposImpuesto(perfil), fiscalidad.impuesto, actual])].sort((a, b) => b - a);
 
   const lineasValidas = lineas.map((l) => ({
     concepto: l.concepto,
@@ -136,6 +166,7 @@ export function FacturaForm({
       vencimiento,
       clienteNombre: cliente,
       clienteNif: nif,
+      tipoCliente,
       lineas: lineasValidas.filter((l, i) => l.base > 0 || lineas[i].concepto.trim()),
       retencion: retencionFinal,
       nota,
@@ -300,6 +331,7 @@ export function FacturaForm({
                   (x) => x.nombre.toLocaleLowerCase('es-ES') === e.target.value.trim().toLocaleLowerCase('es-ES'),
                 );
                 if (c) setNif(c.nif);
+                if (c?.tipo && !tipoElegido) aplicarTipo(c.tipo, false);
                 setError(null);
               }}
               placeholder="Nombre o razón social"
@@ -329,6 +361,28 @@ export function FacturaForm({
           </div>
         </div>
 
+        <div className="field">
+          <label className="field-label" htmlFor="ff-tipo-cliente">
+            Tipo de cliente
+          </label>
+          <select
+            id="ff-tipo-cliente"
+            className="input"
+            value={tipoCliente}
+            onChange={(e) => aplicarTipo(e.target.value as TipoCliente, true)}
+          >
+            {tiposCliente(perfil).map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.titulo}
+              </option>
+            ))}
+          </select>
+          <span className="field-hint">
+            {imp} {textoPct(fiscalidad.impuesto)} y retención del {textoPct(fiscalidad.retencion)}.
+            {fiscalidad.mencion && <> Tu factura debe decir: «{fiscalidad.mencion}»</>}
+          </span>
+        </div>
+
         <fieldset className="invoice-lines">
           <legend className="field-label">Conceptos</legend>
           {lineas.map((l, i) => (
@@ -352,11 +406,11 @@ export function FacturaForm({
                 className="select invoice-line-iva"
                 value={l.tipoIVA}
                 onChange={(e) => cambiarLinea(l.clave, { tipoIVA: Number(e.target.value) })}
-                aria-label={`IVA del concepto ${i + 1}`}
+                aria-label={`${imp} del concepto ${i + 1}`}
               >
-                {config.autonomo.iva.tipos.map((t) => (
+                {tiposLinea(l.tipoIVA).map((t) => (
                   <option key={t} value={t}>
-                    {t === 0 ? 'Sin IVA' : `IVA ${t} %`}
+                    {t === 0 ? `Sin ${imp}` : `${imp} ${textoPct(t)}`}
                   </option>
                 ))}
               </select>
@@ -372,11 +426,13 @@ export function FacturaForm({
               )}
             </div>
           ))}
-          <span className="field-hint">Importes sin IVA (base imponible). «Sin IVA» para exentas o no sujetas.</span>
+          <span className="field-hint">
+            Importes sin {imp} (base imponible). «Sin {imp}» para exentas o no sujetas.
+          </span>
           <button
             type="button"
             className="btn btn-ghost btn-sm invoice-add-line"
-            onClick={() => setLineas((ls) => [...ls, nuevaLinea()])}
+            onClick={() => setLineas((ls) => [...ls, nuevaLinea(undefined, fiscalidad.impuesto)])}
           >
             <Icon name="mas" size={16} />
             Añadir concepto
@@ -384,15 +440,18 @@ export function FacturaForm({
         </fieldset>
 
         <div className="field">
-          <span className="field-label">Retención de IRPF</span>
+          <span className="field-label">Retención{perfil.pais && perfil.pais !== 'ES' ? '' : ' de IRPF'}</span>
           <Segmented
-            opciones={RETENCIONES}
+            opciones={retenciones}
             valor={String(retencionFinal)}
             onChange={(v) => setRetencion(Number(v))}
             block
-            etiqueta="Retención de IRPF"
+            etiqueta="Retención"
           />
-          {retencion === null && (
+          {retencion === null && tipoCliente !== 'nacional-empresa' && (
+            <span className="field-hint">A este tipo de cliente no se le aplica retención.</span>
+          )}
+          {retencion === null && tipoCliente === 'nacional-empresa' && (
             <span className="field-hint">
               {perfil.actividad === 'empresarial'
                 ? 'Actividad empresarial: normalmente sin retención.'
@@ -412,7 +471,9 @@ export function FacturaForm({
             .filter((t) => t.tipo > 0)
             .map((t) => (
               <div key={t.tipo}>
-                <dt>IVA {t.tipo} %</dt>
+                <dt>
+                  {imp} {textoPct(t.tipo)}
+                </dt>
                 <dd>{formatMoney(t.cuota)}</dd>
               </div>
             ))}

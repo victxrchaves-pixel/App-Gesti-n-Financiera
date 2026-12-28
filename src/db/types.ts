@@ -104,6 +104,8 @@ export interface Ajustes {
   negocio?: PerfilNegocio;
   /** Lo que se contó al crear la cuenta: para qué se usa Neto y qué importa más. Ordena Inicio. */
   perfil?: PerfilUso;
+  /** Moneda de la app (ISO 4217). Sin ella, euros. */
+  moneda?: string;
   /** Qué avisos quiere recibir y cuándo. Sin ellos, avisos desactivados. */
   avisos?: PreferenciasAvisos;
 }
@@ -132,15 +134,25 @@ export interface PerfilUso {
   prioridad: PrioridadNeto | null;
 }
 
+/** A quién factura: decide el IVA, la retención y la mención legal de la factura. */
+export type TipoCliente = 'nacional-empresa' | 'nacional-particular' | 'ue-empresa' | 'ue-particular' | 'extranjero';
+
+export type TerritorioFiscal = 'comun' | 'canarias' | 'ceuta-melilla' | 'pais-vasco' | 'navarra';
+
 export interface PerfilNegocio {
   /** Las profesionales llevan retención de IRPF en sus facturas; las empresariales, normalmente no. */
   actividad: 'profesional' | 'empresarial';
   /** "AAAA-MM-DD" de alta en Hacienda, o null si no se ha indicado. */
   fechaAlta: string | null;
   nuevoAutonomo: boolean;
-  /** devengo: el IVA se declara al emitir la factura. caja: al cobrarla (régimen especial). */
-  regimenIVA: 'devengo' | 'caja';
-  regimenIRPF: 'simplificada' | 'normal';
+  /**
+   * Régimen del impuesto indirecto (IVA, IGIC o IPSI):
+   * devengo (general: se declara al facturar), caja (al cobrar), recargo (recargo de equivalencia),
+   * exento (actividad exenta) o simplificado (el de los módulos).
+   */
+  regimenIVA: 'devengo' | 'caja' | 'recargo' | 'exento' | 'simplificado';
+  /** Estimación directa simplificada, normal o estimación objetiva (módulos). */
+  regimenIRPF: 'simplificada' | 'normal' | 'modulos';
   /** Cuota mensual de autónomos, en céntimos. */
   cuotaMensual: number;
   /** Porcentaje del beneficio que se aparta para el IRPF. */
@@ -148,6 +160,19 @@ export interface PerfilNegocio {
   /** Trabajo desde casa: metros de la vivienda y de la parte dedicada a trabajar (o null). */
   metrosVivienda?: number | null;
   metrosTrabajo?: number | null;
+  /** País donde tributa (ISO 3166, «ES» por defecto). */
+  pais?: string;
+  /** En España, territorio: cambia el impuesto (IVA, IGIC, IPSI) y quién recauda (foral). */
+  territorio?: TerritorioFiscal;
+  /** Tipo habitual del impuesto en sus facturas, en %. */
+  ivaPorDefecto?: number;
+  /** Tipo de cliente habitual: se usa en las facturas a clientes sin tipo. */
+  clientePorDefecto?: TipoCliente;
+  /** Dado de alta en el Registro de Operadores Intracomunitarios (para facturar sin IVA en la UE). */
+  roi?: boolean;
+  /** Fuera de España: nombre del impuesto sobre las ventas y retención habitual a empresas, en %. */
+  nombreImpuesto?: string;
+  retencionPorDefecto?: number;
 }
 
 /** Factura o ticket de un gasto del negocio. */
@@ -181,6 +206,9 @@ export interface GastoNegocio {
 }
 
 export interface Cliente {
+  /** A quién se factura (si falta, el tipo habitual del negocio) y su país (ISO 3166). */
+  tipo?: TipoCliente;
+  pais?: string;
   email?: string;
   telefono?: string;
   direccion?: string;
@@ -201,6 +229,8 @@ export interface LineaFactura {
 
 /** Factura emitida con otro programa y registrada en Neto. */
 export interface Factura {
+  /** A quién iba al registrarla: decide el IVA y la retención, y si entra en el modelo 349. */
+  tipoCliente?: TipoCliente;
   parciales?: { fecha: string; importe: number; movimientoId: string | null }[];
   rectifica?: string;
   anuladaPor?: string;

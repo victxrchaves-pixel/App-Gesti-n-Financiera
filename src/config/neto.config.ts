@@ -89,6 +89,72 @@ export const config = {
     horas: [8, 9, 12, 18, 21],
     dias: [0, 1, 2, 3],
   },
+  /**
+   * Configuración fiscal del negocio: países, monedas y territorios. Son propuestas para el alta del
+   * negocio; todo se puede cambiar después en Ajustes › Tu negocio.
+   */
+  fiscal: {
+    monedas: [
+      { codigo: 'EUR', nombre: 'Euro' },
+      { codigo: 'USD', nombre: 'Dólar estadounidense' },
+      { codigo: 'GBP', nombre: 'Libra esterlina' },
+      { codigo: 'CHF', nombre: 'Franco suizo' },
+      { codigo: 'MXN', nombre: 'Peso mexicano' },
+      { codigo: 'ARS', nombre: 'Peso argentino' },
+      { codigo: 'COP', nombre: 'Peso colombiano' },
+      { codigo: 'CLP', nombre: 'Peso chileno' },
+      { codigo: 'PEN', nombre: 'Sol peruano' },
+      { codigo: 'UYU', nombre: 'Peso uruguayo' },
+      { codigo: 'DOP', nombre: 'Peso dominicano' },
+      { codigo: 'BRL', nombre: 'Real brasileño' },
+      { codigo: 'CAD', nombre: 'Dólar canadiense' },
+      { codigo: 'AUD', nombre: 'Dólar australiano' },
+    ],
+    /** ue: si es de la Unión Europea (cambia cómo se factura entre países). */
+    paises: [
+      { codigo: 'ES', nombre: 'España', moneda: 'EUR', ue: true },
+      { codigo: 'PT', nombre: 'Portugal', moneda: 'EUR', ue: true },
+      { codigo: 'FR', nombre: 'Francia', moneda: 'EUR', ue: true },
+      { codigo: 'DE', nombre: 'Alemania', moneda: 'EUR', ue: true },
+      { codigo: 'IT', nombre: 'Italia', moneda: 'EUR', ue: true },
+      { codigo: 'NL', nombre: 'Países Bajos', moneda: 'EUR', ue: true },
+      { codigo: 'BE', nombre: 'Bélgica', moneda: 'EUR', ue: true },
+      { codigo: 'IE', nombre: 'Irlanda', moneda: 'EUR', ue: true },
+      { codigo: 'AD', nombre: 'Andorra', moneda: 'EUR', ue: false },
+      { codigo: 'GB', nombre: 'Reino Unido', moneda: 'GBP', ue: false },
+      { codigo: 'CH', nombre: 'Suiza', moneda: 'CHF', ue: false },
+      { codigo: 'US', nombre: 'Estados Unidos', moneda: 'USD', ue: false },
+      { codigo: 'CA', nombre: 'Canadá', moneda: 'CAD', ue: false },
+      { codigo: 'MX', nombre: 'México', moneda: 'MXN', ue: false },
+      { codigo: 'AR', nombre: 'Argentina', moneda: 'ARS', ue: false },
+      { codigo: 'CO', nombre: 'Colombia', moneda: 'COP', ue: false },
+      { codigo: 'CL', nombre: 'Chile', moneda: 'CLP', ue: false },
+      { codigo: 'PE', nombre: 'Perú', moneda: 'PEN', ue: false },
+      { codigo: 'UY', nombre: 'Uruguay', moneda: 'UYU', ue: false },
+      { codigo: 'EC', nombre: 'Ecuador', moneda: 'USD', ue: false },
+      { codigo: 'DO', nombre: 'República Dominicana', moneda: 'DOP', ue: false },
+      { codigo: 'BR', nombre: 'Brasil', moneda: 'BRL', ue: false },
+      { codigo: 'AU', nombre: 'Australia', moneda: 'AUD', ue: false },
+      { codigo: 'XX', nombre: 'Otro país', moneda: 'EUR', ue: false },
+    ],
+    /** Dentro de España, cada territorio tiene su impuesto indirecto y sus tipos. */
+    territorios: [
+      { id: 'comun', nombre: 'Península y Baleares', impuesto: 'IVA', tipos: [21, 10, 4, 0], general: 21 },
+      { id: 'canarias', nombre: 'Canarias', impuesto: 'IGIC', tipos: [7, 15, 9.5, 3, 0], general: 7 },
+      {
+        id: 'ceuta-melilla',
+        nombre: 'Ceuta y Melilla',
+        impuesto: 'IPSI',
+        tipos: [10, 8, 6, 4, 3, 2, 1, 0.5, 0],
+        general: 4,
+      },
+      { id: 'pais-vasco', nombre: 'País Vasco', impuesto: 'IVA', tipos: [21, 10, 4, 0], general: 21 },
+      { id: 'navarra', nombre: 'Navarra', impuesto: 'IVA', tipos: [21, 10, 4, 0], general: 21 },
+    ],
+    /** Impuesto sobre las ventas que se propone fuera de España (se cambia en el alta). */
+    otroPais: { impuesto: 'IVA', tipo: 0, retencion: 0, reservaRenta: 20 },
+  },
+
   alta: {
     /** Pantallas de la bienvenida, que pasan solas en bucle. */
     bienvenida: [
