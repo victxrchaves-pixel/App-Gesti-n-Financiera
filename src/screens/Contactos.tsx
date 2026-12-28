@@ -15,6 +15,8 @@ import { Icon } from '../ui/Icon';
 import { Segmented } from '../ui/Segmented';
 import { useEsMovil } from '../ui/hoja';
 import type { ReactNode } from 'react';
+import { Cifra } from '../ui/Panel';
+import { estadoFactura } from '../lib/facturas';
 const nuevo = (nombre = ''): Cliente => ({ id: '', nombre, nif: '', creadoEn: new Date().toISOString() });
 export function Contactos() {
   const clientes = useClientes(),
@@ -187,60 +189,8 @@ export function Contactos() {
       {!gs.length && <a href="#/gastos">Registrar gastos</a>}
     </section>
   );
-  return (
+  const modales = (
     <>
-      <PageHeader
-        titulo="Contactos"
-        subtitulo="Clientes, proveedores y actividad comercial"
-        acciones={
-          <button className="btn btn-primary" onClick={() => abrirFicha(nuevo())}>
-            Nuevo {prov ? 'proveedor' : 'cliente'}
-          </button>
-        }
-      />
-      <div className="biz-layout">
-        <section className="card biz-stack">
-          <Segmented
-            block
-            etiqueta="Tipo de contacto"
-            opciones={[
-              { valor: 'clientes', texto: 'Clientes' },
-              { valor: 'proveedores', texto: 'Proveedores' },
-            ]}
-            valor={prov ? 'proveedores' : 'clientes'}
-            onChange={(v) => {
-              tipo(v === 'proveedores');
-              buscar('');
-              elegir('');
-            }}
-          />
-          <input
-            type="search"
-            className="input"
-            placeholder="Nombre, NIF o correo"
-            value={busca}
-            onChange={(e) => buscar(e.target.value)}
-          />
-          <div className="biz-people">
-            {lista.map((x) => (
-              <button
-                key={x.nombre}
-                className="biz-person"
-                aria-pressed={!movil && x === c}
-                onClick={() => elegir(clave(x.nombre))}
-              >
-                <span>
-                  <b>{x.nombre}</b>
-                  <small>{x.email || x.nif || 'Completar ficha'}</small>
-                </span>
-                <Icon name="derecha" size={18} />
-              </button>
-            ))}
-          </div>
-          {!lista.length && <p>No hay contactos que mostrar.</p>}
-        </section>
-        {!movil && ficha}
-      </div>
       {movil && c && !edit && !alta && !factura && !cobro && (
         <Modal titulo={c.nombre} onClose={() => elegir('')}>
           <div className="modal-body">{ficha}</div>
@@ -322,6 +272,269 @@ export function Contactos() {
       {alta && c && <FacturaForm inicial={c} oferta={alta === 'oferta'} onClose={() => crear(undefined)} />}
       {factura && <FacturaForm factura={factura} onClose={() => abrir(undefined)} />}
       {cobro && <CobroForm factura={cobro} onClose={() => cobrar(undefined)} />}
+    </>
+  );
+  const cambiarTipo = (v: string) => {
+    tipo(v === 'proveedores');
+    buscar('');
+    elegir('');
+  };
+
+  if (movil) {
+    const anio = hoy.slice(0, 4);
+    const inicial = (n: string) => (n.trim()[0] ?? '?').toLocaleUpperCase('es-ES');
+    // Por cliente: lo facturado, lo que debe y si algo está vencido.
+    const deCliente = (x: Cliente) => {
+      const suyas = facturas.filter((f) => f.clienteId === x.id);
+      const debe = suyas.filter((f) => pendienteFactura(f) > 0);
+      return {
+        facturado: suyas.reduce((n, f) => n + total(f).total, 0),
+        debe: pendienteTotal(debe),
+        vencida: debe.some((f) => estadoFactura(f, hoy) === 'vencida'),
+        n: suyas.length,
+      };
+    };
+    const deProveedor = (x: Cliente) => {
+      const suyos = gastos.filter((g) => clave(g.proveedor) === clave(x.nombre));
+      return { total: suyos.reduce((n, g) => n + g.base + g.cuotaIVA, 0), n: suyos.length };
+    };
+    const conDatos = lista.map((x) => ({ x, cli: deCliente(x), pro: deProveedor(x) }));
+    const deben = conDatos.filter((d) => d.cli.debe > 0).sort((a, b) => b.cli.debe - a.cli.debe);
+    const alDia = conDatos.filter((d) => !(d.cli.debe > 0));
+    const pendientesTodas = facturas.filter((f) => pendienteFactura(f) > 0);
+    const vencidasTodas = pendientesTodas.filter((f) => estadoFactura(f, hoy) === 'vencida');
+    const delAnio = facturas.filter((f) => f.fecha.startsWith(anio));
+    const gastosAnio = gastos.filter((g) => g.fecha.startsWith(anio));
+    const conDeuda = new Set(pendientesTodas.map((f) => f.clienteId)).size;
+    const fila = (d: (typeof conDatos)[number]) => (
+      <button key={d.x.nombre} type="button" className="contacto-fila" onClick={() => elegir(clave(d.x.nombre))}>
+        <span className="contacto-inicial" aria-hidden="true">
+          {inicial(d.x.nombre)}
+        </span>
+        <span className="contacto-texto">
+          <b>{d.x.nombre}</b>
+          <small>
+            {prov
+              ? d.pro.n
+                ? `${d.pro.n} ${d.pro.n === 1 ? 'gasto' : 'gastos'}`
+                : 'Sin gastos'
+              : d.cli.debe > 0
+                ? d.cli.vencida
+                  ? 'Tiene facturas vencidas'
+                  : 'Pendiente de cobro'
+                : d.cli.n
+                  ? `${d.cli.n} ${d.cli.n === 1 ? 'factura' : 'facturas'} · al día`
+                  : d.x.email || d.x.nif || 'Completar ficha'}
+          </small>
+        </span>
+        <span className="contacto-cifras">
+          <Cifra
+            className={`contacto-cifra${!prov && d.cli.vencida ? ' expense-text' : ''}`}
+            cents={prov ? d.pro.total : d.cli.debe > 0 ? d.cli.debe : d.cli.facturado}
+          />
+          <small>{prov ? 'en gastos' : d.cli.debe > 0 ? 'te debe' : 'facturado'}</small>
+        </span>
+      </button>
+    );
+    const cabeza = (titulo: string, n: number, cents?: number) => (
+      <h2 className="recur-grupo">
+        <span>
+          {titulo} <small>{n}</small>
+        </span>
+        {cents !== undefined && <Cifra className="recur-grupo-cifra" cents={cents} />}
+      </h2>
+    );
+    return (
+      <>
+        <PageHeader
+          titulo="Contactos"
+          acciones={
+            <button
+              type="button"
+              className="cuentas-nueva"
+              aria-label={prov ? 'Nuevo proveedor' : 'Nuevo cliente'}
+              onClick={() => abrirFicha(nuevo())}
+            >
+              <Icon name="mas" size={20} />
+            </button>
+          }
+        />
+        <section className="cuentas-cima" aria-label={prov ? 'Proveedores' : 'Clientes'}>
+          <div className="cuentas-cima-fila">
+            <span>{prov ? `Gastado con proveedores en ${anio}` : 'Te deben tus clientes'}</span>
+          </div>
+          <div className="cuentas-cima-fila cuentas-cima-cifras">
+            <Cifra
+              className="cuentas-cifra"
+              cents={prov ? gastosAnio.reduce((n, g) => n + g.base + g.cuotaIVA, 0) : pendienteTotal(pendientesTodas)}
+            />
+          </div>
+          <p className="neg-nota">
+            {prov ? (
+              `${proveedores.size} ${proveedores.size === 1 ? 'proveedor' : 'proveedores'}`
+            ) : conDeuda === 0 ? (
+              'Nadie te debe nada.'
+            ) : (
+              <>
+                {conDeuda} {conDeuda === 1 ? 'cliente con facturas pendientes' : 'clientes con facturas pendientes'}
+                {vencidasTodas.length > 0 && (
+                  <>
+                    {' · '}
+                    <span className="facturas-vencidas">
+                      {vencidasTodas.length} {vencidasTodas.length === 1 ? 'vencida' : 'vencidas'}
+                    </span>
+                  </>
+                )}
+              </>
+            )}
+          </p>
+          <div className="informes-periodo">
+            <Segmented
+              block
+              etiqueta="Tipo de contacto"
+              opciones={[
+                { valor: 'clientes', texto: 'Clientes' },
+                { valor: 'proveedores', texto: 'Proveedores' },
+              ]}
+              valor={prov ? 'proveedores' : 'clientes'}
+              onChange={cambiarTipo}
+            />
+          </div>
+        </section>
+
+        <section className="cuentas-mes" aria-label={`Resumen de ${anio}`}>
+          {prov ? (
+            <>
+              <div>
+                <span>Sin IVA</span>
+                <Cifra className="cuentas-mes-cifra" cents={gastosAnio.reduce((n, g) => n + g.base, 0)} />
+              </div>
+              <div>
+                <span>IVA soportado</span>
+                <Cifra className="cuentas-mes-cifra" cents={gastosAnio.reduce((n, g) => n + g.cuotaIVA, 0)} />
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <span>Facturado en {anio}</span>
+                <Cifra className="cuentas-mes-cifra" cents={delAnio.reduce((n, f) => n + total(f).total, 0)} />
+              </div>
+              <div>
+                <span>Vencido</span>
+                <Cifra className="cuentas-mes-cifra" cents={pendienteTotal(vencidasTodas)} />
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="cuentas-hoja contactos-hoja" aria-label={prov ? 'Proveedores' : 'Clientes'}>
+          <div className="movs-buscar">
+            <input
+              type="search"
+              className="input input-search"
+              placeholder="Nombre, NIF o correo"
+              aria-label="Buscar contactos"
+              value={busca}
+              onChange={(e) => buscar(e.target.value)}
+              enterKeyHint="search"
+            />
+          </div>
+          {lista.length === 0 ? (
+            <div className="cuentas-vacio">
+              <strong>
+                {busca ? 'Ningún contacto coincide' : prov ? 'Aún no tienes proveedores' : 'Aún no tienes clientes'}
+              </strong>
+              {!busca && (
+                <span>
+                  {prov
+                    ? 'Aparecen solos cuando apuntas un gasto del negocio, o puedes crearlos con +.'
+                    : 'Crea su ficha con + o al hacer una factura: verás lo que te debe y cómo paga.'}
+                </span>
+              )}
+            </div>
+          ) : prov ? (
+            <section className="recur-seccion" aria-label="Proveedores">
+              {cabeza('Proveedores', conDatos.length)}
+              <div className="contactos-filas">{conDatos.map(fila)}</div>
+            </section>
+          ) : (
+            <>
+              {deben.length > 0 && (
+                <section className="recur-seccion" aria-label="Te deben">
+                  {cabeza(
+                    'Te deben',
+                    deben.length,
+                    deben.reduce((n, d) => n + d.cli.debe, 0),
+                  )}
+                  <div className="contactos-filas">{deben.map(fila)}</div>
+                </section>
+              )}
+              {alDia.length > 0 && (
+                <section className="recur-seccion" aria-label="Al día">
+                  {cabeza('Al día', alDia.length)}
+                  <div className="contactos-filas">{alDia.map(fila)}</div>
+                </section>
+              )}
+            </>
+          )}
+        </section>
+        {modales}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        titulo="Contactos"
+        subtitulo="Clientes, proveedores y actividad comercial"
+        acciones={
+          <button className="btn btn-primary" onClick={() => abrirFicha(nuevo())}>
+            Nuevo {prov ? 'proveedor' : 'cliente'}
+          </button>
+        }
+      />
+      <div className="biz-layout">
+        <section className="card biz-stack">
+          <Segmented
+            block
+            etiqueta="Tipo de contacto"
+            opciones={[
+              { valor: 'clientes', texto: 'Clientes' },
+              { valor: 'proveedores', texto: 'Proveedores' },
+            ]}
+            valor={prov ? 'proveedores' : 'clientes'}
+            onChange={cambiarTipo}
+          />
+          <input
+            type="search"
+            className="input"
+            placeholder="Nombre, NIF o correo"
+            value={busca}
+            onChange={(e) => buscar(e.target.value)}
+          />
+          <div className="biz-people">
+            {lista.map((x) => (
+              <button
+                key={x.nombre}
+                className="biz-person"
+                aria-pressed={!movil && x === c}
+                onClick={() => elegir(clave(x.nombre))}
+              >
+                <span>
+                  <b>{x.nombre}</b>
+                  <small>{x.email || x.nif || 'Completar ficha'}</small>
+                </span>
+                <Icon name="derecha" size={18} />
+              </button>
+            ))}
+          </div>
+          {!lista.length && <p>No hay contactos que mostrar.</p>}
+        </section>
+        {!movil && ficha}
+      </div>
+      {modales}
     </>
   );
 }
