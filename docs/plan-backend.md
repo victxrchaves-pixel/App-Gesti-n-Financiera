@@ -1,0 +1,87 @@
+# Plan: cuentas, perfiles y datos solo en Supabase
+
+Decisiones tomadas:
+
+- Los datos se guardan cifrados con tu contraseña. Solo quedan legibles el nombre, el email y la información del usuario.
+- Sin internet, la app queda en solo lectura hasta que vuelve la conexión.
+- La cuenta es obligatoria en todas partes. Se quita el modo sin cuenta del Mac.
+- La clave de cifrado se recuerda en el llavero del sistema, con Face ID o Touch ID.
+
+## Cómo está hoy
+
+**Datos**
+
+- Todo vive en el dispositivo (IndexedDB) y se sube cifrado a la tabla `registros`.
+- El servidor solo ve texto cifrado.
+
+**Lo que ya está bien**
+
+- Las tres tablas (`registros`, `claves`, `contadores`) tienen reglas por usuario.
+- Cada usuario solo ve y cambia lo suyo.
+
+**Lo que hay que cerrar**
+
+- **Permisos de más:** los visitantes sin sesión (`anon`) tienen todos los permisos en las tablas, incluidos borrar y vaciar. Las reglas por usuario impiden que lean o cambien filas, pero sobra.
+- **Permisos sin uso:** los usuarios con sesión tienen además permisos que la app no usa (vaciar tablas, disparadores, referencias).
+- **Funciones abiertas:** `siguiente_numero_factura` y `borrar_mi_cuenta` no tienen limitado quién puede llamarlas.
+- **Alta abierta sin límites:** cualquiera puede darse de alta con Google y guardar todo lo que quiera, porque no hay tope de filas ni de espacio por usuario.
+- **Email y contraseña:** este método de entrada está activo en Supabase aunque la app no lo usa. Además pide solo 6 caracteres y no comprueba contraseñas filtradas.
+- **Sesiones:** no caducan nunca por inactividad.
+- **Perfiles:** no hay tabla de perfiles. El nombre y lo demás van cifrados dentro de los datos.
+- **Cambios del servidor sin escribir en el código:** la estructura del servidor no está en el repositorio. Solo hay una migración aplicada a mano.
+
+## Fase 1 — Cerrar el servidor y crear los perfiles
+
+Esta fase no cambia cómo se guardan los datos.
+
+1. **Permisos mínimos:**
+   - Los visitantes sin sesión no podrán hacer nada.
+   - Los usuarios con sesión podrán solo leer, crear, cambiar y borrar sus filas.
+   - Las funciones solo las podrán llamar usuarios con sesión.
+2. **Topes por usuario,** para que nadie llene el servidor:
+   - un número máximo de registros;
+   - un tamaño máximo por registro.
+3. **Acceso:**
+   - Se desactiva la entrada con email y contraseña, que la app no usa.
+   - La sesión caduca tras 90 días sin abrir la app.
+4. **Tabla `perfiles`, legible:**
+   - Se crea sola al darte de alta y se borra con la cuenta.
+   - Cada usuario solo ve y cambia el suyo.
+   - Campos propuestos:
+     - nombre
+     - email
+     - foto de Google
+     - fecha de alta
+     - si usa el modo autónomo
+     - país
+     - última conexión
+   - **Confírmame la lista.** Los datos fiscales del negocio (NIF, dirección) seguirían cifrados.
+5. **Migraciones en el repositorio** (`supabase/migrations`), para que todo el servidor quede escrito en el código.
+
+## Fase 2 — Datos solo en Supabase
+
+1. **Al entrar:** se descargan los datos y se descifran en memoria. Nada se escribe en el dispositivo.
+2. **Cada cambio se sube al momento.** Solo se da por guardado cuando el servidor lo confirma. Si falla, se avisa y no se aplica.
+3. **Sin internet:**
+   - Si se pierde la conexión con la app abierta, aviso de solo lectura.
+   - Si se abre la app sin conexión, pantalla «Sin conexión».
+4. **Al salir de la cuenta o cerrar la app,** no queda nada de tus datos en el dispositivo.
+5. **Paso único para quien ya tiene datos en el dispositivo:**
+   - primero se sube lo que falte;
+   - se comprueba que está en el servidor;
+   - después se borra la copia local.
+6. **La clave de cifrado:**
+   - En iPhone y Mac se guarda en el llavero del sistema, con Face ID o Touch ID.
+   - En la web se pide la contraseña al abrir la app.
+7. **Se quita el modo sin cuenta del Mac.**
+8. **La demo** sigue funcionando en memoria, sin cuenta.
+
+**Duda:** el widget del iPhone necesita guardar en el teléfono las pocas cifras que enseña (saldo, gastado del mes). ¿Lo mantengo así, o el widget deja de mostrar cifras?
+
+## Fase 3 — Comprobar
+
+- Pruebas automáticas.
+- Dos dispositivos a la vez.
+- Perder la conexión.
+- Borrar la cuenta.
+- Entrar en un dispositivo nuevo.
