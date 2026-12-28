@@ -361,6 +361,15 @@ async function aplicar(cambios: Descifrada[], omitir: Set<string>): Promise<stri
   return conflictos;
 }
 
+/**
+ * Lo bajado solo se aplica si la cuenta sigue abierta: si se ha salido (o entrado con otra) mientras
+ * llegaba, no se deja nada en memoria.
+ */
+function sigueLaMisma(userId: string): boolean {
+  const cuenta = leerEstado();
+  return activa && cuenta.userId === userId && cuenta.desbloqueada;
+}
+
 async function tirar(c: SupabaseClient, clave: CryptoKey, userId: string) {
   const e = await sdb().estado.get('estado');
   // Margen de 10 s: una fila escrita justo antes puede tener un «actualizado» algo menor que el cursor.
@@ -368,17 +377,20 @@ async function tirar(c: SupabaseClient, clave: CryptoKey, userId: string) {
   const filas = await bajar(c, desde);
   if (!filas.length) return;
   const pendientes = new Set((await sdb().pendientes.toCollection().primaryKeys()).map(String));
-  const conflictos = await aplicar(await descifrarTodas(clave, filas), pendientes);
+  const descifradas = await descifrarTodas(clave, filas);
+  if (!sigueLaMisma(userId)) return;
+  const conflictos = await aplicar(descifradas, pendientes);
   await sdb().estado.put({ id: 'estado', userId, cursor: filas[filas.length - 1].actualizado });
   if (conflictos.length) fijar({ avisos: conflictos });
 }
 
 // ── Bajada completa ──────────────────────────────────────────────────────────
 
-/** Sustituye lo que hay en memoria por los datos de la cuenta. */
-async function reemplazarLocal(c: SupabaseClient, clave: CryptoKey, userId: string) {
+/** Sustituye lo que hay en memoria por los datos de la cuenta. Devuelve false si se salió mientras tanto. */
+async function reemplazarLocal(c: SupabaseClient, clave: CryptoKey, userId: string): Promise<boolean> {
   const filas = await bajar(c, null);
   const datos = (await descifrarTodas(clave, filas)).filter((d) => d.fila);
+  if (!sigueLaMisma(userId)) return false;
   await db.transaction(
     'rw',
     TABLAS.map((t) => db.table(t)),
@@ -394,6 +406,7 @@ async function reemplazarLocal(c: SupabaseClient, clave: CryptoKey, userId: stri
   await sdb().pendientes.clear();
   await contarPendientes();
   await sdb().estado.put({ id: 'estado', userId, cursor: filas.length ? filas[filas.length - 1].actualizado : null });
+  return true;
 }
 
 /** Al salir de la cuenta: no queda nada de sus datos en memoria. */
@@ -586,7 +599,7 @@ async function unaVuelta() {
       antiguosRevisados = true;
     }
     if (!descargada) {
-      await reemplazarLocal(ctx.c, ctx.clave, ctx.userId);
+      if (!(await reemplazarLocal(ctx.c, ctx.clave, ctx.userId))) return;
       descargada = true;
     } else await tirar(ctx.c, ctx.clave, ctx.userId);
     await empujar(ctx.c, ctx.clave);
