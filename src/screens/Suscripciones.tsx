@@ -6,9 +6,8 @@ import { useSuscripciones, useCuentas } from '../db/hooks';
 import { db } from '../db/db';
 import { guardarSuscripcion, renovarSuscripcion } from '../db/finance';
 import type { Ambito, Suscripcion } from '../db/types';
-import { addDays, shortDate, todayISO } from '../lib/dates';
+import { shortDate, todayISO } from '../lib/dates';
 import { costeAnual, costeMensual } from '../lib/subscriptions';
-import { formatMoney } from '../lib/money';
 import { PageHeader } from '../layout/Shell';
 import { Icon } from '../ui/Icon';
 import { Modal, useConfirm, useToast } from '../ui/Modal';
@@ -305,7 +304,6 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
   const categorias = [...new Set([...config.suscripciones.categorias, ...lista.map((s) => s.categoria)])];
   const activas = lista.filter((s) => s.estado === 'activa');
   const hoy = todayISO();
-  const pendientes = activas.filter((s) => s.proximaFecha <= addDays(hoy, config.suscripciones.avisoDias));
   const visibles = lista.filter(
     (s) =>
       (!categoria || s.categoria === categoria) &&
@@ -344,415 +342,273 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
     />
   );
 
-  if (movil) {
-    const alMes = activas.reduce((n, x) => n + costeMensual(x), 0);
-    const ordenadas = [...visibles].sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha));
-    const revisar = estado === 'activa' ? ordenadas.filter((x) => x.proximaFecha <= hoy) : [];
-    const resto = ordenadas.filter((x) => !revisar.includes(x));
-    const proxima = [...activas].sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))[0];
-    const presentes = [...new Set(lista.map((x) => x.categoria))];
-    const porRevisar = activas.filter((x) => x.proximaFecha <= hoy).length;
-    const fila = (x: Suscripcion) => (
-      <button key={x.id} type="button" className="contacto-fila susc-fila" onClick={() => setForm({ actual: x })}>
-        <ServiceIcon id={x.servicioId} nombre={x.nombre} />
-        <span className="contacto-texto">
-          <b>{x.nombre}</b>
-          <small>
-            {x.estado === 'activa'
-              ? `Renueva el ${shortDate(x.proximaFecha)}`
-              : x.estado === 'pausada'
-                ? 'Pausada'
-                : 'Cancelada'}
-            {' · '}
-            {x.categoria}
-          </small>
-        </span>
-        <span className="contacto-cifras">
-          <Cifra className="contacto-cifra" cents={x.importe} />
-          <small>al {porPeriodo(x)}</small>
-        </span>
-      </button>
-    );
-    const grupos = [...new Set(SERVICIOS.map((x) => x.grupo))];
-    return (
-      <>
-        <PageHeader
-          titulo="Suscripciones"
-          acciones={
-            <button type="button" className="cuentas-nueva" aria-label="Nueva suscripción" onClick={() => setForm({})}>
-              <Icon name="mas" size={20} />
-            </button>
-          }
-        />
-        <section className="cuentas-cima" aria-label="Lo que te cuestan">
-          <div className="cuentas-cima-fila">
-            <span>{ambito === 'negocio' ? 'Le cuestan al negocio cada mes' : 'Te cuestan cada mes'}</span>
-          </div>
-          <div className="cuentas-cima-fila cuentas-cima-cifras">
-            <Cifra className="cuentas-cifra" cents={alMes} />
-          </div>
-          <p className="neg-nota">
-            {activas.length} {activas.length === 1 ? 'activa' : 'activas'}
-            {porRevisar > 0 && (
-              <>
-                {' · '}
-                <span className="facturas-vencidas">{porRevisar} por revisar</span>
-              </>
-            )}
-          </p>
-        </section>
-
-        <section className="cuentas-mes" aria-label="Resumen">
-          <div>
-            <span>Al año</span>
-            <Cifra className="cuentas-mes-cifra" cents={activas.reduce((n, x) => n + costeAnual(x), 0)} />
-          </div>
-          <div>
-            <span>{proxima ? `Próxima · ${shortDate(proxima.proximaFecha)}` : 'Próxima'}</span>
-            {proxima ? (
-              <Cifra className="cuentas-mes-cifra" cents={proxima.importe} />
-            ) : (
-              <strong className="cuentas-mes-cifra">—</strong>
-            )}
-          </div>
-        </section>
-
-        <section className="cuentas-hoja susc-hoja" aria-label="Mis suscripciones">
-          {lista.length > 0 && (
+  const alMes = activas.reduce((n, x) => n + costeMensual(x), 0);
+  const ordenadas = [...visibles].sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha));
+  const revisar = estado === 'activa' ? ordenadas.filter((x) => x.proximaFecha <= hoy) : [];
+  const resto = ordenadas.filter((x) => !revisar.includes(x));
+  const proxima = [...activas].sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))[0];
+  const presentes = [...new Set(lista.map((x) => x.categoria))];
+  const porRevisar = activas.filter((x) => x.proximaFecha <= hoy).length;
+  const fila = (x: Suscripcion) => (
+    <button key={x.id} type="button" className="contacto-fila susc-fila" onClick={() => setForm({ actual: x })}>
+      <ServiceIcon id={x.servicioId} nombre={x.nombre} />
+      <span className="contacto-texto">
+        <b>{x.nombre}</b>
+        <small>
+          {x.estado === 'activa'
+            ? `Renueva el ${shortDate(x.proximaFecha)}`
+            : x.estado === 'pausada'
+              ? 'Pausada'
+              : 'Cancelada'}
+          {' · '}
+          {x.categoria}
+        </small>
+      </span>
+      <span className="contacto-cifras">
+        <Cifra className="contacto-cifra" cents={x.importe} />
+        <small>al {porPeriodo(x)}</small>
+      </span>
+    </button>
+  );
+  const grupos = [...new Set(SERVICIOS.map((x) => x.grupo))];
+  const cabecera = (
+    <PageHeader
+      titulo="Suscripciones"
+      acciones={
+        movil ? (
+          <button type="button" className="cuentas-nueva" aria-label="Nueva suscripción" onClick={() => setForm({})}>
+            <Icon name="mas" size={20} />
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+            <Icon name="mas" size={16} />
+            Nueva suscripción
+          </button>
+        )
+      }
+    />
+  );
+  const cima = (
+    <>
+      <section className="cuentas-cima" aria-label="Lo que te cuestan">
+        <div className="cuentas-cima-fila">
+          <span>{ambito === 'negocio' ? 'Le cuestan al negocio cada mes' : 'Te cuestan cada mes'}</span>
+        </div>
+        <div className="cuentas-cima-fila cuentas-cima-cifras">
+          <Cifra className="cuentas-cifra" cents={alMes} />
+        </div>
+        <p className="neg-nota">
+          {activas.length} {activas.length === 1 ? 'activa' : 'activas'}
+          {porRevisar > 0 && (
             <>
-              <div className="movs-buscar">
-                <input
-                  type="search"
-                  className="input input-search"
-                  placeholder="Buscar suscripción"
-                  aria-label="Buscar suscripciones"
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  enterKeyHint="search"
-                />
-              </div>
-              <div className="movs-tipos" role="group" aria-label="Estado">
-                {(
-                  [
-                    ['activa', 'Activas'],
-                    ['pausada', 'Pausadas'],
-                    ['cancelada', 'Canceladas'],
-                    ['', 'Todas'],
-                  ] as const
-                ).map(([v, t]) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className="chip"
-                    aria-pressed={estado === v}
-                    onClick={() => setEstado(v)}
-                  >
-                    {t}
-                  </button>
-                ))}
-                {presentes.length > 1 &&
-                  presentes.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className="chip"
-                      aria-pressed={categoria === c}
-                      onClick={() => setCategoria(categoria === c ? '' : c)}
-                    >
-                      {c}
-                    </button>
-                  ))}
-              </div>
+              {' · '}
+              <span className="facturas-vencidas">{porRevisar} por revisar</span>
             </>
           )}
-          {!visibles.length ? (
-            <div className="cuentas-vacio">
-              <strong>{lista.length ? 'Nada con estos filtros' : 'Ten tus renovaciones a mano'}</strong>
-              <span>
-                {lista.length
-                  ? 'Prueba con otro estado o categoría.'
-                  : 'Elige un servicio aquí abajo o pulsa + para apuntar cualquier cuota.'}
-              </span>
-            </div>
+        </p>
+      </section>
+    </>
+  );
+  const mesHoja = (
+    <>
+      <section className="cuentas-mes" aria-label="Resumen">
+        <div>
+          <span>Al año</span>
+          <Cifra className="cuentas-mes-cifra" cents={activas.reduce((n, x) => n + costeAnual(x), 0)} />
+        </div>
+        <div>
+          <span>{proxima ? `Próxima · ${shortDate(proxima.proximaFecha)}` : 'Próxima'}</span>
+          {proxima ? (
+            <Cifra className="cuentas-mes-cifra" cents={proxima.importe} />
           ) : (
-            <>
-              {revisar.length > 0 && (
-                <section className="recur-seccion" aria-label="Por revisar">
-                  <h2 className="recur-grupo">
-                    <span>
-                      Por revisar <small>{revisar.length}</small>
-                    </span>
-                  </h2>
-                  <div className="neg-facturas">
-                    {revisar.map((x) => (
-                      <div key={x.id} className="neg-factura susc-revisar" data-estado="vencida">
-                        <button type="button" className="neg-factura-texto" onClick={() => setForm({ actual: x })}>
-                          <b>{x.nombre}</b>
-                          <small>
-                            <span className="neg-factura-vence">Tocaba el {shortDate(x.proximaFecha)}</span>
-                          </small>
-                        </button>
-                        <Cifra className="neg-factura-cifra" cents={x.importe} />
-                        <button
-                          type="button"
-                          className="neg-cobrar"
-                          disabled={busy === x.id}
-                          aria-label={`Avanzar la renovación de ${x.nombre}`}
-                          onClick={() => avanzar(x)}
-                        >
-                          <Icon name="check" size={14} />
-                          Ya se cobró
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {resto.length > 0 && (
-                <section className="recur-seccion" aria-label="Suscripciones">
-                  <h2 className="recur-grupo">
-                    <span>
-                      {estado === 'activa'
-                        ? 'Próximas'
-                        : estado === 'pausada'
-                          ? 'Pausadas'
-                          : estado === 'cancelada'
-                            ? 'Canceladas'
-                            : 'Todas'}{' '}
-                      <small>{resto.length}</small>
-                    </span>
-                    <Cifra className="recur-grupo-cifra" cents={resto.reduce((n, x) => n + costeMensual(x), 0)} />
-                  </h2>
-                  <div className="contactos-filas">{resto.map(fila)}</div>
-                </section>
-              )}
-            </>
+            <strong className="cuentas-mes-cifra">—</strong>
           )}
-
-          <section className="recur-seccion susc-catalogo" aria-label="Añade un servicio">
-            <h2 className="recur-grupo">
-              <span>Añade un servicio</span>
-            </h2>
-            <div className="movs-tipos" role="group" aria-label="Tipo de servicio">
-              {grupos.map((g) => (
+        </div>
+      </section>
+    </>
+  );
+  const contenido = (
+    <>
+      {lista.length > 0 && (
+        <>
+          <div className="movs-buscar">
+            <input
+              type="search"
+              className="input input-search"
+              placeholder="Buscar suscripción"
+              aria-label="Buscar suscripciones"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              enterKeyHint="search"
+            />
+          </div>
+          <div className="movs-tipos" role="group" aria-label="Estado">
+            {(
+              [
+                ['activa', 'Activas'],
+                ['pausada', 'Pausadas'],
+                ['cancelada', 'Canceladas'],
+                ['', 'Todas'],
+              ] as const
+            ).map(([v, t]) => (
+              <button key={t} type="button" className="chip" aria-pressed={estado === v} onClick={() => setEstado(v)}>
+                {t}
+              </button>
+            ))}
+            {presentes.length > 1 &&
+              presentes.map((c) => (
                 <button
-                  key={g}
+                  key={c}
                   type="button"
                   className="chip"
-                  aria-pressed={grupoServicios === g}
-                  onClick={() => setGrupoServicios(g)}
+                  aria-pressed={categoria === c}
+                  onClick={() => setCategoria(categoria === c ? '' : c)}
                 >
-                  {g}
+                  {c}
                 </button>
               ))}
-            </div>
-            <div className="susc-servicios">
-              {SERVICIOS.filter((x) => x.grupo === grupoServicios).map((x) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  className="susc-servicio"
-                  onClick={() => setForm({ servicioInicial: x.id })}
-                >
-                  <ServiceIcon id={x.id} nombre={x.nombre} />
-                  <span>{x.nombre}</span>
-                </button>
-              ))}
-              <button type="button" className="susc-servicio" onClick={() => setForm({})}>
-                <span className="service-icon susc-otro" aria-hidden="true">
-                  <Icon name="mas" size={18} />
+          </div>
+        </>
+      )}
+      {!visibles.length ? (
+        <div className="cuentas-vacio">
+          <strong>{lista.length ? 'Nada con estos filtros' : 'Ten tus renovaciones a mano'}</strong>
+          <span>
+            {lista.length
+              ? 'Prueba con otro estado o categoría.'
+              : 'Elige un servicio aquí abajo o pulsa + para apuntar cualquier cuota.'}
+          </span>
+        </div>
+      ) : (
+        <>
+          {revisar.length > 0 && (
+            <section className="recur-seccion" aria-label="Por revisar">
+              <h2 className="recur-grupo">
+                <span>
+                  Por revisar <small>{revisar.length}</small>
                 </span>
-                <span>Otro</span>
-              </button>
-            </div>
-          </section>
+              </h2>
+              <div className="neg-facturas">
+                {revisar.map((x) => (
+                  <div key={x.id} className="neg-factura susc-revisar" data-estado="vencida">
+                    <button type="button" className="neg-factura-texto" onClick={() => setForm({ actual: x })}>
+                      <b>{x.nombre}</b>
+                      <small>
+                        <span className="neg-factura-vence">Tocaba el {shortDate(x.proximaFecha)}</span>
+                      </small>
+                    </button>
+                    <Cifra className="neg-factura-cifra" cents={x.importe} />
+                    <button
+                      type="button"
+                      className="neg-cobrar"
+                      disabled={busy === x.id}
+                      aria-label={`Avanzar la renovación de ${x.nombre}`}
+                      onClick={() => avanzar(x)}
+                    >
+                      <Icon name="check" size={14} />
+                      Ya se cobró
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {resto.length > 0 && (
+            <section className="recur-seccion" aria-label="Suscripciones">
+              <h2 className="recur-grupo">
+                <span>
+                  {estado === 'activa'
+                    ? 'Próximas'
+                    : estado === 'pausada'
+                      ? 'Pausadas'
+                      : estado === 'cancelada'
+                        ? 'Canceladas'
+                        : 'Todas'}{' '}
+                  <small>{resto.length}</small>
+                </span>
+                <Cifra className="recur-grupo-cifra" cents={resto.reduce((n, x) => n + costeMensual(x), 0)} />
+              </h2>
+              <div className="contactos-filas">{resto.map(fila)}</div>
+            </section>
+          )}
+        </>
+      )}
+    </>
+  );
+  const catalogo = (
+    <>
+      <section className="recur-seccion susc-catalogo" aria-label="Añade un servicio">
+        <h2 className="recur-grupo">
+          <span>Añade un servicio</span>
+        </h2>
+        <div className="movs-tipos" role="group" aria-label="Tipo de servicio">
+          {grupos.map((g) => (
+            <button
+              key={g}
+              type="button"
+              className="chip"
+              aria-pressed={grupoServicios === g}
+              onClick={() => setGrupoServicios(g)}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+        <div className="susc-servicios">
+          {SERVICIOS.filter((x) => x.grupo === grupoServicios).map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              className="susc-servicio"
+              onClick={() => setForm({ servicioInicial: x.id })}
+            >
+              <ServiceIcon id={x.id} nombre={x.nombre} />
+              <span>{x.nombre}</span>
+            </button>
+          ))}
+          <button type="button" className="susc-servicio" onClick={() => setForm({})}>
+            <span className="service-icon susc-otro" aria-hidden="true">
+              <Icon name="mas" size={18} />
+            </span>
+            <span>Otro</span>
+          </button>
+        </div>
+      </section>
+    </>
+  );
+
+  if (movil)
+    return (
+      <>
+        {cabecera}
+        {cima}
+        {mesHoja}
+        <section className="cuentas-hoja susc-hoja" aria-label="Mis suscripciones">
+          {contenido}
+          {catalogo}
         </section>
         {formulario}
       </>
     );
-  }
 
+  // En el ordenador, lo mismo que en el móvil en dos columnas: lo que cuestan y el catálogo de servicios a
+  // la izquierda, y tus suscripciones a la derecha.
   return (
     <>
-      <PageHeader
-        titulo={ambito === 'negocio' ? 'Suscripciones del negocio' : 'Suscripciones'}
-        subtitulo="Tus cuotas, planes y renovaciones, en un solo lugar."
-        acciones={
-          <button className="btn btn-primary" onClick={() => setForm({})}>
-            <Icon name="mas" size={16} />
-            Nueva suscripción
-          </button>
-        }
-      />
-      <div className="stack">
-        <section className="subscriptions-ledger">
-          <div className="subscription-total">
-            <Icon name="suscripciones" size={32} />
-            <span>Tu coste recurrente</span>
-            <strong>
-              {formatMoney(activas.reduce((s, x) => s + costeMensual(x), 0))}
-              <small>/mes</small>
-            </strong>
-            <span>{formatMoney(activas.reduce((s, x) => s + costeAnual(x), 0))} al año si mantienes los planes</span>
+      {cabecera}
+      <div className="cuentas-escena recur-escena susc-escena">
+        <div className="cuentas-columna">
+          <div className="cuentas-lado">
+            {cima}
+            {mesHoja}
           </div>
-          <div className="renewal-timeline">
-            <h2>Próximas renovaciones</h2>
-            {[...activas]
-              .sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))
-              .slice(0, 3)
-              .map((s) => (
-                <button key={s.id} onClick={() => setForm({ actual: s })}>
-                  <span className="renewal-date">{shortDate(s.proximaFecha)}</span>
-                  <ServiceIcon id={s.servicioId} nombre={s.nombre} />
-                  <span>{s.nombre}</span>
-                  <strong>{formatMoney(s.importe)}</strong>
-                </button>
-              ))}
-            {!activas.length && (
-              <p className="field-hint">Tus próximos cobros aparecerán aquí al añadir un servicio.</p>
-            )}
-            {pendientes.length > 0 && (
-              <span className="field-hint">
-                {pendientes.length === 1 ? '1 renovación por revisar' : `${pendientes.length} renovaciones por revisar`}
-              </span>
-            )}
-          </div>
-        </section>
-        <section className="subscriptions-collection">
-          <h2 className="card-title">Mis suscripciones</h2>
-          <div className="toolbar">
-            <input
-              className="input input-search"
-              aria-label="Buscar suscripciones"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar suscripción"
-            />
-            <select
-              aria-label="Filtrar categoría"
-              className="select"
-              value={categoria}
-              onChange={(e) => setCategoria(e.target.value)}
-            >
-              <option value="">Todas las categorías</option>
-              {categorias.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Filtrar estado"
-              className="select"
-              value={estado}
-              onChange={(e) => setEstado(e.target.value)}
-            >
-              <option value="">Todos los estados</option>
-              <option value="activa">Activas</option>
-              <option value="pausada">Pausadas</option>
-              <option value="cancelada">Canceladas</option>
-            </select>
-          </div>
-          {!visibles.length ? (
-            <div className="empty">
-              <div className="empty-title">
-                {lista.length ? 'No hay suscripciones con estos filtros' : 'Ten tus renovaciones a mano'}
-              </div>
-              <div>
-                {lista.length
-                  ? 'Prueba con otra categoría o estado.'
-                  : 'Añade plataformas, aplicaciones, asociaciones o cualquier cuota recurrente.'}
-              </div>
-              {!lista.length && (
-                <button className="btn btn-secondary" onClick={() => setForm({})}>
-                  Añadir la primera
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="subscription-grid">
-              {visibles.map((s) => (
-                <article className="subscription-card" key={s.id} aria-label={`Suscripción ${s.nombre}`}>
-                  <button
-                    className="subscription-card-heading"
-                    aria-label={`Editar suscripción ${s.nombre}`}
-                    onClick={() => setForm({ actual: s })}
-                  >
-                    <ServiceIcon id={s.servicioId} nombre={s.nombre} />
-                    <span>
-                      <strong>{s.nombre}</strong>
-                      <small>{s.categoria}</small>
-                    </span>
-                    <Icon name="derecha" size={16} />
-                  </button>
-                  <div className="subscription-card-price">
-                    <strong>{formatMoney(s.importe)}</strong>
-                    <span>/{s.periodo === 'mensual' ? 'mes' : s.periodo === 'anual' ? 'año' : 'trimestre'}</span>
-                  </div>
-                  <div className="subscription-card-state">
-                    <span className={`subscription-state state-${s.estado}`}>
-                      <i />
-                      {s.estado === 'activa' ? 'Activa' : s.estado === 'pausada' ? 'Pausada' : 'Cancelada'}
-                    </span>
-                    {s.estado === 'activa' && s.proximaFecha <= hoy && (
-                      <span className="renewal-warning">Por revisar</span>
-                    )}
-                  </div>
-                  <div className="subscription-card-date">
-                    <span>{s.estado === 'activa' ? 'Próxima renovación' : 'Fecha de referencia'}</span>
-                    <strong>{shortDate(s.proximaFecha)}</strong>
-                  </div>
-                  {s.nota && <p className="subscription-card-note">{s.nota}</p>}
-                  <div className="subscription-card-footer">
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      aria-label={`Editar ${s.nombre}`}
-                      onClick={() => setForm({ actual: s })}
-                    >
-                      Editar
-                    </button>
-                    {s.estado === 'activa' && (
-                      <button className="btn btn-secondary btn-sm" disabled={busy === s.id} onClick={() => avanzar(s)}>
-                        Avanzar fecha
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-        <section className="service-catalog">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Añade un servicio</h2>
-              <p className="card-sub">Elige la app; después, indica tu plan y tu próxima cuota.</p>
-            </div>
-            <select
-              className="select finance-select"
-              aria-label="Tipo de servicio"
-              value={grupoServicios}
-              onChange={(e) => setGrupoServicios(e.target.value)}
-            >
-              {[...new Set(SERVICIOS.map((s) => s.grupo))].map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
-          </div>
-          <div className="service-shelf">
-            {SERVICIOS.filter((s) => s.grupo === grupoServicios).map((s) => (
-              <button key={s.id} className="service-tile" onClick={() => setForm({ servicioInicial: s.id })}>
-                <ServiceIcon id={s.id} nombre={s.nombre} />
-                <span>{s.nombre}</span>
-                <Icon name="mas" size={16} />
-              </button>
-            ))}
-            <button className="service-tile other-service" onClick={() => setForm({})}>
-              <span className="service-icon">
-                <Icon name="mas" />
-              </span>
-              <span>Otros</span>
-            </button>
-          </div>
-        </section>
+          <section className="cuentas-evolucion-hoja susc-hoja susc-lado">{catalogo}</section>
+        </div>
+        <div className="cuentas-cuerpo">
+          <section className="cuentas-hoja susc-hoja" aria-label="Mis suscripciones">
+            {contenido}
+          </section>
+        </div>
       </div>
       {formulario}
     </>

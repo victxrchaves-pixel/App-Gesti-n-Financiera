@@ -6888,3 +6888,288 @@ form.rapido {
     opacity: 0.85;
   }
 }
+
+/* ── Suscripciones en el ordenador: las filas de Contactos ── */
+@media (min-width: 641px) {
+  .susc-escena .contactos-filas {
+    display: grid;
+    gap: 6px;
+  }
+  .susc-escena .contacto-fila {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px 10px 10px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .susc-escena .contacto-fila:active {
+    transform: scale(0.98);
+  }
+  .susc-escena .contacto-inicial {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--hoja-fondo);
+    font-size: 16px;
+    font-weight: 650;
+  }
+  .susc-escena .contacto-texto {
+    display: grid;
+    flex: 1;
+    gap: 1px;
+    min-width: 0;
+  }
+  .susc-escena .contacto-texto b {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .susc-escena .contacto-texto small,
+  .susc-escena .contacto-cifras small {
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .susc-escena .contacto-cifras {
+    display: grid;
+    flex: none;
+    justify-items: end;
+    gap: 1px;
+  }
+  .susc-escena .contacto-cifra {
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+/* ── Suscripciones en el ordenador: las que tocan revisar, como las facturas ── */
+@media (min-width: 641px) {
+  .susc-escena .inicio-cima:has(.neg-nota) .inicio-cima-label {
+    white-space: nowrap;
+  }
+  .susc-escena .neg-nota {
+    margin: 2px 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .susc-escena .neg-facturas {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .susc-escena .neg-factura {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'texto cifra' 'texto boton';
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 12px 12px 16px;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+  }
+  .susc-escena .neg-factura-texto {
+    display: grid;
+    grid-area: texto;
+    gap: 2px;
+    min-width: 0;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .susc-escena .neg-factura-texto b {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .susc-escena .neg-factura-texto small {
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .susc-escena .neg-factura[data-estado='vencida'] .neg-factura-vence {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .susc-escena .neg-factura-cifra {
+    grid-area: cifra;
+    justify-self: end;
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .susc-escena .neg-cobrar {
+    display: inline-flex;
+    grid-area: boton;
+    justify-self: end;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--hoja-fondo);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .susc-escena .neg-cobrar:active {
+    transform: scale(0.95);
+  }
+}
+
+/* ── Suscripciones en el ordenador: avisos en rojo ── */
+@media (min-width: 641px) {
+  .susc-escena .facturas-vencidas {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .susc-escena button.neg-factura-texto {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* ── Suscripciones en el ordenador: los mismos estilos que en el móvil, en la escena de dos columnas ── */
+@media (min-width: 641px) {
+  .susc-escena .susc-hoja .recur-seccion {
+    margin-top: 18px;
+  }
+  .susc-escena .susc-hoja .movs-buscar + .movs-tipos {
+    margin-top: 10px;
+  }
+  .susc-escena .susc-fila .service-icon,
+  .susc-escena .susc-servicio .service-icon {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 12px;
+  }
+  .susc-escena .susc-revisar .neg-factura-vence {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .susc-escena .susc-catalogo .movs-tipos {
+    margin-bottom: 10px;
+  }
+  .susc-escena .susc-servicios {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .susc-escena .susc-servicio {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 8px;
+    min-height: 92px;
+    padding: 14px 6px 12px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--hoja-relleno);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 120ms var(--ease-out);
+  }
+  .susc-escena .susc-servicio:active {
+    transform: scale(0.97);
+  }
+  .susc-escena .susc-servicio > span:last-child {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .susc-escena .susc-otro {
+    background: var(--hoja-fondo);
+    color: var(--text);
+  }
+}
+@media (min-width: 641px) {
+  .susc-escena {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  }
+  .susc-escena .cuentas-cuerpo {
+    --hoja-fondo: var(--mac-fondo);
+    --hoja-relleno: var(--mac-hoja);
+  }
+  .page .susc-escena .cuentas-cuerpo .movs-buscar .input-search {
+    background-color: var(--mac-hoja);
+  }
+  .susc-escena .susc-lado .susc-catalogo {
+    margin-top: 0;
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .susc-escena {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .susc-escena .contacto-fila,
+  .susc-escena .susc-servicio {
+    transition:
+      transform 120ms var(--ease-out),
+      filter 160ms ease;
+  }
+  .susc-escena .contacto-fila:hover,
+  .susc-escena .susc-servicio:hover {
+    filter: brightness(0.97);
+  }
+  :root[data-tema='oscuro'] .susc-escena .contacto-fila:hover,
+  :root[data-tema='oscuro'] .susc-escena .susc-servicio:hover {
+    filter: brightness(1.15);
+  }
+  .susc-escena .neg-cobrar:hover {
+    opacity: 0.85;
+  }
+}
+/* Los filtros de Suscripciones en el ordenador, con su fondo como en el móvil. */
+@media (min-width: 641px) {
+  .susc-escena .movs-tipos .chip {
+    border-color: transparent;
+    background: var(--hoja-relleno);
+  }
+  .susc-escena .movs-tipos .chip[aria-pressed='true'] {
+    border-color: var(--text);
+    background: var(--text);
+    color: var(--hoja-fondo);
+  }
+}
