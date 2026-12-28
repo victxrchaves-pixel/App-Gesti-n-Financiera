@@ -1257,3 +1257,320 @@ form.rapido {
     flex-shrink: 0;
   }
 }
+
+/* ── Metas: una lista compacta en el móvil ─────────────────────────────── */
+@media (max-width: 640px) {
+  /* Resumen: tres filas, cada cifra a la derecha de su nombre. */
+  .page .savings-full > .savings-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 6px 18px;
+  }
+  .page .savings-full .savings-monthly,
+  .page .savings-full .savings-monthly + .savings-monthly,
+  .page .savings-full .savings-monthly:last-child {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border: 0;
+  }
+  .page .savings-full .savings-monthly + .savings-monthly {
+    border-top: 1px solid var(--line);
+  }
+  .page .savings-full .savings-monthly strong {
+    font-size: 19px;
+    white-space: nowrap;
+  }
+  /* Todas las metas en una sola tarjeta, una fila por meta. */
+  .page .savings-full .goal-list.goal-preview-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card, #fff);
+    box-shadow: var(--shadow-card);
+  }
+  .page .goal-preview-card {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .page .goal-preview-card + .goal-preview-card {
+    border-top: 1px solid var(--line);
+  }
+  .page .goal-preview-card > .neto-photo {
+    display: none;
+  }
+  .page .goal-preview {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto 16px;
+    grid-template-areas:
+      'marca nombre importe flecha'
+      'marca progreso progreso progreso';
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 0;
+    padding: 14px 16px;
+    border-radius: 0;
+  }
+  .page .goal-preview-heading {
+    display: contents;
+  }
+  .page .goal-preview-heading > .goal-mark {
+    grid-area: marca;
+    align-self: center;
+  }
+  .page .goal-preview-name {
+    grid-area: nombre;
+    font-size: 16px;
+    -webkit-line-clamp: 1;
+  }
+  .page .goal-preview-heading > svg {
+    grid-area: flecha;
+    margin: 0;
+  }
+  .page .goal-preview-amount {
+    grid-area: importe;
+    width: auto;
+  }
+  .page .goal-preview-amount > span {
+    display: none;
+  }
+  .page .goal-preview-amount > strong {
+    font-size: 16px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .page .goal-preview-progress {
+    grid-area: progreso;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 0;
+  }
+  .page .goal-preview-progress > span:first-child {
+    grid-column: 1 / -1;
+  }
+  .page .goal-preview-track {
+    grid-column: 1 / -1;
+    height: 5px;
+  }
+  .page .goal-preview-link {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  /* Ideas para empezar: una sola lista, como las metas. */
+  .page .goal-suggestions {
+    gap: 0;
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--card, #fff);
+    box-shadow: var(--shadow-card);
+  }
+  .page .goal-suggestions .goal-suggestion {
+    min-height: 64px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .page .goal-suggestions .goal-suggestion + .goal-suggestion {
+    border-top: 1px solid var(--line);
+  }
+  .page .goal-collection-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* ── Cuentas: tarjetas compactas en el móvil ───────────────────────────── */
+@media (max-width: 640px) {
+  /* Una fila por cuenta: icono, nombre y tipo, saldo a la derecha; debajo, el mes y su gráfica. */
+  .page button.wallet-card,
+  .page .wallet-card .wallet-main {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'tipo nombre saldo'
+      'tipo clase saldo'
+      'extra extra extra';
+    align-items: center;
+    gap: 2px 12px;
+    width: 100%;
+    text-align: left;
+  }
+  .page .wallet-card {
+    min-height: 0;
+    padding: 16px;
+  }
+  .page .wallet-card .wallet-main {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .page .wallet-card .account-type {
+    display: contents;
+  }
+  .page .wallet-card .account-type > svg {
+    grid-area: tipo;
+    box-sizing: content-box;
+    width: 20px;
+    height: 20px;
+    padding: 10px;
+    border-radius: 50%;
+    background: var(--fill, rgba(0, 0, 0, 0.05));
+    color: var(--text);
+  }
+  /* El texto del tipo («Banco», «Efectivo») va bajo el nombre, en gris. */
+  .page .wallet-card .account-type {
+    font-size: 13px;
+  }
+  .page .wallet-card .account-name {
+    grid-area: nombre;
+    align-self: end;
+    font-size: 16px;
+  }
+  .page .wallet-card .wallet-caption {
+    display: none;
+  }
+  .page .wallet-card .account-balance {
+    grid-area: saldo;
+    font-size: 19px;
+    white-space: nowrap;
+  }
+  .page .wallet-card .account-extra {
+    grid-area: extra;
+    margin-top: 10px;
+  }
+  .page .wallet-card .account-last {
+    display: none;
+  }
+  .page .wallet-card .account-extra-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  /* «Ver detalle» sobra: toda la tarjeta se toca. Se queda «Ver metas» en la de ahorro. */
+  .page button.wallet-card > .wallet-footer {
+    display: none;
+  }
+  .page .savings-account-card .wallet-footer {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .page .savings-account-card .wallet-footer-link {
+    display: none;
+  }
+  .page .savings-account-card .wallet-footer a {
+    margin-left: auto;
+  }
+}
+@media (max-width: 640px) {
+  .page .wallet-card .account-month {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+
+/* ── Inicio: las cuentas en filas, no en fichas grises dentro de la tarjeta ── */
+@media (max-width: 640px) {
+  .page .home-accounts .account-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .page .home-accounts .account-cards > .account-card {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 10px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .page .home-accounts .account-cards > .account-card + .account-card {
+    border-top: 1px solid var(--line);
+  }
+  .page .home-accounts .account-card-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .page .home-accounts .account-card-text strong {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .page .home-accounts .account-card-amount {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ── Recurrentes ───────────────────────────────────────────────────────── */
+.page .recurring-history-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.page .recurring-history-toggle > span {
+  flex: 1;
+}
+.page .recurring-history-toggle > svg:last-child {
+  color: var(--text-3);
+  transition: transform 0.2s ease;
+}
+.page .recurring-history-toggle[aria-expanded='true'] > svg:last-child {
+  transform: rotate(90deg);
+}
+
+/* ── Estados vacíos: nacen arriba a la izquierda, no flotan en el centro ── */
+.page .empty {
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 20px;
+  text-align: left;
+}
+.page .empty-title {
+  margin: 0;
+  font-size: 17px;
+}
+.page .empty p {
+  margin: 0;
+}
+.page .empty .btn {
+  margin-top: 12px;
+}

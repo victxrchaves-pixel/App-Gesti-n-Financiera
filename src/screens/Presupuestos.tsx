@@ -237,32 +237,35 @@ function PlanMes({ mes }: { mes: string }) {
       <div className="budget-actions">
         <span className="field-hint">Tus límites se repiten cada mes. Puedes ajustarlos cuando quieras.</span>
         <div>
-          <button
-            className="btn btn-secondary"
-            disabled={busy || !previos.some((p) => !cubiertos.has(p.categoriaId))}
-            onClick={async () => {
-              if (
-                !(await confirmar({
-                  titulo: 'Copiar presupuestos',
-                  mensaje: `Se añadirán a ${monthLabel(mes)} los límites de ${monthLabel(anterior)} que todavía no existan. Se conservarán los límites actuales y no se copiarán movimientos.`,
-                  confirmar: 'Copiar límites',
-                }))
-              )
-                return;
-              setBusy(true);
-              setError('');
-              try {
-                const n = await copiarPresupuestos(anterior, mes);
-                avisar(contar(n, 'presupuesto copiado', 'presupuestos copiados'));
-              } catch (e) {
-                setError(e instanceof Error ? e.message : 'No se pudo copiar.');
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Copiar mes anterior
-          </button>
+          {/* Solo aparece cuando hay algo que copiar: un botón apagado parecía roto. */}
+          {previos.some((p) => !cubiertos.has(p.categoriaId)) && (
+            <button
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  !(await confirmar({
+                    titulo: 'Copiar presupuestos',
+                    mensaje: `Se añadirán a ${monthLabel(mes)} los límites de ${monthLabel(anterior)} que todavía no existan. Se conservarán los límites actuales y no se copiarán movimientos.`,
+                    confirmar: 'Copiar límites',
+                  }))
+                )
+                  return;
+                setBusy(true);
+                setError('');
+                try {
+                  const n = await copiarPresupuestos(anterior, mes);
+                  avisar(contar(n, 'presupuesto copiado', 'presupuestos copiados'));
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : 'No se pudo copiar.');
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Copiar mes anterior
+            </button>
+          )}
           <button className="btn btn-secondary" onClick={() => setPorPorcentajes(true)}>
             <Icon name="intereses" size={16} />
             Según mis ingresos

@@ -12,6 +12,7 @@ import { PageHeader } from '../layout/Shell';
 import { AmountInput, useAmountField } from '../ui/AmountInput';
 import { Modal, useConfirm, useToast } from '../ui/Modal';
 import { Icon } from '../ui/Icon';
+import { Segmented } from '../ui/Segmented';
 import { costeAnual, costeMensual } from '../lib/subscriptions';
 import { RecurrenteIcon } from '../ui/RecurrenteIcon';
 import { ServiceIcon } from '../ui/ServiceIcon';
@@ -489,74 +490,59 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
             </small>
           </div>
         </section>
-        <div className="recurring-tabs">
-          <button
-            className="btn btn-secondary"
-            aria-pressed={tab === 'gasto'}
-            onClick={() => {
-              setTab('gasto');
-              setFiltro('todos');
-              setCategoriaFiltro('');
-            }}
-          >
-            Pagos fijos y suscripciones
-          </button>
-          <button
-            className="btn btn-secondary"
-            aria-pressed={tab === 'ingreso'}
-            onClick={() => {
-              setTab('ingreso');
-              setFiltro('todos');
-              setCategoriaFiltro('');
-            }}
-          >
-            Ingresos recurrentes
-          </button>
-          <button
-            className="btn btn-ghost recurring-history-toggle"
-            aria-expanded={historial}
-            onClick={() => setHistorial(!historial)}
-          >
-            <Icon name="movimientos" size={17} />
-            Historial de registros
-          </button>
-        </div>
-        <div className="toolbar recurring-filters">
-          <input
-            className="input input-search"
-            aria-label="Buscar recurrentes"
-            placeholder="Buscar por nombre"
-            value={buscar}
-            onChange={(e) => setBuscar(e.target.value)}
-          />
-          {tab === 'gasto' && (
+        <Segmented
+          block
+          etiqueta="Tipo de recurrente"
+          opciones={[
+            { valor: 'gasto', texto: 'Pagos y suscripciones' },
+            { valor: 'ingreso', texto: 'Ingresos' },
+          ]}
+          valor={tab}
+          onChange={(v) => {
+            setTab(v);
+            setFiltro('todos');
+            setCategoriaFiltro('');
+          }}
+        />
+        {/* Sin fichas de este tipo no hay nada que buscar ni filtrar. */}
+        {fichas.some((f) => f.tipo === tab) && (
+          <div className="toolbar recurring-filters">
+            <input
+              className="input input-search"
+              aria-label="Buscar recurrentes"
+              placeholder="Buscar por nombre"
+              value={buscar}
+              onChange={(e) => setBuscar(e.target.value)}
+            />
+            {tab === 'gasto' && (
+              <select
+                className="select"
+                aria-label="Tipo de recurrente"
+                value={filtro}
+                onChange={(e) => setFiltro(e.target.value)}
+              >
+                <option value="todos">Todos los pagos</option>
+                <option value="fijo">Solo pagos fijos</option>
+                <option value="suscripcion">Solo suscripciones</option>
+              </select>
+            )}
             <select
               className="select"
-              aria-label="Tipo de recurrente"
-              value={filtro}
-              onChange={(e) => setFiltro(e.target.value)}
+              aria-label="Categoría del recurrente"
+              value={categoriaFiltro}
+              onChange={(e) => setCategoriaFiltro(e.target.value)}
             >
-              <option value="todos">Todos los pagos</option>
-              <option value="fijo">Solo pagos fijos</option>
-              <option value="suscripcion">Solo suscripciones</option>
+              <option value="">Todas las categorías</option>
+              {[...new Set(fichas.filter((f) => f.tipo === tab).map((f) => f.categoria))].map((c) => (
+                <option key={c}>{c}</option>
+              ))}
             </select>
-          )}
-          <select
-            className="select"
-            aria-label="Categoría del recurrente"
-            value={categoriaFiltro}
-            onChange={(e) => setCategoriaFiltro(e.target.value)}
-          >
-            <option value="">Todas las categorías</option>
-            {[...new Set(fichas.filter((f) => f.tipo === tab).map((f) => f.categoria))].map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <label className="goal-check">
-            <input type="checkbox" checked={soloActivos} onChange={(e) => setSoloActivos(e.target.checked)} />
-            Solo activos
-          </label>
-        </div>
+            <label className="goal-check">
+              <input type="checkbox" checked={soloActivos} onChange={(e) => setSoloActivos(e.target.checked)} />
+              Solo activos
+            </label>
+          </div>
+        )}
         {!visibles.length ? (
           <section className="card empty">
             <h2 className="empty-title">
@@ -661,6 +647,17 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
             })}
           </div>
         )}
+        {/* El historial no es otra pestaña: va al final, plegado, como un apartado más. */}
+        <button
+          type="button"
+          className="recurring-history-toggle"
+          aria-expanded={historial}
+          onClick={() => setHistorial(!historial)}
+        >
+          <Icon name="movimientos" size={18} />
+          <span>Historial de registros</span>
+          <Icon name="derecha" size={16} />
+        </button>
         {historial && (
           <section className="card">
             <h2 className="card-title">Pagos e ingresos registrados</h2>
