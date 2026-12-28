@@ -7419,12 +7419,13 @@ form.rapido {
     opacity: 0.85;
   }
 }
-/* Las acciones del Inicio en el ordenador, la mitad de grandes: cada botón a su medida, juntos a la
-   izquierda, en lugar de repartirse todo el ancho. */
+/* Las acciones del Inicio en el ordenador, la mitad de grandes: cada botón a su medida, juntos en el
+   centro, en lugar de repartirse todo el ancho. */
 @media (min-width: 641px) {
   .inicio-banda {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
   }
   .inicio-accion {
