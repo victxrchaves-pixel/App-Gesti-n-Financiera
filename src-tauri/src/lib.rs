@@ -58,6 +58,7 @@ pub fn run() {
         .plugin(tauri_plugin_acceso::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_haptics::init())
+        .plugin(tauri_plugin_biometric::init())
         .invoke_handler(tauri::generate_handler![guardar_archivo])
         .run(tauri::generate_context!())
         .expect("no se pudo arrancar Neto");

@@ -1,4 +1,7 @@
 import { VistaDocumento } from './VistaDocumento';
+import { esHojaMovil } from './hoja';
+import { CifraTecleada, TecladoNumerico } from './Teclado';
+import { etiquetaFecha } from '../lib/teclado';
 import { anticipos } from '../lib/facturas';
 import { Envio } from './Comercial';
 import { numerar, propuesta } from '../db/comercial';
@@ -110,6 +113,9 @@ export function FacturaForm({
       : anticipos(factura)
     : 0;
   const [error, setError] = useState<string | null>(null);
+  // En el móvil, una factura nueva de un concepto se hace con el teclado propio; «Más» abre el formulario completo.
+  const [rapido, setRapido] = useState(() => !factura && !oferta && esHojaMovil());
+  const [escribiendo, setEscribiendo] = useState<'cliente' | 'concepto' | null>(null);
 
   // Mientras la persona no lo cambie, el número sigue la serie del año de la factura.
   const [mensual, repetir] = useState(factura?.mensual ?? false);
@@ -229,6 +235,157 @@ export function FacturaForm({
         </div>
       </Modal>
     );
+  if (rapido) {
+    const linea = lineas[0];
+    const elegirCliente = (nombre: string) => {
+      setCliente(nombre);
+      const c = clientes.find((x) => x.nombre.toLocaleLowerCase('es-ES') === nombre.trim().toLocaleLowerCase('es-ES'));
+      if (c) setNif(c.nif);
+      if (c?.tipo && !tipoElegido) aplicarTipo(c.tipo, false);
+      // Lo habitual con ese cliente: el concepto de su última factura, si aún no hay uno escrito.
+      const ultima = facturas.find((f) => !f.rectifica && f.clienteNombre === nombre);
+      if (ultima?.lineas[0]?.concepto && !linea.concepto.trim())
+        cambiarLinea(linea.clave, { concepto: ultima.lineas[0].concepto });
+      setError(null);
+    };
+    // Clientes a los que más facturas, primero.
+    const veces = new Map<string, number>();
+    for (const f of facturas) if (!f.rectifica) veces.set(f.clienteNombre, (veces.get(f.clienteNombre) ?? 0) + 1);
+    const habituales = [...new Set([...veces.keys(), ...clientes.map((c) => c.nombre)])]
+      .filter((n) => n && n !== cliente)
+      .sort((a, b) => (veces.get(b) ?? 0) - (veces.get(a) ?? 0))
+      .slice(0, 3);
+    const campo = (cual: 'cliente' | 'concepto') =>
+      escribiendo === cual && (
+        <input
+          className="input rapido-nota"
+          aria-label={cual === 'cliente' ? 'Cliente' : 'Concepto'}
+          list={cual === 'cliente' ? 'ff-clientes-rapido' : undefined}
+          value={cual === 'cliente' ? cliente : linea.concepto}
+          onChange={(e) =>
+            cual === 'cliente' ? elegirCliente(e.target.value) : cambiarLinea(linea.clave, { concepto: e.target.value })
+          }
+          onBlur={() => setEscribiendo(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              setEscribiendo(null);
+            }
+          }}
+          enterKeyHint="done"
+          placeholder={cual === 'cliente' ? 'Nombre o razón social' : 'p. ej. Diseño de la web, diciembre'}
+          maxLength={cual === 'cliente' ? 120 : 200}
+          autoComplete="off"
+          autoFocus
+        />
+      );
+    return (
+      <Modal
+        titulo="Nueva factura"
+        onClose={onClose}
+        clase="modal-rapido"
+        cabecera={<span className="rapido-titulo">Factura {numeroFinal}</span>}
+      >
+        <form
+          className="modal-body rapido"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void guardar();
+          }}
+        >
+          <div className="rapido-importe">
+            <CifraTecleada texto={linea.base} etiqueta="Base sin impuestos" />
+            {/* Lo que se cobra de verdad, con el impuesto y la retención que tocan a este cliente. */}
+            <span className="rapido-total">
+              {totales.base > 0
+                ? `Total ${formatMoney(totales.total)} · ${linea.tipoIVA > 0 ? `${imp} ${linea.tipoIVA} %` : `sin ${imp}`}${
+                    retencionFinal > 0 ? ` · IRPF −${retencionFinal} %` : ''
+                  }`
+                : `Base sin ${imp}`}
+            </span>
+          </div>
+
+          <div className="rapido-fila" role="group" aria-label="Cliente">
+            {habituales.map((n) => (
+              <button key={n} type="button" className="chip rapido-pastilla" onClick={() => elegirCliente(n)}>
+                {n}
+              </button>
+            ))}
+            {escribiendo !== 'cliente' && (
+              <button
+                type="button"
+                className="chip rapido-pastilla rapido-proveedor"
+                aria-pressed={Boolean(cliente.trim())}
+                onClick={() => setEscribiendo('cliente')}
+              >
+                <Icon name="clientes" size={16} stroke={2} />
+                <span className="rapido-nota-texto">{cliente.trim() || 'Cliente'}</span>
+              </button>
+            )}
+          </div>
+          {campo('cliente')}
+          <datalist id="ff-clientes-rapido">
+            {clientes.map((c) => (
+              <option key={c.id} value={c.nombre} />
+            ))}
+          </datalist>
+
+          <div className="rapido-fila">
+            {escribiendo !== 'concepto' && (
+              <button
+                type="button"
+                className="chip rapido-pastilla rapido-proveedor"
+                aria-pressed={Boolean(linea.concepto.trim())}
+                onClick={() => setEscribiendo('concepto')}
+              >
+                <Icon name="editar" size={16} stroke={2} />
+                <span className="rapido-nota-texto">{linea.concepto.trim() || 'Concepto'}</span>
+              </button>
+            )}
+            <label className="chip rapido-pastilla rapido-elegir">
+              <Icon name="calendario" size={16} stroke={2} />
+              <span>{etiquetaFecha(fecha, hoy)}</span>
+              <input
+                type="date"
+                aria-label="Fecha de la factura"
+                value={fecha}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (!v) return;
+                  setFecha(v);
+                  if (!vencTocado) setVencimiento(vencimientoSugerido(v));
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="chip rapido-pastilla rapido-mas"
+              aria-label="Más opciones"
+              title="Más opciones"
+              onClick={() => setRapido(false)}
+            >
+              <Icon name="otra" size={18} stroke={2} />
+            </button>
+          </div>
+          {campo('concepto')}
+
+          {error && (
+            <div className="form-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <div className="modal-footer rapido-pie">
+            <TecladoNumerico texto={linea.base} onCambio={(t) => cambiarLinea(linea.clave, { base: t })} />
+            <button type="submit" className="btn btn-primary rapido-guardar">
+              Registrar factura
+            </button>
+          </div>
+        </form>
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       titulo={oferta ? 'Nuevo presupuesto' : factura ? `Factura ${factura.numero}` : 'Registrar factura'}

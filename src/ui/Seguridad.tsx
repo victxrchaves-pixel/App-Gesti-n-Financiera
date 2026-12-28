@@ -1,13 +1,40 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { recuperar } from '../db/repo';
 import { cifrar, descifrar } from '../lib/seguridad';
 import { useConfirm, useToast } from './Modal';
 import { formatMoney } from '../lib/money';
+import { biometriaDisponible, identificar, type Biometria } from '../lib/biometria';
+import { Switch } from './Switch';
 const llave = 'neto.pin.' + db.name;
 function leer() {
   return localStorage.getItem(llave);
+}
+/** Si la persona eligió desbloquear con Face ID o Touch ID (se guarda junto al PIN). */
+function conBiometria() {
+  try {
+    return Boolean(JSON.parse(leer()!).biometria);
+  } catch {
+    return false;
+  }
+}
+function guardarBiometria(si: boolean) {
+  const datos = leer();
+  if (datos) localStorage.setItem(llave, JSON.stringify({ ...JSON.parse(datos), biometria: si }));
+}
+/** Face ID o Touch ID si está activado y el dispositivo lo tiene; null si toca el PIN. */
+function useBiometria(activo: boolean) {
+  const [bio, setBio] = useState<Biometria | null>(null);
+  useEffect(() => {
+    if (!activo) return setBio(null);
+    let vivo = true;
+    void biometriaDisponible().then((b) => vivo && setBio(b));
+    return () => {
+      vivo = false;
+    };
+  }, [activo]);
+  return bio;
 }
 async function correcto(pin: string) {
   try {
@@ -21,6 +48,31 @@ export function Bloqueo({ children }: { children: ReactNode }) {
     [pin, set] = useState(''),
     [error, fallo] = useState(''),
     [busy, esperar] = useState(false);
+  const bio = useBiometria(cerrado && conBiometria());
+  const pidiendo = useRef(false);
+  const conCara = async () => {
+    if (!bio || pidiendo.current) return;
+    pidiendo.current = true;
+    const ok = await identificar('Desbloquea Neto');
+    pidiendo.current = false;
+    if (ok) {
+      fallo('');
+      set('');
+      bloquear(false);
+    }
+  };
+  // Al bloquearse (o al abrir Neto bloqueado) se pide Face ID solo una vez; el botón lo repite.
+  const pedido = useRef(false);
+  useEffect(() => {
+    if (!cerrado) {
+      pedido.current = false;
+      return;
+    }
+    if (bio && !pedido.current) {
+      pedido.current = true;
+      void conCara();
+    }
+  }, [cerrado, bio]);
   useEffect(() => {
     let ultima = Date.now();
     const cerrar = () => bloquear(!!leer());
@@ -42,13 +94,17 @@ export function Bloqueo({ children }: { children: ReactNode }) {
     const eventos = ['keydown', 'pointerdown', 'scroll'];
     const id = setInterval(comprobar, 5000);
     eventos.forEach((e) => window.addEventListener(e, actividad, true));
+    // En el iPhone, volver a la app no siempre da «focus»: también se mira al volver a verse.
+    const visible = () => document.visibilityState === 'visible' && comprobar();
     window.addEventListener('focus', comprobar);
+    document.addEventListener('visibilitychange', visible);
     window.addEventListener('storage', cambio);
     window.addEventListener('neto-bloquear', cerrar);
     return () => {
       clearInterval(id);
       eventos.forEach((e) => window.removeEventListener(e, actividad, true));
       window.removeEventListener('focus', comprobar);
+      document.removeEventListener('visibilitychange', visible);
       window.removeEventListener('storage', cambio);
       window.removeEventListener('neto-bloquear', cerrar);
     };
@@ -73,13 +129,19 @@ export function Bloqueo({ children }: { children: ReactNode }) {
         }}
       >
         <h1>Neto bloqueado</h1>
+        {bio && (
+          <button type="button" className="btn btn-secondary" onClick={() => void conCara()}>
+            Usar {bio}
+          </button>
+        )}
         <label className="field">
-          PIN del dispositivo
+          {bio ? 'O escribe el PIN' : 'PIN del dispositivo'}
           <input
             className="input"
             type="password"
             inputMode="numeric"
-            autoFocus
+            // Con Face ID no se abre el teclado encima del aviso del sistema.
+            autoFocus={!bio}
             required
             value={pin}
             onChange={(e) => set(e.target.value)}
@@ -103,7 +165,9 @@ export function Seguridad() {
     [pin, set] = useState(''),
     [copia, repetir] = useState(''),
     [minutos, cambiar] = useState(5),
-    [busy, esperar] = useState(false);
+    [busy, esperar] = useState(false),
+    [conCaraActivo, setConCara] = useState(conBiometria);
+  const bio = useBiometria(activo);
   return (
     <section className="card biz-stack">
       <h2 className="card-title">Seguridad y recuperación</h2>
@@ -118,6 +182,7 @@ export function Seguridad() {
               if (activo) {
                 if (!(await correcto(pin))) return avisar('PIN incorrecto');
                 localStorage.removeItem(llave);
+                setConCara(false);
               } else {
                 if (pin !== copia) return avisar('Los PIN no coinciden');
                 localStorage.setItem(llave, JSON.stringify({ minutos, prueba: await cifrar('neto', pin) }));
@@ -172,6 +237,26 @@ export function Seguridad() {
                 </select>
               </label>
             </>
+          )}
+          {activo && bio && (
+            <div className="biz-line">
+              <span>
+                Desbloquear con {bio}
+                <br />
+                <small>Si no te reconoce, puedes escribir el PIN.</small>
+              </span>
+              <Switch
+                etiqueta={`Desbloquear con ${bio}`}
+                activo={conCaraActivo}
+                onChange={async (si) => {
+                  // Para activarlo, se comprueba que funciona antes de guardarlo.
+                  if (si && !(await identificar(`Activa ${bio} para Neto`))) return avisar(`No se ha activado ${bio}`);
+                  guardarBiometria(si);
+                  setConCara(si);
+                  avisar(si ? `${bio} activado` : `${bio} desactivado`);
+                }}
+              />
+            </div>
           )}
           <div className="biz-actions">
             <button className="btn btn-secondary" disabled={busy}>

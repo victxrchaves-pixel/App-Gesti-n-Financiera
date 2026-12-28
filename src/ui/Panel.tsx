@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { formatMoney } from '../lib/money';
 import { Icon, type IconName } from './Icon';
+import { useCifraAnimada } from './entrada';
 
 /** Importe protagonista: los euros grandes y los céntimos más pequeños («9.864» «,74 €»). */
 export function ImporteGrande({
@@ -15,11 +16,14 @@ export function ImporteGrande({
   className?: string;
 }) {
   const [oculto, set] = useState(() => ocultable && sessionStorage.getItem('neto-privado') === '1');
-  const texto = oculto ? '••••••' : formatMoney(cents);
+  // La cifra cuenta hasta su valor la primera vez que se ve en la sesión y cuando cambia.
+  const animado = useCifraAnimada(cents, 'importe-grande');
+  const final = oculto ? '••••••' : formatMoney(cents);
+  const texto = oculto ? final : formatMoney(animado);
   const coma = texto.lastIndexOf(',');
   return (
     <>
-      <span key={texto} className={`big-amount ${className}`.trim()} aria-label={texto}>
+      <span key={final} className={`big-amount ${className}`.trim()} aria-label={final}>
         <span aria-hidden="true">{coma > 0 ? texto.slice(0, coma) : texto}</span>
         {coma > 0 && <small aria-hidden="true">{texto.slice(coma)}</small>}
       </span>
@@ -37,6 +41,27 @@ export function ImporteGrande({
         </button>
       )}
     </>
+  );
+}
+
+/** Un importe que cuenta hasta su valor (ver useCifraAnimada); el lector de pantalla oye solo el final. */
+export function CifraAnimada({
+  cents,
+  nombre,
+  className,
+  as: Etiqueta = 'div',
+}: {
+  cents: number;
+  nombre: string;
+  className?: string;
+  as?: 'div' | 'strong' | 'span';
+}) {
+  const animado = useCifraAnimada(cents, nombre);
+  const final = formatMoney(cents);
+  return (
+    <Etiqueta className={className} aria-label={final}>
+      <span aria-hidden="true">{formatMoney(animado)}</span>
+    </Etiqueta>
   );
 }
 

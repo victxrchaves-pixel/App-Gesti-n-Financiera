@@ -18,6 +18,7 @@ import { PageHeader } from '../layout/Shell';
 import { CuentaDetalle } from '../ui/CuentaDetalle';
 import { CuentaForm } from '../ui/CuentaForm';
 import { Icon } from '../ui/Icon';
+import { CifraAnimada } from '../ui/Panel';
 import { Sparkline } from '../ui/Sparkline';
 import { TrendChart } from '../ui/TrendChart';
 
@@ -231,7 +232,7 @@ export function Cuentas() {
         <section className="card accounts-hero">
           <div className="accounts-hero-main">
             <div className="eyebrow">{negocio ? 'Dinero del negocio' : 'Patrimonio'}</div>
-            <div className="big-number">{formatMoney(total)}</div>
+            <CifraAnimada className="big-number" cents={total} nombre="patrimonio" />
             <span className={`gain-chip ${cambioMes >= 0 ? 'is-up' : 'is-down'}`}>
               {cambioMes >= 0 ? '+' : '−'}
               {formatMoney(Math.abs(cambioMes))} este mes

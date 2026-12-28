@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { curva } from '../lib/chartPath';
 import { codigoMoneda, formatMoney } from '../lib/money';
 import { useWidth } from './useWidth';
+import { usePrimeraVez } from './entrada';
 
 export interface PuntoMensual {
   clave: string;
@@ -14,6 +15,7 @@ export interface PuntoMensual {
 
 /** Comparación mensual con selección táctil, por ratón y por teclado. */
 export function LineChart({ datos, titulo }: { datos: PuntoMensual[]; titulo: string }) {
+  const dibujar = usePrimeraVez('LineChart');
   const [ref, ancho] = useWidth<HTMLDivElement>();
   const gradiente = useId();
   const [seleccion, setSeleccion] = useState(datos.length - 1);
@@ -68,7 +70,13 @@ export function LineChart({ datos, titulo }: { datos: PuntoMensual[]; titulo: st
         </div>
       </div>
       <div className="line-plot" ref={ref} role="group" aria-label={titulo}>
-        <svg width="100%" height={alto} viewBox={`0 0 ${ancho} ${alto}`} aria-hidden="true">
+        <svg
+          data-dibujar={dibujar || undefined}
+          width="100%"
+          height={alto}
+          viewBox={`0 0 ${ancho} ${alto}`}
+          aria-hidden="true"
+        >
           <defs>
             <linearGradient id={gradiente} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={colores.ingresos} stopOpacity="0.18" />

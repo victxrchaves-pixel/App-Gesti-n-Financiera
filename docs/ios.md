@@ -62,6 +62,10 @@ icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`
   «supabase.co» para iniciar sesión), y al volver pide la contraseña de cifrado.
 - Con la misma cuenta, los datos coinciden con la web y el ordenador.
 - Ajustes › Copia de seguridad: el archivo aparece en **Archivos › En mi iPhone › Neto**.
+- Face ID: en Ajustes › Seguridad activa el PIN y después «Desbloquear con Face ID». En el
+  simulador, primero **Features › Face ID › Enrolled**; al bloquear, **Matching Face** desbloquea
+  y **Non-matching Face** deja escribir el PIN. La primera vez iOS pregunta si Neto puede usar
+  Face ID.
 
 ## 5. Subir a TestFlight
 
@@ -96,7 +100,9 @@ icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`
 ## Cómo está montado
 
 - `src-tauri/tauri.ios.conf.json`: ventana a pantalla completa e iOS 16 como mínimo.
-- `src-tauri/Info.ios.plist`: archivos visibles en Archivos y declaración de cifrado.
+- `src-tauri/Info.ios.plist`: archivos visibles en Archivos, declaración de cifrado y el texto
+  que iOS enseña al pedir Face ID (`NSFaceIDUsageDescription`).
+- `tauri-plugin-biometric`: Face ID o Touch ID para desbloquear; si falla, se escribe el PIN.
 - `src-tauri/icons/ios`: iconos sin transparencia (Apple la rechaza).
 - `src-tauri/plugins/tauri-plugin-acceso`: inicio de sesión con `ASWebAuthenticationSession`.
   Google no deja entrar desde una vista web incrustada y Apple no acepta mandar a Safari.

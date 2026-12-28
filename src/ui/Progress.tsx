@@ -1,3 +1,4 @@
+import { usePrimeraVez } from './entrada';
 import type { CSSProperties } from 'react';
 export function Progress({
   valor,
@@ -10,10 +11,12 @@ export function Progress({
   etiqueta: string;
   color?: string | null;
 }) {
+  const dibujar = usePrimeraVez('Progress');
   const pct = total > 0 ? Math.min(100, Math.max(0, (valor / total) * 100)) : 0;
   return (
     <div
       className={`fill-track${valor > total ? ' over-limit' : ''}`}
+      data-dibujar={dibujar || undefined}
       role="progressbar"
       aria-label={etiqueta}
       aria-valuenow={Math.round(pct)}

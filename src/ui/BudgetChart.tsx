@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { codigoMoneda, formatMoney } from '../lib/money';
 import { shortDate } from '../lib/dates';
 import { useWidth } from './useWidth';
+import { usePrimeraVez } from './entrada';
 
 export function BudgetChart({
   puntos,
@@ -12,6 +13,7 @@ export function BudgetChart({
   dias: number;
   limite: number;
 }) {
+  const dibujar = usePrimeraVez('BudgetChart');
   const [ref, ancho] = useWidth<HTMLDivElement>();
   const [seleccion, setSeleccion] = useState<number | null>(null);
   const id = useId();
@@ -49,6 +51,7 @@ export function BudgetChart({
             </div>
           </div>
           <svg
+            data-dibujar={dibujar || undefined}
             width="100%"
             height={alto}
             viewBox={`0 0 ${ancho} ${alto}`}

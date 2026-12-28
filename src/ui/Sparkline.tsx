@@ -1,5 +1,6 @@
 import type { PuntoMercado } from '../lib/mercado';
 import { formatPct, variacion } from '../lib/mercado';
+import { usePrimeraVez } from './entrada';
 
 /** Mini gráfica de la evolución reciente del precio: verde si sube, roja si baja. */
 export function Sparkline({
@@ -13,6 +14,7 @@ export function Sparkline({
   width?: number;
   height?: number;
 }) {
+  const dibujar = usePrimeraVez('Sparkline');
   const v = variacion(puntos);
   if (!v) return <span className="sparkline sparkline-empty" aria-hidden="true" />;
   const min = Math.min(...puntos.map((p) => p.precioEUR));
@@ -26,6 +28,7 @@ export function Sparkline({
   const sube = v.cambio >= 0;
   return (
     <svg
+      data-dibujar={dibujar || undefined}
       className={`sparkline ${sube ? 'is-up' : 'is-down'}`}
       width={width}
       height={height}

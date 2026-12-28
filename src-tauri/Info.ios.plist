@@ -10,6 +10,9 @@
 	<!-- Solo se cifra con lo que trae iOS (WebCrypto y HTTPS): exento de la declaración de exportación. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- Lo muestra iOS la primera vez que Neto pide Face ID para desbloquearse. -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Neto usa Face ID para desbloquearse sin escribir el PIN.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Neto</string>
 </dict>

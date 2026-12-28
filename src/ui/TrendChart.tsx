@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatMoney } from '../lib/money';
 import { useWidth } from './useWidth';
+import { usePrimeraVez } from './entrada';
 
 /**
  * Evolución compacta (por meses) para tarjetas: línea suave, área tenue y un punto por mes.
@@ -15,6 +16,7 @@ export function TrendChart({
   titulo: string;
   alto?: number;
 }) {
+  const dibujar = usePrimeraVez('TrendChart');
   const [ref, width] = useWidth<HTMLDivElement>(420);
   const [activo, setActivo] = useState<number | null>(null);
   if (puntos.length < 2) return null;
@@ -29,7 +31,14 @@ export function TrendChart({
   const sel = activo ?? puntos.length - 1;
   return (
     <div className="trend-chart" ref={ref}>
-      <svg width={width} height={alto} role="img" aria-label={titulo} onPointerLeave={() => setActivo(null)}>
+      <svg
+        data-dibujar={dibujar || undefined}
+        width={width}
+        height={alto}
+        role="img"
+        aria-label={titulo}
+        onPointerLeave={() => setActivo(null)}
+      >
         <path d={`${linea}L${x(puntos.length - 1)},${h}L${x(0)},${h}Z`} className="trend-area" />
         <path d={linea} className="trend-line" />
         {puntos.map((p, i) => (

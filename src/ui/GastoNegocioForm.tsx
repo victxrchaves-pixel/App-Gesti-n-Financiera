@@ -1,4 +1,4 @@
-import { Foto } from './Foto';
+import { Foto, prepararImagen } from './Foto';
 import { useMemo, useState } from 'react';
 import { config } from '../config/neto.config';
 import { actualizarGastoNegocio, borrarGastoNegocio, crearGastoNegocio } from '../db/gastosNegocio';
@@ -19,7 +19,10 @@ import {
 } from '../lib/gastosNegocio';
 import { centsToInput, formatMoney, parseMoney } from '../lib/money';
 import { AmountInput } from './AmountInput';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
+import { esHojaMovil } from './hoja';
+import { CifraTecleada, TecladoNumerico } from './Teclado';
+import { etiquetaFecha } from '../lib/teclado';
 import { Modal, useConfirm, useToast } from './Modal';
 import { Segmented } from './Segmented';
 
@@ -63,6 +66,10 @@ export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onC
   const [cuentaElegida, setCuenta] = useState<string | null>(gasto ? (gasto.cuentaId ?? '') : null);
   const [nota, setNota] = useState(gasto?.nota ?? '');
   const [error, setError] = useState<string | null>(null);
+  // En el móvil, un gasto nuevo se apunta con el teclado propio, como un movimiento; «Más» abre el formulario completo.
+  const [rapido, setRapido] = useState(() => !gasto && esHojaMovil());
+  const [escribiendo, setEscribiendo] = useState(false);
+  const [estadoFoto, setEstadoFoto] = useState('');
 
   const cuentaId = cuentaElegida ?? negocio[0]?.id ?? '';
   const sugeridos = deduciblesSugeridos(categoria, perfil);
@@ -146,6 +153,222 @@ export function GastoNegocioForm({ gasto, onClose }: { gasto?: GastoNegocio; onC
     avisar('Gasto borrado');
     onClose();
   };
+
+  if (rapido) {
+    // Proveedores y categorías que más usas, primero.
+    const veces = (clave: (g: GastoNegocio) => string) => {
+      const n = new Map<string, number>();
+      for (const g of gastos) n.set(clave(g), (n.get(clave(g)) ?? 0) + 1);
+      return n;
+    };
+    const usoProveedor = veces((g) => g.proveedor);
+    const habituales = [...usoProveedor.keys()]
+      .filter(Boolean)
+      .sort((a, b) => usoProveedor.get(b)! - usoProveedor.get(a)!)
+      .slice(0, 3);
+    const usoCategoria = veces((g) => g.categoria);
+    const categorias = [...CATEGORIAS_GASTO].sort(
+      (a, b) => (usoCategoria.get(b.id) ?? 0) - (usoCategoria.get(a.id) ?? 0),
+    );
+    const cuenta = negocio.find((c) => c.id === cuentaId) ?? cuentas.find((c) => c.id === cuentaId);
+    return (
+      <Modal
+        titulo="Gasto del negocio"
+        onClose={onClose}
+        clase="modal-rapido"
+        cabecera={<span className="rapido-titulo">Gasto del negocio</span>}
+      >
+        <form
+          className="modal-body rapido"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void guardar();
+          }}
+        >
+          <div className="rapido-importe">
+            <CifraTecleada texto={importe} etiqueta="Total con IVA" />
+            <label className="rapido-cuenta">
+              <span>{cuenta ? `Pagado desde ${cuenta.nombre}` : 'Sin apuntar el pago'}</span>
+              <Icon name="derecha" size={14} stroke={2} />
+              <select aria-label="Cuenta del pago" value={cuentaId} onChange={(e) => setCuenta(e.target.value)}>
+                {negocio.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+                {personales.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre} (personal)
+                  </option>
+                ))}
+                <option value="">Sin apuntar el pago</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="rapido-fila" role="group" aria-label="Quién te lo cobra">
+            {habituales
+              .filter((p) => p !== proveedor)
+              .map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className="chip rapido-pastilla"
+                  onClick={() => {
+                    setProveedor(p);
+                    // Lo habitual con ese proveedor: su última categoría.
+                    const ultimo = gastos.find((g) => g.proveedor === p);
+                    if (ultimo) cambiarCategoria(ultimo.categoria);
+                    setError(null);
+                  }}
+                >
+                  {p}
+                </button>
+              ))}
+            {!escribiendo && (
+              <button
+                type="button"
+                className="chip rapido-pastilla rapido-proveedor"
+                aria-pressed={Boolean(proveedor.trim())}
+                onClick={() => setEscribiendo(true)}
+              >
+                <Icon name="editar" size={16} stroke={2} />
+                <span className="rapido-nota-texto">{proveedor.trim() || '¿Quién te lo cobra?'}</span>
+              </button>
+            )}
+          </div>
+          {escribiendo && (
+            <input
+              className="input rapido-nota"
+              aria-label="¿Quién te lo cobra?"
+              list="gn-proveedores-rapido"
+              value={proveedor}
+              onChange={(e) => {
+                setProveedor(e.target.value);
+                setError(null);
+              }}
+              onBlur={() => setEscribiendo(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setEscribiendo(false);
+                }
+              }}
+              enterKeyHint="done"
+              placeholder="p. ej. Adobe, Movistar, gasolinera"
+              maxLength={120}
+              autoComplete="off"
+              autoFocus
+            />
+          )}
+          <datalist id="gn-proveedores-rapido">
+            {proveedores.map((p) => (
+              <option key={p} value={p} />
+            ))}
+          </datalist>
+
+          <div className="rapido-categorias" role="group" aria-label="Categoría">
+            {categorias.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="chip"
+                aria-pressed={c.id === categoria}
+                onClick={() => cambiarCategoria(c.id)}
+              >
+                <span className="chip-icon">
+                  <Icon name={c.icono as IconName} size={16} stroke={2} />
+                </span>
+                {c.nombre}
+              </button>
+            ))}
+          </div>
+
+          <div className="rapido-fila">
+            <label className="chip rapido-pastilla rapido-elegir">
+              <Icon name="calendario" size={16} stroke={2} />
+              <span>{etiquetaFecha(fecha, hoy)}</span>
+              <input
+                type="date"
+                aria-label="Fecha"
+                max={hoy}
+                value={fecha}
+                onChange={(e) => e.target.value && setFecha(e.target.value)}
+              />
+            </label>
+            <span className="rapido-ticket">
+              <label className="chip rapido-pastilla rapido-elegir">
+                {ticket ? (
+                  <img className="rapido-miniatura" src={ticket} alt="" />
+                ) : (
+                  <Icon name="camara" size={16} stroke={2} />
+                )}
+                <span>{estadoFoto === 'Procesando…' ? 'Preparando…' : 'Factura'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  aria-label={ticket ? 'Cambiar foto de la factura' : 'Añadir foto de la factura'}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    e.target.value = '';
+                    setEstadoFoto('Procesando…');
+                    try {
+                      foto(await prepararImagen(file, true));
+                      setEstadoFoto('');
+                    } catch (err) {
+                      setEstadoFoto(err instanceof Error ? err.message : 'La imagen no se puede leer.');
+                    }
+                  }}
+                />
+              </label>
+            </span>
+            <button
+              type="button"
+              className="chip rapido-pastilla rapido-mas"
+              aria-label="Más opciones"
+              title="Más opciones"
+              onClick={() => setRapido(false)}
+            >
+              <Icon name="otra" size={18} stroke={2} />
+            </button>
+          </div>
+
+          {/* Lo que el gasto significa para tus impuestos, en una línea. */}
+          {base > 0 && (
+            <p className="rapido-resumen">
+              {tipoIVA > 0 ? `${tipoIVA} % de IVA incluido · ` : ''}
+              {cifras.ivaDeducible > 0 ? `recuperas ${formatMoney(cifras.ivaDeducible)} de IVA · ` : ''}
+              {`resta ${formatMoney(cifras.gastoIRPF)} al beneficio`}
+            </p>
+          )}
+          {estadoFoto && estadoFoto !== 'Procesando…' && (
+            <p className="field-error" role="status">
+              {estadoFoto}
+            </p>
+          )}
+          {error && (
+            <div className="form-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <div className="modal-footer rapido-pie">
+            <TecladoNumerico
+              texto={importe}
+              onCambio={(t) => {
+                setImporte(t);
+                setError(null);
+              }}
+            />
+            <button type="submit" className="btn btn-primary rapido-guardar">
+              Guardar gasto
+            </button>
+          </div>
+        </form>
+      </Modal>
+    );
+  }
 
   return (
     <Modal titulo={gasto ? 'Gasto del negocio' : 'Registrar gasto'} onClose={onClose} amplio>

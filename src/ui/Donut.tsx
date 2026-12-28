@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatMoney, porcentaje } from '../lib/money';
+import { usePrimeraVez } from './entrada';
 
 export interface Porcion {
   id: string;
@@ -11,6 +12,7 @@ const TAU = Math.PI * 2;
 
 /** Los anillos segmentados respetan cada proporción; los segmentos pequeños tienen extremos planos para no exagerarlos. */
 export function Donut({ porciones, titulo }: { porciones: Porcion[]; titulo: string }) {
+  const dibujar = usePrimeraVez('Donut');
   const [activa, setActiva] = useState<string | null>(null);
   const valores = porciones.filter((p) => Number.isFinite(p.importe) && p.importe > 0);
   const total = valores.reduce((s, p) => s + p.importe, 0);
@@ -32,7 +34,14 @@ export function Donut({ porciones, titulo }: { porciones: Porcion[]; titulo: str
   return (
     <div className="donut-wrap">
       <div className="ring-visual">
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={titulo}>
+        <svg
+          data-dibujar={dibujar || undefined}
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+          role="img"
+          aria-label={titulo}
+        >
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--card-sunken)" strokeWidth={grosor} />
           {segmentos.map((p) => (
             <circle

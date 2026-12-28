@@ -1,6 +1,6 @@
-import { vibrar } from '../lib/haptica';
 import { Foto, prepararImagen } from './Foto';
-import { etiquetaFecha, importeVisible, teclear, type Tecla } from '../lib/teclado';
+import { etiquetaFecha } from '../lib/teclado';
+import { CifraTecleada, TecladoNumerico } from './Teclado';
 import { Icon } from './Icon';
 import { iconoCategoria } from '../lib/iconos';
 import { colorCategoria } from '../config/neto.config';
@@ -16,7 +16,7 @@ import {
 } from '../db/repo';
 import type { Cuenta, Movimiento, TipoMovimiento } from '../db/types';
 import { RegistrarDevolucion } from './RegistrarDevolucion';
-import { parseMoney, formatMoney, simboloMoneda } from '../lib/money';
+import { parseMoney, formatMoney } from '../lib/money';
 import { todayISO } from '../lib/dates';
 import { AmountInput, useAmountField } from './AmountInput';
 import { Modal, useConfirm, useToast } from './Modal';
@@ -283,17 +283,9 @@ export function MovimientoForm({
   }
 
   if (rapido) {
-    const pulsar = (t: Tecla) => {
-      vibrar('tecla');
-      importe.setTexto(teclear(importe.texto, t));
-      setError(null);
-    };
     const cuenta = cuentas.find((c) => c.id === cuentaId);
     const destino = cuentas.find((c) => c.id === destinoId);
     const hoy = todayISO();
-    const visible = importeVisible(importe.texto);
-    // Las cifras largas se encogen para que el importe quepa siempre en una línea.
-    const largo = visible.length > 11 ? 'l' : visible.length > 7 ? 'm' : undefined;
     const accion =
       tipo === 'gasto' ? 'Guardar gasto' : tipo === 'ingreso' ? 'Guardar ingreso' : 'Guardar transferencia';
     return (
@@ -330,18 +322,7 @@ export function MovimientoForm({
           }}
         >
           <div className="rapido-importe">
-            <output
-              // Una clave por cifra hace que el pulso se repita con cada tecla.
-              key={importe.texto}
-              className="rapido-cifra num"
-              aria-live="polite"
-              aria-label="Importe"
-              data-largo={largo}
-              data-pulso={importe.texto ? '' : undefined}
-            >
-              {visible}
-              <span className="rapido-moneda"> {simboloMoneda()}</span>
-            </output>
+            <CifraTecleada texto={importe.texto} />
             <label className="rapido-cuenta">
               <span>
                 {tipo === 'transferencia' ? 'Desde ' : ''}
@@ -497,19 +478,13 @@ export function MovimientoForm({
           )}
 
           <div className="modal-footer rapido-pie">
-            <div className="rapido-teclado" role="group" aria-label="Teclado numérico">
-              {(['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'borrar'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className="rapido-tecla"
-                  aria-label={t === 'borrar' ? 'Borrar' : t === ',' ? 'Coma decimal' : undefined}
-                  onClick={() => pulsar(t)}
-                >
-                  {t === 'borrar' ? <Icon name="tecla-borrar" size={24} stroke={1.75} /> : t}
-                </button>
-              ))}
-            </div>
+            <TecladoNumerico
+              texto={importe.texto}
+              onCambio={(t) => {
+                importe.setTexto(t);
+                setError(null);
+              }}
+            />
             <button type="submit" className="btn btn-primary rapido-guardar" disabled={busy}>
               {busy ? 'Guardando…' : accion}
             </button>

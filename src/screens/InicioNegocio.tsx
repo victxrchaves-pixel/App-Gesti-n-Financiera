@@ -131,30 +131,33 @@ export function InicioNegocio() {
         </div>
       )}
 
-      <section className="card home-hero" aria-label="Dinero del negocio">
+      {/* Lo primero, lo que más importa a un autónomo: cuánto puede pasarse sin quedarse corto. */}
+      <section className="card home-hero business-hero" aria-label="Me pago a mí">
         <div className="neto-balance">
           <span className="home-hero-label">
-            {fechaTexto.charAt(0).toUpperCase() + fechaTexto.slice(1)} · Dinero del negocio
+            {fechaTexto.charAt(0).toUpperCase() + fechaTexto.slice(1)} · Puedes pasarte
           </span>
-          <ImporteGrande cents={total} ocultable />
+          <ImporteGrande cents={Math.max(0, real.puedesPasarte)} ocultable />
+          <p className="business-hero-nota">
+            {real.beneficio <= 0
+              ? 'El negocio aún no da beneficio este año: mejor no sacar dinero.'
+              : real.puedesPasarte <= 0
+                ? 'Ahora no conviene sacar más: lo que hay está apartado para impuestos.'
+                : real.limita === 'caja'
+                  ? 'Lo limita lo que hay en la cuenta, con los impuestos ya apartados.'
+                  : `Con ${formatMoney(real.ivaPendiente + real.irpfReservar)} ya apartados para impuestos.`}
+          </p>
         </div>
         <a className="pill-link" href="#/negocio-cuentas">
-          {cuentas.length === 0
-            ? 'Sin cuentas del negocio'
-            : cuentas.length === 1
-              ? cuentas[0].nombre
-              : contar(cuentas.length, 'cuenta', 'cuentas')}
+          {cuentas.length === 0 ? 'Sin cuentas del negocio' : `En el negocio · ${formatMoney(total)}`}
           <Icon name="derecha" size={16} />
         </a>
         <AccionesRedondas
           acciones={[
-            { icono: 'facturas', texto: 'Factura', onClick: () => setFactura(true) },
-            { icono: 'gasto', texto: 'Gasto', onClick: () => setGasto(true) },
-            { icono: 'ingreso', texto: 'Cobrar', disabled: !pendientes.length, onClick: () => verCobros(true) },
             {
               icono: 'transferencia',
               texto: 'Pagarme',
-              disabled: !cuentas.length || !personales.length,
+              disabled: real.puedesPasarte <= 0 || !cuentas.length || !personales.length,
               onClick: () =>
                 setForm({
                   tipo: 'transferencia',
@@ -163,6 +166,9 @@ export function InicioNegocio() {
                   nota: 'Me pago a mí',
                 }),
             },
+            { icono: 'facturas', texto: 'Factura', onClick: () => setFactura(true) },
+            { icono: 'gasto', texto: 'Gasto', onClick: () => setGasto(true) },
+            { icono: 'ingreso', texto: 'Cobrar', disabled: !pendientes.length, onClick: () => verCobros(true) },
           ]}
         />
       </section>
@@ -287,8 +293,7 @@ export function InicioNegocio() {
             </dl>
           </div>
           <div className="pay-yourself-result">
-            <span className="eyebrow">Me pago a mí</span>
-            <strong>{formatMoney(real.puedesPasarte)}</strong>
+            <span className="eyebrow">Por qué esta cifra</span>
             <p>
               {real.beneficio <= 0
                 ? 'Este año el negocio todavía no da beneficio: mejor no sacar dinero.'
@@ -298,21 +303,6 @@ export function InicioNegocio() {
                     ? `Por beneficio podrías pasarte ${formatMoney(real.porBeneficio)}, pero en la cuenta hay ${formatMoney(real.dineroNegocio)} y hay que apartar ${formatMoney(real.ivaPendiente + real.irpfReservar)} para impuestos.`
                     : `Puedes pasártelo sin quedarte corto: en la cuenta quedan ${formatMoney(real.ivaPendiente + real.irpfReservar)} apartados para impuestos.`}
             </p>
-            <button
-              className="btn btn-primary"
-              disabled={real.puedesPasarte <= 0 || !cuentas.length || !personales.length}
-              onClick={() =>
-                setForm({
-                  tipo: 'transferencia',
-                  destino: personales[0]?.id,
-                  importe: real.puedesPasarte,
-                  nota: 'Me pago a mí',
-                })
-              }
-            >
-              <Icon name="transferencia" size={16} />
-              Pasármelo
-            </button>
             {!personales.length && (
               <small className="muted">Para pasártelo, crea una cuenta en el espacio Personal.</small>
             )}
@@ -324,7 +314,7 @@ export function InicioNegocio() {
               aria-expanded={verCalculo}
               onClick={() => setVerCalculo((v) => !v)}
             >
-              {verCalculo ? 'Ocultar el cálculo' : 'Ver cómo se calcula'}
+              {verCalculo ? 'Ocultar el cálculo' : 'Ver el cálculo paso a paso'}
               <Icon name="derecha" size={16} />
             </button>
           </div>

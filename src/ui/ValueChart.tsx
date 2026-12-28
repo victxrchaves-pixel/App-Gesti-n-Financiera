@@ -3,6 +3,7 @@ import { dayHeader, shortDate, todayISO } from '../lib/dates';
 import { curva } from '../lib/chartPath';
 import { useId, useState } from 'react';
 import { useWidth } from './useWidth';
+import { usePrimeraVez } from './entrada';
 export interface ValorGrafico {
   fecha: string;
   valor: number;
@@ -22,6 +23,7 @@ export function ValueChart({
   /** Texto de la etiqueta flotante cuando no es un precio por unidad. */
   etiquetaValor?: string;
 }) {
+  const dibujar = usePrimeraVez('ValueChart');
   const [ref, width] = useWidth<HTMLDivElement>();
   const id = useId();
   const [seleccion, setSeleccion] = useState<number | null>(null);
@@ -79,6 +81,7 @@ export function ValueChart({
       <div className="mid-number">{money(selected.valor)}</div>
       <div className="value-plot">
         <svg
+          data-dibujar={dibujar || undefined}
           className="interactive-value-plot"
           onPointerMove={(e) => {
             if (e.pointerType !== 'touch') seleccionar(e.clientX, e.currentTarget.getBoundingClientRect());

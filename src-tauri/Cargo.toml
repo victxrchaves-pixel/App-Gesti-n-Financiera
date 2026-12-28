@@ -18,6 +18,8 @@ tauri-plugin-dialog = "2"
 tauri-plugin-acceso = { path = "plugins/tauri-plugin-acceso" }
 tauri-plugin-notification = "2"
 tauri-plugin-haptics = "2"
+# Face ID / Touch ID para desbloquear Neto (en Windows y Linux dice que no hay).
+tauri-plugin-biometric = "2"
 
 [profile.release]
 codegen-units = 1
