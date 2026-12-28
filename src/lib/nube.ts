@@ -26,13 +26,16 @@ const demo =
 export const nubeDisponible = typeof window !== 'undefined' && !demo && !!config.nube.url;
 const CLAVE_SESION = 'neto-cuenta';
 /**
- * Google vuelve a la misma dirección de la web; la app de escritorio no tiene una.
- * La app de iPhone entra con la hoja de inicio de sesión del sistema y vuelve a «es.neto.app://auth».
+ * En la web, Google vuelve a la misma dirección. La app de iPhone entra con la hoja de inicio de sesión
+ * del sistema y vuelve a «es.neto.app://auth». La del ordenador abre el navegador y vuelve a una
+ * dirección local que escucha la propia app (ver `vuelta` en src-tauri/src/lib.rs).
  */
-export const conGoogle: boolean = nubeDisponible && config.nube.entrarConGoogle && (!esEscritorio() || esAppIOS());
+export const conGoogle: boolean = nubeDisponible && config.nube.entrarConGoogle;
 /** Esquema propio de la app de iPhone. Supabase solo devuelve a direcciones de su lista permitida. */
 const ESQUEMA_APP = 'es.neto.app';
 const VUELTA_APP = `${ESQUEMA_APP}://auth`;
+/** Lo que dice el botón de Google mientras espera: en el ordenador la persona sigue en el navegador. */
+export const textoEsperandoGoogle = esEscritorio() && !esAppIOS() ? 'Sigue en el navegador…' : 'Abriendo Google…';
 export const conEmail: boolean = nubeDisponible && config.nube.entrarConEmail;
 /** Hay al menos una forma de entrar en este dispositivo. */
 export const puedeEntrar = conGoogle || conEmail;
@@ -219,7 +222,7 @@ export function emailValido(email: string) {
 
 /**
  * Cómo acaba entrarConGoogle: «fuera» si la página se va a Google (web), «dentro» si ya hay sesión
- * (app de iPhone) y «cancelado» si la persona cerró la hoja de Google.
+ * (apps de iPhone y del ordenador) y «cancelado» si la persona cerró la hoja de Google o no terminó.
  */
 export type ResultadoGoogle = 'fuera' | 'dentro' | 'cancelado';
 
@@ -231,6 +234,7 @@ export type ResultadoGoogle = 'fuera' | 'dentro' | 'cancelado';
 export async function entrarConGoogle(): Promise<ResultadoGoogle> {
   const c = await cliente();
   if (esAppIOS()) return entrarConGoogleEnApp(c);
+  if (esEscritorio()) return entrarConGoogleEnOrdenador(c);
   const { error } = await c.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } },
@@ -251,7 +255,29 @@ async function entrarConGoogleEnApp(c: SupabaseClient): Promise<ResultadoGoogle>
     esquema: ESQUEMA_APP,
   });
   if (!url) return 'cancelado';
-  const q = new URL(url).searchParams;
+  return terminarConGoogle(c, new URL(url).searchParams);
+}
+
+/** En el ordenador: Google se abre en el navegador, que vuelve a la app por una dirección local. */
+async function entrarConGoogleEnOrdenador(c: SupabaseClient): Promise<ResultadoGoogle> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  const puerto = await invoke<number>('preparar_vuelta');
+  const { data, error } = await c.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `http://127.0.0.1:${puerto}/auth`,
+      skipBrowserRedirect: true,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  if (error || !data.url) throw new Error(traducir(error));
+  const ruta = await invoke<string | null>('esperar_vuelta', { url: data.url });
+  if (!ruta) return 'cancelado';
+  return terminarConGoogle(c, new URL(ruta, 'http://127.0.0.1').searchParams);
+}
+
+/** Lo común al volver de Google en las apps: el error, o el código que se canjea por la sesión. */
+async function terminarConGoogle(c: SupabaseClient, q: URLSearchParams): Promise<ResultadoGoogle> {
   const fallo = q.get('error_description') ?? q.get('error');
   if (fallo) throw new Error(traducir({ message: fallo, code: q.get('error_code') ?? q.get('error') ?? '' }));
   const codigo = q.get('code');

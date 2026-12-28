@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useAjustes } from '../db/hooks';
-import { conGoogle, entrarConGoogle, nubeDisponible, olvidarAvisoDelEnlace, seguirTrasGoogle } from '../lib/nube';
+import {
+  conGoogle,
+  entrarConGoogle,
+  textoEsperandoGoogle,
+  nubeDisponible,
+  olvidarAvisoDelEnlace,
+  seguirTrasGoogle,
+} from '../lib/nube';
 import { elegirDatos } from '../lib/sincronizacion';
 import { CuentaFlujo, LogoGoogle } from './CuentaFlujo';
 import { Modal, useConfirm } from './Modal';
@@ -136,7 +143,7 @@ export function CuentaGlobal() {
           </button>
           <button className="btn btn-primary auth-google-btn" disabled={ocupado} onClick={() => void entrar()}>
             <LogoGoogle />
-            {ocupado ? 'Abriendo Google…' : 'Continuar con Google'}
+            {ocupado ? textoEsperandoGoogle : 'Continuar con Google'}
           </button>
         </div>
       </Modal>

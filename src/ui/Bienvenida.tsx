@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { textoEsperandoGoogle } from '../lib/nube';
 import { config } from '../config/neto.config';
 import { formatMoney } from '../lib/money';
 import { LogoGoogle } from './CuentaFlujo';
@@ -202,7 +203,7 @@ export function Bienvenida({
     acciones = (
       <>
         <button type="button" className="btn btn-primary btn-lg" disabled={abriendo} onClick={onCuenta}>
-          {abriendo ? 'Abriendo Google…' : 'Crear cuenta'}
+          {abriendo ? textoEsperandoGoogle : 'Crear cuenta'}
         </button>
         <button type="button" className="btn btn-secondary btn-lg" disabled={abriendo} onClick={onCuenta}>
           <LogoGoogle />

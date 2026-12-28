@@ -4,6 +4,7 @@ import { config } from '../config/neto.config';
 import {
   conEmail,
   conGoogle,
+  textoEsperandoGoogle,
   confirmarClaves,
   cuentaTieneFrase,
   desbloquear,
@@ -140,7 +141,7 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
         accion={
           <>
             <LogoGoogle />
-            {esperandoGoogle ? 'Abriendo Google…' : 'Continuar con Google'}
+            {esperandoGoogle ? textoEsperandoGoogle : 'Continuar con Google'}
           </>
         }
         deshabilitada={esperandoGoogle}
@@ -178,7 +179,7 @@ export function CuentaFlujo({ onClose, errorInicial = null }: { onClose: () => v
               disabled={ocupado || saliendo}
             >
               <LogoGoogle />
-              {saliendo ? 'Abriendo Google…' : 'Continuar con Google'}
+              {saliendo ? textoEsperandoGoogle : 'Continuar con Google'}
             </button>
             <p className="auth-o" aria-hidden="true">
               o con tu email
