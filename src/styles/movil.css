@@ -3209,3 +3209,11 @@ form.rapido {
     background: rgba(255, 255, 255, 0.06);
   }
 }
+
+/* En Ajustes tu foto y tu nombre ya salen arriba en la página: sin la cabecera de arriba ni el
+   selector Personal / Negocio. */
+@media (max-width: 640px) {
+  .main.scene-ajustes > .mobile-brand {
+    display: none;
+  }
+}
