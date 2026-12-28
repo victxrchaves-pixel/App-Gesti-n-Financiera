@@ -562,12 +562,108 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
     .reduce((t, r) => t + mapMov.get(r.movimientoId)!.importe, 0);
 
   if (esMovil) {
+    const hoy = todayISO();
+    const finMes = `${monthKey(hoy)}-31`;
+    const esGasto = tab === 'gasto';
     const alMes = (f: Ficha) =>
       Math.round(f.importe / (f.periodo === 'anual' ? 12 : f.periodo === 'trimestral' ? 3 : 1));
+    const registroDelMes = (f: Ficha) => esteMes.find((r) => r.origen === f.origen && r.recurrenteId === f.id);
     const activasTab = fichas.filter((f) => f.tipo === tab && f.activo);
     const fijoMes = activasTab.reduce((t, f) => t + alMes(f), 0);
-    const proxima = [...activasTab].sort((a, b) => a.proximaFecha.localeCompare(b.proximaFecha))[0];
+    const pendientesMes = activasTab.filter((f) => !registroDelMes(f) && f.proximaFecha <= finMes);
+    const hechasMes = activasTab.filter((f) => registroDelMes(f));
+    const faltaMes = pendientesMes.reduce((t, f) => t + f.importe, 0);
+    const hechoMes = esGasto ? pagadoMes : cobradoMes;
+    const cuentaMes = hechasMes.length + pendientesMes.length;
+    const pctHecho = cuentaMes > 0 ? Math.round((hechasMes.length / cuentaMes) * 100) : 0;
     const porPeriodo = (f: Ficha) => (f.periodo === 'mensual' ? 'mes' : f.periodo === 'anual' ? 'año' : 'trimestre');
+    const verbo = esGasto ? 'Pagado' : 'Cobrado';
+    const porPagar = visibles.filter((f) => !registroDelMes(f) && f.proximaFecha <= finMes);
+    const pagadas = visibles.filter((f) => registroDelMes(f));
+    const masAdelante = visibles.filter((f) => !registroDelMes(f) && f.proximaFecha > finMes);
+    const editar = (f: Ficha) =>
+      f.origen === 'suscripcion'
+        ? setSubForm({ actual: subs.find((x) => x.id === f.id) })
+        : setForm({ actual: fijos.find((p) => p.id === f.id), tipo: f.tipo });
+    const icono = (f: Ficha) =>
+      f.origen === 'suscripcion' ? (
+        <ServiceIcon id={f.servicioId} nombre={f.nombre} />
+      ) : (
+        <RecurrenteIcon
+          nombre={f.nombre}
+          tipo={f.tipo === 'ingreso' ? 'ingreso' : 'gasto'}
+          categoriaId={f.categoriaId}
+        />
+      );
+    const tarjeta = (f: Ficha, pendiente: boolean) => {
+      const vencido = pendiente && f.proximaFecha < hoy;
+      return (
+        <article
+          key={f.origen + f.id}
+          className="presu-ficha cuenta-ficha recur-ficha"
+          data-estado={vencido ? 'vencido' : pendiente ? 'pendiente' : 'despues'}
+        >
+          <button
+            type="button"
+            className="recur-ficha-tocar"
+            aria-label={`Editar ${f.nombre}`}
+            onClick={() => editar(f)}
+          />
+          <span className="cuenta-ficha-cima">
+            <span className="presu-ficha-icono recur-ficha-icono" aria-hidden="true">
+              {icono(f)}
+            </span>
+            <span className="presu-ficha-etiqueta">
+              {f.origen === 'suscripcion' ? 'Suscripción' : f.tipo === 'ingreso' ? 'Ingreso' : 'Pago fijo'} ·{' '}
+              {f.categoria}
+            </span>
+            <span className="cuenta-ficha-mes recur-ficha-cuando">
+              {vencido
+                ? `Venció el ${shortDate(f.proximaFecha)}`
+                : `${f.automatico ? 'Se apunta el' : 'Toca el'} ${shortDate(f.proximaFecha)}`}
+            </span>
+          </span>
+          <span className="presu-ficha-fila">
+            <span className="presu-ficha-nombre">{f.nombre}</span>
+            <span className="recur-ficha-precio">
+              <Cifra className="presu-ficha-cifra" cents={f.importe} />
+              <small>/{porPeriodo(f)}</small>
+            </span>
+          </span>
+          {!pendiente && (
+            <span className="cuenta-ficha-pie">
+              <span className="cuenta-ficha-ultimo">No toca este mes</span>
+            </span>
+          )}
+          {pendiente && (
+            <span className="cuenta-ficha-pie">
+              <span className="cuenta-ficha-ultimo">
+                {vencido
+                  ? `Sin ${esGasto ? 'pagar' : 'cobrar'} todavía`
+                  : `${esGasto ? 'Por pagar' : 'Por cobrar'} este mes`}
+              </span>
+              <button
+                type="button"
+                className="recur-ficha-hecho"
+                aria-label={`${verbo} ${f.nombre}`}
+                onClick={() => setPago(f)}
+              >
+                <Icon name="check" size={14} />
+                {verbo}
+              </button>
+            </span>
+          )}
+        </article>
+      );
+    };
+    const cabeza = (titulo: string, lista: Ficha[], cents: number) => (
+      <h2 className="recur-grupo">
+        <span>
+          {titulo} <small>{lista.length}</small>
+        </span>
+        <Cifra className="recur-grupo-cifra" cents={cents} />
+      </h2>
+    );
     return (
       <>
         <PageHeader
@@ -576,29 +672,42 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
             <button
               type="button"
               className="cuentas-nueva"
-              aria-label={tab === 'gasto' ? 'Nuevo pago fijo' : 'Nuevo ingreso'}
+              aria-label={esGasto ? 'Nuevo pago fijo' : 'Nuevo ingreso'}
               onClick={() => setForm({ tipo: tab })}
             >
               <Icon name="mas" size={20} />
             </button>
           }
         />
-        <section className="cuentas-cima" aria-label="Resumen de recurrentes">
+        <section className="cuentas-cima" aria-label="Este mes">
           <div className="cuentas-cima-fila">
-            <span>{tab === 'gasto' ? 'Pagas cada mes' : 'Cobras cada mes'}</span>
-            <span>Al año</span>
+            <span>{esGasto ? 'Te queda por pagar este mes' : 'Te queda por cobrar este mes'}</span>
+            <span>{verbo}</span>
           </div>
           <div className="cuentas-cima-fila cuentas-cima-cifras">
-            <Cifra className="cuentas-cifra" cents={fijoMes} />
-            <Cifra className="cuentas-cambio" cents={fijoMes * 12} />
+            <Cifra className="cuentas-cifra" cents={faltaMes} />
+            <Cifra className="cuentas-cambio" cents={hechoMes} />
           </div>
-          <p className="recur-proxima">
-            {proxima
-              ? `Próximo: ${proxima.nombre} · ${shortDate(proxima.proximaFecha)} · ${formatMoney(proxima.importe)}`
-              : tab === 'gasto'
-                ? 'Aún no tienes pagos fijos ni suscripciones.'
-                : 'Aún no tienes ingresos habituales.'}
-          </p>
+          {cuentaMes > 0 && (
+            <>
+              <div
+                className="metas-barra recur-barra"
+                role="progressbar"
+                aria-label={`Parte ${esGasto ? 'pagada' : 'cobrada'} este mes`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pctHecho}
+              >
+                <span style={{ width: `${pctHecho}%` }} />
+              </div>
+              <div className="metas-barra-pie">
+                <span>
+                  {hechasMes.length} de {hechasMes.length + pendientesMes.length} {esGasto ? 'pagados' : 'cobrados'}
+                </span>
+                <span>{pctHecho} %</span>
+              </div>
+            </>
+          )}
           <div className="informes-periodo">
             <Segmented
               block
@@ -617,19 +726,19 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
           </div>
         </section>
 
-        <section className="cuentas-mes" aria-label="Este mes">
+        <section className="cuentas-mes" aria-label="Lo fijo">
           <div>
-            <span>Pagado este mes</span>
-            <Cifra className="cuentas-mes-cifra" cents={pagadoMes} />
+            <span>{esGasto ? 'Pagas cada mes' : 'Cobras cada mes'}</span>
+            <Cifra className="cuentas-mes-cifra" cents={fijoMes} />
           </div>
           <div>
-            <span>Cobrado este mes</span>
-            <Cifra className="cuentas-mes-cifra" cents={cobradoMes} />
+            <span>Al año</span>
+            <Cifra className="cuentas-mes-cifra" cents={fijoMes * 12} />
           </div>
         </section>
 
         <section className="cuentas-hoja recur-hoja">
-          {tab === 'gasto' && fichas.some((f) => f.tipo === 'gasto') && (
+          {esGasto && fichas.some((f) => f.tipo === 'gasto') && (
             <div className="movs-tipos recur-tipos" role="group" aria-label="Qué pagos ver">
               {(
                 [
@@ -646,78 +755,66 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
           )}
           {!visibles.length ? (
             <div className="cuentas-vacio">
-              <strong>
-                {tab === 'gasto' ? 'Organiza tus pagos habituales' : 'Ten tus ingresos habituales a mano'}
-              </strong>
+              <strong>{esGasto ? 'Organiza tus pagos habituales' : 'Ten tus ingresos habituales a mano'}</strong>
               <span>Guarda una ficha con + y confirma cada cargo o abono cuando se produzca.</span>
             </div>
           ) : (
-            <div className="presu-pila cuentas-pila">
-              {visibles.map((f) => {
-                const ultimo = realizados.find((r) => r.origen === f.origen && r.recurrenteId === f.id);
-                const editar = () =>
-                  f.origen === 'suscripcion'
-                    ? setSubForm({ actual: subs.find((x) => x.id === f.id) })
-                    : setForm({ actual: fijos.find((p) => p.id === f.id), tipo: f.tipo });
-                return (
-                  <article key={f.origen + f.id} className="presu-ficha cuenta-ficha recur-ficha">
-                    <button
-                      type="button"
-                      className="recur-ficha-tocar"
-                      aria-label={`Editar ${f.nombre}`}
-                      onClick={editar}
-                    />
-                    <span className="cuenta-ficha-cima">
-                      <span className="presu-ficha-icono recur-ficha-icono" aria-hidden="true">
-                        {f.origen === 'suscripcion' ? (
-                          <ServiceIcon id={f.servicioId} nombre={f.nombre} />
-                        ) : (
-                          <RecurrenteIcon
-                            nombre={f.nombre}
-                            tipo={f.tipo === 'ingreso' ? 'ingreso' : 'gasto'}
-                            categoriaId={f.categoriaId}
-                          />
-                        )}
-                      </span>
-                      <span className="presu-ficha-etiqueta">
-                        {f.origen === 'suscripcion' ? 'Suscripción' : f.tipo === 'ingreso' ? 'Ingreso' : 'Pago fijo'} ·{' '}
-                        {f.categoria}
-                      </span>
-                      <span className="cuenta-ficha-mes">
-                        {!f.activo
-                          ? 'Pausado'
-                          : `${f.automatico ? 'Se apunta el' : 'Toca el'} ${shortDate(f.proximaFecha)}`}
-                      </span>
-                    </span>
-                    <span className="presu-ficha-fila">
-                      <span className="presu-ficha-nombre">{f.nombre}</span>
-                      <span className="recur-ficha-precio">
-                        <Cifra className="presu-ficha-cifra" cents={f.importe} />
-                        <small>/{porPeriodo(f)}</small>
-                      </span>
-                    </span>
-                    <span className="cuenta-ficha-pie">
-                      <span className="cuenta-ficha-ultimo">
-                        {ultimo
-                          ? `Último ${f.tipo === 'gasto' ? 'pago' : 'cobro'}: ${shortDate(mapMov.get(ultimo.movimientoId)!.fecha)}`
-                          : `Sin ${f.tipo === 'gasto' ? 'pagos' : 'cobros'} confirmados`}
-                      </span>
-                      {f.activo && (
+            <>
+              {porPagar.length > 0 && (
+                <section className="recur-seccion" aria-label={esGasto ? 'Por pagar' : 'Por cobrar'}>
+                  {cabeza(
+                    esGasto ? 'Por pagar' : 'Por cobrar',
+                    porPagar,
+                    porPagar.reduce((t, f) => t + f.importe, 0),
+                  )}
+                  <div className="presu-pila cuentas-pila">{porPagar.map((f) => tarjeta(f, true))}</div>
+                </section>
+              )}
+              {pagadas.length > 0 && (
+                <section className="recur-seccion" aria-label={`${verbo} este mes`}>
+                  {cabeza(
+                    `${verbo} este mes`,
+                    pagadas,
+                    pagadas.reduce((t, f) => t + (mapMov.get(registroDelMes(f)!.movimientoId)?.importe ?? 0), 0),
+                  )}
+                  <div className="recur-pagadas">
+                    {pagadas.map((f) => {
+                      const m = mapMov.get(registroDelMes(f)!.movimientoId)!;
+                      return (
                         <button
+                          key={f.origen + f.id}
                           type="button"
-                          className="recur-ficha-hecho"
-                          aria-label={`${f.tipo === 'gasto' ? 'Pagado' : 'Cobrado'} ${f.nombre}`}
-                          onClick={() => setPago(f)}
+                          className="recur-pagada"
+                          aria-label={`${f.nombre}, ${verbo.toLowerCase()} el ${shortDate(m.fecha)}`}
+                          onClick={() => setEditarMov(m)}
                         >
-                          <Icon name="check" size={14} />
-                          {f.tipo === 'gasto' ? 'Pagado' : 'Cobrado'}
+                          <span className="recur-pagada-check" aria-hidden="true">
+                            <Icon name="check" size={16} />
+                          </span>
+                          <span className="recur-pagada-texto">
+                            <b>{f.nombre}</b>
+                            <small>
+                              {verbo} el {shortDate(m.fecha)}
+                            </small>
+                          </span>
+                          <Cifra className="recur-pagada-cifra" cents={m.importe} />
                         </button>
-                      )}
-                    </span>
-                  </article>
-                );
-              })}
-            </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+              {masAdelante.length > 0 && (
+                <section className="recur-seccion" aria-label="Más adelante">
+                  {cabeza(
+                    'Más adelante',
+                    masAdelante,
+                    masAdelante.reduce((t, f) => t + f.importe, 0),
+                  )}
+                  <div className="presu-pila cuentas-pila">{masAdelante.map((f) => tarjeta(f, false))}</div>
+                </section>
+              )}
+            </>
           )}
           <div className="recur-acciones">
             <button type="button" className="metas-asignar" onClick={() => setSubForm({})}>
