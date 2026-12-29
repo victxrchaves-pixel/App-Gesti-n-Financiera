@@ -7,7 +7,10 @@
  *   1. copia el código de los widgets (src-tauri/ios-widget/NetoWidget) al proyecto,
  *   2. añade a project.yml el objetivo «NetoWidget» (una extensión de WidgetKit) y lo mete en la app,
  *   3. da a la app y al widget el mismo grupo de apps, por el que la app le pasa sus cifras,
- *   4. vuelve a generar el proyecto con XcodeGen.
+ *   4. copia la configuración de StoreKit de prueba (src-tauri/ios-storekit/Neto.storekit) y la pone
+ *      en el esquema de la app: al ejecutar desde Xcode, los planes salen de ese archivo y no del
+ *      App Store. No cambia nada en TestFlight ni en la App Store, que no usan el esquema.
+ *   5. vuelve a generar el proyecto con XcodeGen.
  *
  * Se puede ejecutar las veces que haga falta: deja el mismo resultado.
  * `--sin-xcodegen` solo cambia project.yml (para probarlo fuera de un Mac).
@@ -22,6 +25,8 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const apple = process.env.NETO_APPLE_DIR ?? join(raiz, 'src-tauri/gen/apple');
 const origen = join(raiz, 'src-tauri/ios-widget/NetoWidget');
 const GRUPO = 'group.es.neto.app';
+const STOREKIT = 'Neto.storekit';
+const origenStoreKit = join(raiz, 'src-tauri/ios-storekit', STOREKIT);
 const WIDGET = 'NetoWidget';
 
 function fallar(texto) {
@@ -106,10 +111,15 @@ if (!grupos)
   doc.setIn(ruta('entitlements', 'properties', 'com.apple.security.application-groups'), doc.createNode([GRUPO]));
 else if (!grupos.items.some((g) => String(g.value ?? g) === GRUPO)) grupos.add(GRUPO);
 
-writeFileSync(yml, doc.toString({ lineWidth: 0 }));
-console.log(`✓ project.yml: ${WIDGET} dentro de ${nombreApp}, con el grupo ${GRUPO}`);
+// 4. StoreKit de prueba, junto a project.yml y en el esquema de la app.
+cpSync(origenStoreKit, join(apple, STOREKIT));
+if (!isMap(doc.getIn(ruta('scheme')))) doc.setIn(ruta('scheme'), doc.createNode({}));
+doc.setIn(ruta('scheme', 'storeKitConfiguration'), STOREKIT);
 
-// 4. XcodeGen
+writeFileSync(yml, doc.toString({ lineWidth: 0 }));
+console.log(`✓ project.yml: ${WIDGET} dentro de ${nombreApp}, con el grupo ${GRUPO} y StoreKit de prueba`);
+
+// 5. XcodeGen
 if (process.argv.includes('--sin-xcodegen')) process.exit(0);
 const r = spawnSync('xcodegen', ['generate', '--spec', 'project.yml'], { cwd: apple, stdio: 'inherit' });
 if (r.error) fallar('No encuentro XcodeGen. Instálalo con «brew install xcodegen» y vuelve a ejecutar esto.');

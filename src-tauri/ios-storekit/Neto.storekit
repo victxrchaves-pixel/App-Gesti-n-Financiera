@@ -1,0 +1,105 @@
+{
+  "identifier": "5A1C0E2B",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "es_ES",
+    "_storefront": "ESP",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21590001",
+      "localizations": [],
+      "name": "Neto",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "winbackOffers": [],
+          "displayPrice": "6.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6759000001",
+          "introductoryOffer": {
+            "internalID": "6759000101",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P2W"
+          },
+          "localizations": [
+            {
+              "description": "Neto, pagando mes a mes",
+              "displayName": "Neto mensual",
+              "locale": "es_ES"
+            }
+          ],
+          "productID": "neto.mensual",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Neto mensual",
+          "subscriptionGroupID": "21590001",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "winbackOffers": [],
+          "displayPrice": "66.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6759000002",
+          "introductoryOffer": {
+            "internalID": "6759000102",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P2W"
+          },
+          "localizations": [
+            {
+              "description": "Neto, pagando el año",
+              "displayName": "Neto anual",
+              "locale": "es_ES"
+            }
+          ],
+          "productID": "neto.anual",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Neto anual",
+          "subscriptionGroupID": "21590001",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "winbackOffers": [],
+          "displayPrice": "41.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6759000003",
+          "introductoryOffer": {
+            "internalID": "6759000103",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P2W"
+          },
+          "localizations": [
+            {
+              "description": "Neto anual a precio de oferta",
+              "displayName": "Neto anual (oferta)",
+              "locale": "es_ES"
+            }
+          ],
+          "productID": "neto.anual.oferta",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Neto anual (oferta)",
+          "subscriptionGroupID": "21590001",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

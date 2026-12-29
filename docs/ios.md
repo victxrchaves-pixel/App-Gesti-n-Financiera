@@ -59,6 +59,30 @@ sabe de widgets, y este comando copia los iconos de Neto (`src-tauri/icons/ios`)
 widgets al proyecto de Xcode (`scripts/ios-widget.mjs`). Si el simulador sigue mostrando el
 icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`.
 
+### Probar los planes y la oferta sin App Store Connect
+
+`src-tauri/ios-storekit/Neto.storekit` hace de App Store de mentira con los tres planes y sus precios
+(6,99 € al mes, 66,99 € al año y la oferta de 41,99 €, todos con 14 días gratis). `npm run ios:preparar`
+lo pone en el esquema de la app, pero solo se usa cuando la app se abre **desde Xcode**:
+
+```bash
+npm run ios:preparar
+npm run tauri ios dev -- --open
+```
+
+Se abre Xcode: elige arriba tu iPhone o un simulador y pulsa ▶ (Run).
+
+- Para ver los planes hace falta una cuenta **sin** suscripción: crea una con otro email. Las cuentas
+  que ya existían tienen cortesía y entran sin ver los planes.
+- La hoja de compra es la de Apple, pero no cobra nada.
+- Después de comprar, Neto dirá que la suscripción aún no está configurada: es lo normal. Estas compras
+  de prueba solo valen dentro de Xcode y el servidor no las da por buenas. La compra de verdad se prueba
+  en la Fase 4, con TestFlight.
+- Para empezar de cero (borrar las compras y volver a tener la prueba gratis): en Xcode,
+  **Debug › StoreKit › Manage Transactions**, selecciónalas y bórralas.
+- Los precios se cambian abriendo `Neto.storekit` en Xcode. TestFlight y la App Store no usan este
+  archivo: allí mandan los precios de App Store Connect.
+
 ## 4. Qué comprobar en el iPhone
 
 - Arriba no se tapa nada con la muesca ni con la isla.
