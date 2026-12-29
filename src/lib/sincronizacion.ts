@@ -25,6 +25,7 @@ import {
   type NombreTabla,
 } from '../db/db';
 import { cifrarRegistro, descifrarRegistro } from './claves';
+import { comprobarSuscripcion, leerSuscripcion, mensajeSinAcceso, suscribirSuscripcion } from './suscripcion';
 import {
   claveLocal,
   cliente,
@@ -125,11 +126,18 @@ export const leerSync = () => estado;
 
 export const MENSAJE_SIN_CONEXION = 'Sin conexión: Neto está en modo lectura hasta que vuelva.';
 
+/** Sin suscripción, el servidor no deja guardar: se sabe antes de intentarlo. */
+const sinAcceso = () => {
+  const s = leerSuscripcion();
+  return s.cargada && !s.acceso;
+};
+
 /** Con la cuenta abierta, los cambios solo se aceptan cuando se pueden guardar en ella. */
 function actualizarBloqueo() {
   if (!activa) fijarBloqueo(null);
   else if (estado.sinConexion) fijarBloqueo(MENSAJE_SIN_CONEXION);
   else if (!descargada) fijarBloqueo('Un momento: todavía se están trayendo tus datos.');
+  else if (sinAcceso()) fijarBloqueo(mensajeSinAcceso());
   else fijarBloqueo(null);
 }
 
@@ -148,9 +156,19 @@ const LOTE_FILAS = 100;
 const LOTE_BYTES = 2_000_000;
 const PAGINA = 1000;
 
-async function comprobar<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> {
+/** Un error del servidor con su código de Postgres (p. ej. 42501: la regla no deja escribir). */
+class ErrorServidor extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
+async function comprobar<T>(p: PromiseLike<{ data: T; error: { message: string; code?: string } | null }>): Promise<T> {
   const { data, error } = await p;
-  if (error) throw new Error(error.message);
+  if (error) throw new ErrorServidor(error.message, error.code);
   return data;
 }
 
@@ -611,10 +629,17 @@ async function unaVuelta() {
       if (!(await reemplazarLocal(ctx.c, ctx.clave, ctx.userId))) return;
       descargada = true;
     } else await tirar(ctx.c, ctx.clave, ctx.userId);
-    await empujar(ctx.c, ctx.clave);
+    // Sin suscripción no se sube: lo pendiente espera a que vuelva (ver `iniciarSincronizacion`).
+    if (!sinAcceso()) await empujar(ctx.c, ctx.clave);
     fallos = 0;
     fijar({ fase: 'al-dia', error: null, ultima: new Date().toISOString(), lista: true, sinConexion: false });
   } catch (e) {
+    // La regla del servidor no deja guardar (42501): la suscripción ha terminado. No se reintenta
+    // sin parar; se vuelve a subir cuando haya acceso.
+    if (e instanceof ErrorServidor && e.code === '42501' && !(await comprobarSuscripcion())) {
+      fijar({ fase: 'error', error: mensajeSinAcceso(), lista: descargada, sinConexion: false });
+      return;
+    }
     // Un guardado rechazado puede ser que la cuenta se borró en otro dispositivo: entonces se sale.
     if (!esDeRed(e) && !(await cuentaSigue().catch(() => true))) return;
     fijar({ fase: 'error', error: mensaje(e), lista: descargada, sinConexion: esDeRed(e) });
@@ -725,6 +750,14 @@ export function iniciarSincronizacion() {
   if (iniciada || demo || !nubeDisponible) return;
   iniciada = true;
   escucharCambios((cambios) => void anotar(cambios));
+  // Al empezar o renovar la suscripción se desbloquea y se sube lo que esperaba.
+  let conAcceso = leerSuscripcion().acceso;
+  suscribirSuscripcion(() => {
+    actualizarBloqueo();
+    const ahora = leerSuscripcion().acceso;
+    if (ahora && !conAcceso && activa) void ciclo();
+    conAcceso = ahora;
+  });
   const revisar = () => {
     const { listo, userId, desbloqueada } = leerEstado();
     if (userId && desbloqueada) {

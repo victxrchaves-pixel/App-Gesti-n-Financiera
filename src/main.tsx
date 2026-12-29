@@ -13,11 +13,14 @@ import { demo } from './db/db';
 import { instalarHaptica } from './lib/haptica';
 import { hayRastroDeSesion, iniciar } from './lib/nube';
 import { iniciarSincronizacion } from './lib/sincronizacion';
+import { iniciarSuscripcion } from './lib/suscripcion';
 
 // Si volvemos del enlace del email, canjea el código cuanto antes (y recupera la sesión guardada).
 if (!demo && hayRastroDeSesion()) void iniciar();
 // Trae los datos de la cuenta en cuanto esté desbloqueada y sube cada cambio.
 iniciarSincronizacion();
+// Sigue la suscripción de la cuenta abierta (sin ella, Neto queda en modo lectura).
+iniciarSuscripcion();
 
 instalarHaptica();
 

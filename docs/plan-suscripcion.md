@@ -46,23 +46,53 @@ Probado:
   un aviso con un secreto inventado; con sesión responde que falta configurarla; la cuenta nueva lee pero no
   puede guardar ni darse acceso.
 
-**Ojo hasta la Fase 2:** una cuenta nueva no puede guardar nada y la app aún no lo explica; verá que no se
-guarda. Tus 3 cuentas no se ven afectadas.
+## Fase 2 — La app (hecha)
 
-## Fase 2 — La app
+**Cambio respecto al plan: la app compra con StoreKit 2 de Apple, sin el SDK de RevenueCat.**
+El SDK de RevenueCat para iOS carga archivos propios que, tal como Tauri une los plugins nativos a la
+app, no llegarían al iPhone: la app se cerraría al comprar. Así que la app habla directamente con Apple y
+RevenueCat se queda en el servidor:
 
-- **Plugin nativo `tauri-plugin-compras` para iOS** (Swift, con el SDK de RevenueCat): ver los planes con su precio, comprar, restaurar compras, consultar el estado y abrir «Gestionar suscripción».
-  - Se identifica en RevenueCat con el id de la cuenta de Supabase, nunca con el email.
-  - Lleva la clave pública de RevenueCat, que está hecha para ir en la app.
-- **Pantalla de suscripción**, después del registro y cada vez que no haya acceso:
-  - los dos planes con el precio que da Apple, en euros;
-  - «14 días gratis, luego X € al mes. Cancela cuando quieras desde los ajustes del iPhone»;
-  - «Restaurar compras» y enlaces a los términos y a la privacidad (Apple lo exige);
-  - en el Mac y en la web: «Suscríbete desde la app del iPhone» y un botón para volver a comprobar.
-- **Solo lectura al caducar**, con el mismo aviso que sin conexión pero con su propio texto y un botón para suscribirse.
-- **Ajustes → Suscripción:** el plan, cuándo se renueva o caduca, «Gestionar» y «Restaurar compras».
-- **Sincronización:** si el servidor rechaza un cambio por falta de suscripción, la app vuelve a comprobar el acceso en lugar de reintentar sin fin.
-- **Pruebas automáticas** de todo lo anterior.
+1. La app compra con StoreKit 2 y ata la compra a la cuenta de Neto (`appAccountToken` = el id de la
+   cuenta de Supabase; nunca el email).
+2. Manda la compra firmada por Apple a la función `revenuecat`, que la registra en RevenueCat a nombre
+   de la cuenta de la sesión (el id sale de la sesión, nunca de lo que manda la app).
+3. La función pregunta el estado a RevenueCat y guarda la fila. Desde ahí, RevenueCat sigue renovaciones,
+   bajas y pagos fallidos con los avisos de Apple, y el aviso (webhook) mantiene la fila al día.
+
+**Sin comprobar todavía:** el registro de la compra en RevenueCat (`POST /v1/receipts`) está hecho como lo
+hace el propio SDK de RevenueCat, pero desde aquí no se puede llegar a RevenueCat. Se confirma con la
+primera compra de prueba de la Fase 4; si hiciera falta un ajuste, es solo en la función, no en la app.
+
+Lo que hay:
+
+- **Plugin nativo `tauri-plugin-compras`** (`src-tauri/plugins/`, Swift con StoreKit 2): planes con el
+  precio de Apple y si queda prueba gratis, comprar, compras vigentes, restaurar, «Gestionar
+  suscripción» de Apple y abrir enlaces fuera. En el Mac y en la web no compra.
+- **Estado de la suscripción** (`src/lib/suscripcion.ts`): lee la fila de la cuenta, la misma regla que el
+  servidor (cortesía, o fecha de fin más un día), vuelve a mirar al caducar y al volver a la app, y
+  recupera en el iPhone una compra que no llegó a registrarse.
+- **Paso «Empieza tus 14 días gratis»** al final del alta, si la cuenta no tiene acceso:
+  - en el iPhone: anual y mensual con su precio, «14 días gratis, luego X al mes. Cancela cuando quieras
+    desde los ajustes del iPhone», «Restaurar compras» y las condiciones de uso;
+  - en el Mac y en la web: «La suscripción se hace desde la app de Neto en el iPhone» y «Ya me he suscrito».
+- **Solo lectura al caducar:** se ve todo; al guardar sale «Tu suscripción ha terminado: Neto está en modo
+  lectura hasta que la renueves», y abajo un aviso «Solo lectura · Renovar» que abre los planes.
+- **Ajustes → Suscripción:** plan, hasta cuándo, si se renueva o termina, pago fallido, «Gestionar
+  suscripción», «Restaurar compras» y, en el Mac y en la web, «Comprobar otra vez».
+- **Sincronización:** si el servidor rechaza un cambio por falta de suscripción, la app comprueba el
+  acceso, para y no reintenta; lo pendiente sube en cuanto vuelve el acceso.
+
+Probado:
+
+- Vitest: 411 pruebas. Nuevas: la regla de acceso y la situación de la suscripción, seguir a la cuenta,
+  registrar una compra, una compra de otra cuenta de Neto, la función sin configurar, la sincronización
+  sin acceso (no reintenta, bloquea, sube lo pendiente al renovar) y el filtro de compras de la función.
+- En el navegador contra el servidor real, con una cuenta de prueba (borrada después): el alta acaba en
+  los planes; con la prueba gratis se apunta un gasto y Ajustes dice «Prueba gratis»; caducada, otro
+  dispositivo ve los datos, no puede guardar y ve el aviso; renovada, se vuelve a apuntar y lo ve un
+  tercer dispositivo.
+- Sin probar aquí: la compra en el iPhone (Fase 4).
 
 ## Fase 3 — Lo que tienes que hacer tú
 
@@ -77,9 +107,15 @@ Las claves y los certificados no pasan nunca por el chat: cada uno se pega direc
    - conectarlo con App Store Connect (la clave de compras de Apple se sube directamente a RevenueCat);
    - un acceso llamado `neto` con los dos planes;
    - el aviso (webhook) hacia la función de Supabase, con la cabecera secreta.
-4. **Guardar en Supabase** la clave secreta de RevenueCat y la cabecera del aviso, como secretos de la función. Te diré dónde pegarlas.
-5. **Términos y privacidad:** Apple pide una política de privacidad. La redacto yo y la publicamos en la web de Neto. Para los términos vale el contrato estándar de Apple.
-6. **Firma de la app:** cambiar los certificados de GitHub por los de tu cuenta (`docs/ios.md`).
+4. **Avisos de Apple hacia RevenueCat:** en App Store Connect, la dirección de «App Store Server
+   Notifications» (versión 2) es la que da RevenueCat. Así RevenueCat se entera de renovaciones y bajas.
+5. **Guardar en Supabase**, como secretos de la función: la clave secreta de RevenueCat
+   (`REVENUECAT_SECRET_KEY`), la cabecera del aviso (`REVENUECAT_WEBHOOK_AUTH`) y la clave pública de la app
+   en RevenueCat (`REVENUECAT_APPLE_KEY`, la que empieza por `appl_`). Te diré dónde pegarlas.
+6. **Términos y privacidad:** Apple pide una política de privacidad. La redacto yo, la publicamos en la web
+   de Neto y su dirección va en `src/config/neto.config.ts`. Para los términos vale el contrato estándar de
+   Apple, que ya está enlazado.
+7. **Firma de la app:** cambiar los certificados de GitHub por los de tu cuenta (`docs/ios.md`).
 
 ## Fase 4 — Probar
 

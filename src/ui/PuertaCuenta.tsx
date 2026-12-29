@@ -1,4 +1,9 @@
 import { useState, type ReactNode } from 'react';
+import { useAjustes } from '../db/hooks';
+import { mensajeSinAcceso } from '../lib/suscripcion';
+import { Modal } from './Modal';
+import { Planes } from './Planes';
+import { useSuscripcion } from './useSuscripcion';
 import { cerrarSesion, nubeDisponible } from '../lib/nube';
 import { elegirDatos, sincronizarAhora } from '../lib/sincronizacion';
 import { CuentaFlujo, useFlujoAbierto } from './CuentaFlujo';
@@ -118,5 +123,34 @@ export function AvisoConexion() {
     <div className="aviso-conexion" role="status">
       Sin conexión · Solo lectura hasta que vuelva
     </div>
+  );
+}
+
+/**
+ * Sin suscripción (terminada, o nunca empezada) los datos se ven pero no se cambian: el servidor no
+ * deja guardar. Un aviso fijo lo dice y abre los planes.
+ */
+export function AvisoSuscripcion() {
+  const cuenta = useCuenta();
+  const sync = useSync();
+  const suscripcion = useSuscripcion();
+  const ajustes = useAjustes();
+  const [abierto, setAbierto] = useState(false);
+  // En el alta los planes ya salen como último paso.
+  if (!nubeDisponible || !cuenta.userId || !sync.lista || sync.sinConexion || !ajustes?.inicioCompletado) return null;
+  if (suscripcion.acceso || !suscripcion.cargada) return null;
+  const caducada = suscripcion.situacion === 'caducada';
+  return (
+    <>
+      <button type="button" className="aviso-conexion aviso-suscripcion" onClick={() => setAbierto(true)}>
+        Solo lectura · {caducada ? 'Renovar' : 'Suscribirme'}
+      </button>
+      {abierto && (
+        <Modal titulo={caducada ? 'Renueva tu suscripción' : 'Suscríbete a Neto'} onClose={() => setAbierto(false)}>
+          <p className="muted">{mensajeSinAcceso(suscripcion.situacion)}</p>
+          <Planes onListo={() => setAbierto(false)} />
+        </Modal>
+      )}
+    </>
   );
 }

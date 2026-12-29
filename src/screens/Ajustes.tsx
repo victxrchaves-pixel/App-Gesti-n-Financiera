@@ -1,6 +1,9 @@
 import { useDeslizarAtras } from '../ui/atras';
 import { db } from '../db/db';
 import { CuentaAjustes } from '../ui/CuentaAjustes';
+import { etiquetaSuscripcion, SuscripcionAjustes } from '../ui/SuscripcionAjustes';
+import { useSuscripcion } from '../ui/useSuscripcion';
+import { nubeDisponible } from '../lib/nube';
 import { newId } from '../lib/id';
 import { iniciarGuia } from '../ui/Guia';
 import { useEspacio } from '../ui/Espacio';
@@ -207,9 +210,20 @@ function BloqueCategorias({
 }
 
 type Seccion =
-  'perfil' | 'negocio' | 'inicio' | 'avisos' | 'fondo' | 'apariencia' | 'categorias' | 'seguridad' | 'copia' | 'datos';
+  | 'perfil'
+  | 'suscripcion'
+  | 'negocio'
+  | 'inicio'
+  | 'avisos'
+  | 'fondo'
+  | 'apariencia'
+  | 'categorias'
+  | 'seguridad'
+  | 'copia'
+  | 'datos';
 const SECCIONES: Seccion[] = [
   'perfil',
+  'suscripcion',
   'negocio',
   'inicio',
   'avisos',
@@ -307,6 +321,9 @@ export function Ajustes() {
   // En una subpágina, deslizar desde el borde izquierdo vuelve a la lista de Ajustes.
   useDeslizarAtras(volver, !!seccion);
   const cuenta = useCuenta();
+  const suscripcion = useSuscripcion();
+  // La demo no tiene cuenta ni suscripción.
+  const conSuscripcion = nubeDisponible && !!cuenta.userId;
   const yo = useIdentidad('personal');
   const ajustes = useAjustes();
   const estadoAvisos = useEstadoAvisos(ajustes);
@@ -437,6 +454,7 @@ export function Ajustes() {
   if (seccion) {
     const titulos: Record<Seccion, string> = {
       perfil: 'Tu perfil',
+      suscripcion: 'Suscripción',
       negocio: 'Tu negocio',
       inicio: 'Tu Inicio',
       avisos: 'Notificaciones',
@@ -485,6 +503,7 @@ export function Ajustes() {
               <CuentaAjustes />
             </>
           )}
+          {seccion === 'suscripcion' && <SuscripcionAjustes />}
           {seccion === 'negocio' && (
             <>
               <IdentidadNegocio />
@@ -670,6 +689,14 @@ export function Ajustes() {
         <Fila icono="negocio" titulo="Modo autónomo">
           <Switch activo={ajustes.autonomo} onChange={(v) => void cambiarAutonomo(v)} etiqueta="Modo autónomo" />
         </Fila>
+        {conSuscripcion && (
+          <Fila
+            icono="escudo"
+            titulo="Suscripción"
+            valor={etiquetaSuscripcion(suscripcion)}
+            onClick={() => abrir('suscripcion')}
+          />
+        )}
         <Fila icono="inicio" titulo="Tu Inicio" valor={prioridad?.titulo} onClick={() => abrir('inicio')} />
         <Fila icono="avisos" titulo="Notificaciones" valor={estadoAvisos} onClick={() => abrir('avisos')} />
         <label className="lista-fila">

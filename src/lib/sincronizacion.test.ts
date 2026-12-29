@@ -19,8 +19,14 @@ function servidor() {
     falloAlGuardar: null as { message: string } | null,
     /** La cuenta se ha borrado desde otro dispositivo. */
     cuentaBorrada: false,
+    /** La regla del servidor no deja guardar: la cuenta no tiene suscripción (error 42501). */
+    sinAcceso: false,
+    /** La fila propia de «suscripciones» que lee la app. */
+    suscripcion: null as Record<string, unknown> | null,
     cliente: {
-      from() {
+      from(tabla: string) {
+        if (tabla === 'suscripciones')
+          return { select: () => ({ maybeSingle: async () => ({ data: s.suscripcion, error: null }) }) };
         const filtros: ((f: Fila) => boolean)[] = [];
         const orden: [string, boolean][] = [];
         let rango: [number, number] | null = null;
@@ -50,6 +56,11 @@ function servidor() {
             s.peticiones++;
             if (s.falloAlGuardar) return { data: null, error: s.falloAlGuardar };
             if (s.cuentaBorrada) return { data: null, error: { message: 'violates foreign key constraint' } };
+            if (s.sinAcceso)
+              return {
+                data: null,
+                error: { message: 'new row violates row-level security policy', code: '42501' },
+              };
             for (const n of nuevas) {
               reloj += 1000;
               filas.set(`${n.tabla}/${n.id}`, { ...n, user_id: 'u1', actualizado: new Date(reloj).toISOString() });
@@ -111,6 +122,7 @@ async function dispositivo() {
   }));
   const dbm = await import('../db/db');
   const sync = await import('./sincronizacion');
+  const suscripcion = await import('./suscripcion');
   const repo = await import('../db/repo');
   await dbm.db.open();
   await sync._pruebas.sdb().open();
@@ -119,7 +131,7 @@ async function dispositivo() {
     Object.assign(sesion, { userId: null, desbloqueada: false });
     oyentes.forEach((f) => f());
   };
-  const d = { db: dbm.db, dbm, sync, repo, salir };
+  const d = { db: dbm.db, dbm, sync, suscripcion, repo, salir };
   abiertos.push(d);
   return d;
 }
@@ -127,6 +139,7 @@ type Disp = {
   db: import('../db/db').NetoDB;
   dbm: typeof import('../db/db');
   sync: typeof import('./sincronizacion');
+  suscripcion: typeof import('./suscripcion');
   repo: typeof import('../db/repo');
   salir: () => void;
 };
@@ -358,6 +371,39 @@ describe('datos solo en la cuenta', () => {
     expect(a.sync.leerSync().fase).toBe('apagada');
     expect(await a.db.cuentas.count()).toBe(0);
   });
+
+  it('sin suscripción el servidor no deja guardar: no se reintenta sin parar y lo pendiente sube al renovar', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    await a.sync.ciclo();
+    // Terminó ayer (y el día de margen ya pasó): el servidor rechaza lo nuevo.
+    const fila = { producto: 'neto.mensual', en_prueba: false, renovacion_cancelada: true };
+    srv.suscripcion = { ...fila, problema_pago: false, cortesia: false, activa_hasta: '2020-01-01T00:00:00Z' };
+    srv.sinAcceso = true;
+    await a.db.cuentas.update('c1', { nombre: 'Tras caducar' });
+    await esperar();
+    await a.sync.ciclo();
+    expect(a.suscripcion.leerSuscripcion()).toMatchObject({ cargada: true, acceso: false, situacion: 'caducada' });
+    expect(a.sync.leerSync()).toMatchObject({ fase: 'error', pendientes: 1, sinConexion: false });
+    expect(a.sync.leerSync().error).toMatch(/modo lectura/);
+    // Ni se reintenta solo, ni se puede seguir apuntando.
+    const peticiones = srv.peticiones;
+    await new Promise((r) => setTimeout(r, 3_300));
+    expect(srv.peticiones).toBe(peticiones);
+    await expect(a.db.cuentas.update('c1', { nombre: 'No' })).rejects.toThrow(/modo lectura/);
+    // Al renovar se desbloquea y sube lo que esperaba.
+    srv.sinAcceso = false;
+    srv.suscripcion = { ...srv.suscripcion, activa_hasta: '2999-01-01T00:00:00Z', renovacion_cancelada: false };
+    await a.suscripcion.comprobarSuscripcion();
+    await esperar();
+    await esperar();
+    expect(a.sync.leerSync()).toMatchObject({ fase: 'al-dia', pendientes: 0 });
+    const b = await dispositivo();
+    await abrir(b);
+    expect((await b.db.cuentas.get('c1'))?.nombre).toBe('Tras caducar');
+    await a.db.cuentas.update('c1', { nombre: 'Ya se puede' });
+  }, 10_000);
 
   it('salir de la cuenta desde la app vacía la memoria y para de subir', async () => {
     const a = await dispositivo();

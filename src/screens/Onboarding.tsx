@@ -23,6 +23,9 @@ import { CuentaFlujo } from '../ui/CuentaFlujo';
 import { preferenciasAvisos } from '../lib/avisos';
 import { comoLleganAvisos, estadoPermiso, pedirPermiso, type Permiso } from '../lib/notificaciones';
 import { useCuenta } from '../ui/useCuenta';
+import { useSuscripcion } from '../ui/useSuscripcion';
+import { Planes } from '../ui/Planes';
+import { comprobarSuscripcion } from '../lib/suscripcion';
 
 // Categorías con las que empieza la app, para enseñar el reparto antes de crearlas.
 const CATEGORIAS_INICIALES: Categoria[] = config.categoriasIniciales.gasto.map((c, i) => ({
@@ -36,7 +39,17 @@ const PLANTILLAS = config.presupuestos.plantillas.map((p) => ({ valor: p.id, tex
 const PAGOS_FIJOS = config.alta.pagosFijos;
 
 type Paso =
-  'nombre' | 'usos' | 'autonomo' | 'prioridad' | 'cuentas' | 'fijos' | 'presupuesto' | 'meta' | 'avisos' | 'listo';
+  | 'nombre'
+  | 'usos'
+  | 'autonomo'
+  | 'prioridad'
+  | 'cuentas'
+  | 'fijos'
+  | 'presupuesto'
+  | 'meta'
+  | 'avisos'
+  | 'listo'
+  | 'suscripcion';
 
 const WIDGET_TEXTO: Record<Widget, string> = {
   disponible: 'Disponible para gastar',
@@ -187,6 +200,9 @@ export function Onboarding() {
   const [creando, setCreando] = useState(false);
   const cuentaNube = useCuenta();
   const conCuentaNube = !!cuentaNube.userId && cuentaNube.desbloqueada;
+  // Sin suscripción no se puede guardar nada: los planes van justo antes de empezar.
+  const suscripcion = useSuscripcion();
+  const sinSuscripcion = suscripcion.cargada && !suscripcion.acceso;
   // La cuenta es obligatoria: los datos solo se guardan en ella.
   const [entrando, setEntrando] = useState(false);
 
@@ -212,6 +228,7 @@ export function Onboarding() {
   if (conPasoMeta) orden.push('meta');
   if (permisoAvisos && permisoAvisos !== 'no-disponible') orden.push('avisos');
   orden.push('listo');
+  if (sinSuscripcion || paso === 'suscripcion') orden.push('suscripcion');
   const indice = orden.indexOf(paso);
   const anterior = () => {
     setError(null);
@@ -331,6 +348,18 @@ export function Onboarding() {
       );
     setAvisos((a) => ({ ...a, activos: true }));
     siguiente();
+  };
+
+  /** «Empezar»: con suscripción (o cortesía) se guarda todo; sin ella, primero los planes. */
+  const empezar = async () => {
+    if (sinSuscripcion) return siguiente();
+    if (!suscripcion.cargada && cuentaNube.userId) {
+      setCreando(true);
+      const acceso = await comprobarSuscripcion();
+      setCreando(false);
+      if (!acceso) return setPaso('suscripcion');
+    }
+    await terminar();
   };
 
   const terminar = async () => {
@@ -888,6 +917,17 @@ export function Onboarding() {
         {errorVisible}
       </PasoAlta>
     );
+  } else if (paso === 'suscripcion') {
+    contenido = (
+      <PasoAlta
+        titulo={`Empieza tus ${config.suscripcion.diasGratis} días gratis`}
+        texto="Neto se paga con una suscripción. Tus datos se guardan cifrados en tu cuenta y los ves en todos tus dispositivos."
+        atras={anterior}
+      >
+        <Planes onListo={() => void terminar()} />
+        {errorVisible}
+      </PasoAlta>
+    );
   } else {
     // Vista previa de cómo quedará Inicio con lo que se ha contado.
     const widgets = ordenWidgets(perfil);
@@ -901,9 +941,9 @@ export function Onboarding() {
             : 'Así quedará tu Inicio. Puedes cambiarlo cuando quieras en Ajustes.'
         }
         atras={anterior}
-        accion={creando ? 'Preparando…' : 'Empezar'}
+        accion={creando ? 'Preparando…' : sinSuscripcion ? 'Continuar' : 'Empezar'}
         deshabilitada={creando}
-        onSubmit={() => void terminar()}
+        onSubmit={() => void empezar()}
       >
         <div className="alta-vista" aria-label="Vista previa de tu Inicio">
           <div className="alta-vista-hero">
