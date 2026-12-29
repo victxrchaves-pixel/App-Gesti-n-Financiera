@@ -178,7 +178,7 @@ export async function restaurarCompras(): Promise<'acceso' | 'sin-compras' | 'te
 }
 
 export const TEXTO_RESTAURAR = {
-  'sin-compras': 'Este Apple ID no tiene ninguna suscripción a Neto activa.',
+  'sin-compras': 'Este Apple ID no tiene ninguna suscripción a Neto activa ni el pago de por vida.',
   terminada: 'La suscripción de este Apple ID ya ha terminado.',
 } as const;
 

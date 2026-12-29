@@ -20,6 +20,9 @@ const plan = (producto: string | null) =>
       ? 'mensual'
       : null;
 
+/** El pago único: no se renueva ni se gestiona en las suscripciones de Apple. */
+const esDePorVida = (producto: string | null | undefined) => producto === config.suscripcion.planes.vida;
+
 /** Lo que sale a la derecha de la fila «Suscripción» en Ajustes. */
 export function etiquetaSuscripcion(s: EstadoSuscripcion): string | undefined {
   switch (s.situacion) {
@@ -28,6 +31,7 @@ export function etiquetaSuscripcion(s: EstadoSuscripcion): string | undefined {
     case 'prueba':
       return 'Prueba gratis';
     case 'activa': {
+      if (esDePorVida(s.fila?.producto)) return 'De por vida';
       const p = plan(s.fila?.producto ?? null);
       return p ? p[0].toUpperCase() + p.slice(1) : 'Activa';
     }
@@ -60,6 +64,8 @@ function resumen(s: EstadoSuscripcion): { titulo: string; texto: string } {
           : `Hasta el ${cuando}. Después empieza el plan${p ? ` ${p}` : ''}.`,
       };
     case 'activa':
+      if (esDePorVida(f?.producto))
+        return { titulo: 'Neto de por vida', texto: 'Pago único: no se renueva ni se te vuelve a cobrar.' };
       return {
         titulo: p ? `Plan ${p}` : 'Suscripción activa',
         texto: !cuando
@@ -91,6 +97,8 @@ export function SuscripcionAjustes() {
   const { titulo, texto } = resumen(s);
   const enApple = puedeComprar();
   const deApple = !!s.fila?.producto && !s.fila.cortesia;
+  // «Gestionar suscripción» no tiene sentido con el pago único: no hay nada que renovar ni cancelar.
+  const gestionable = deApple && !esDePorVida(s.fila?.producto);
 
   const accion = async (fn: () => Promise<void>) => {
     setOcupado(true);
@@ -146,7 +154,7 @@ export function SuscripcionAjustes() {
               {s.situacion === 'caducada' ? 'Renovar' : 'Suscribirme'}
             </button>
           )}
-          {enApple && deApple && (
+          {enApple && gestionable && (
             <button
               type="button"
               className="btn btn-secondary btn-sm"

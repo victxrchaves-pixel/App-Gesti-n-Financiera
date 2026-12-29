@@ -61,8 +61,9 @@ icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`
 
 ### Probar los planes y la oferta sin App Store Connect
 
-`src-tauri/ios-storekit/Neto.storekit` hace de App Store de mentira con los tres planes y sus precios
-(6,99 € al mes, 66,99 € al año y la oferta de 41,99 €, todos con 14 días gratis). `npm run ios:preparar`
+`src-tauri/ios-storekit/Neto.storekit` hace de App Store de mentira con los planes y sus precios
+(6,99 € al mes, 66,99 € al año y la oferta de 41,99 €, todos con 14 días gratis, y el pago de por vida de
+149,99 €). `npm run ios:preparar`
 lo pone en el esquema de la app, pero solo se usa cuando la app se abre **desde Xcode**:
 
 ```bash

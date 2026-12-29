@@ -930,7 +930,7 @@ export function Onboarding() {
     contenido = (
       <PasoAlta
         titulo={`Empieza tus ${config.suscripcion.diasGratis} días gratis`}
-        texto="Neto se paga con una suscripción. Tus datos se guardan cifrados en tu cuenta y los ves en todos tus dispositivos."
+        texto="Neto se paga con una suscripción o con un pago único. Tus datos se guardan cifrados en tu cuenta y los ves en todos tus dispositivos."
         atras={anterior}
         cerrar={hayOfertaAlCerrar() ? cerrarPlanes : undefined}
       >

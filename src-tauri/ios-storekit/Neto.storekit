@@ -1,7 +1,23 @@
 {
   "identifier": "5A1C0E2B",
   "nonRenewingSubscriptions": [],
-  "products": [],
+  "products": [
+    {
+      "displayPrice": "149.99",
+      "familyShareable": false,
+      "internalID": "6759000004",
+      "localizations": [
+        {
+          "description": "Neto para siempre, con un solo pago",
+          "displayName": "Neto de por vida",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "neto.vida",
+      "referenceName": "Neto de por vida",
+      "type": "NonConsumable"
+    }
+  ],
   "settings": {
     "_failTransactionsEnabled": false,
     "_locale": "es_ES",

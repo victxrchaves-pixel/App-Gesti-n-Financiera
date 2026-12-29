@@ -55,7 +55,12 @@ En App Store Connect → tu app → **Monetización → Suscripciones**:
      StoreKit de prueba (ver `docs/ios.md` › «Probar los planes y la oferta sin App Store Connect»).
    - **Nivel:** las tres en el mismo nivel del grupo.
 
-3. Las suscripciones nuevas se envían a revisión **junto con la primera versión de la app**, no solas.
+3. **El pago de por vida** no va en el grupo: en **Monetización → Compras dentro de la app → +**, elige
+   **No consumible**, nombre de referencia `Neto de por vida`, ID de producto `neto.vida`, precio
+   **149,99 €** (España como país base), su localización en español y la misma captura para la revisión.
+   No lleva prueba gratis: Apple no la permite en un pago único.
+4. Las suscripciones y el pago único nuevos se envían a revisión **junto con la primera versión de la
+   app**, no solos.
 
 ## 4. Avisos de Apple hacia RevenueCat, y RevenueCat
 
@@ -65,9 +70,9 @@ En App Store Connect → tu app → **Monetización → Suscripciones**:
    dentro de la app** (In-App Purchase), genera una clave y descarga el archivo `.p8` (solo se puede
    descargar una vez). En RevenueCat, en la configuración de la app, súbelo con su **Key ID** y el
    **Issuer ID** que salen en esa misma página de Apple. No lo mandes por el chat ni lo subas al repositorio.
-4. **Productos:** en RevenueCat → Product catalog → Products, añade (o importa) los tres:
-   `neto.mensual`, `neto.anual` y `neto.anual.oferta`.
-5. **Acceso (entitlement):** crea uno con el identificador exacto `neto` y asígnale los tres productos.
+4. **Productos:** en RevenueCat → Product catalog → Products, añade (o importa) los cuatro:
+   `neto.mensual`, `neto.anual`, `neto.anual.oferta` y `neto.vida`.
+5. **Acceso (entitlement):** crea uno con el identificador exacto `neto` y asígnale los cuatro productos.
    Las «Offerings» de RevenueCat no hacen falta: Neto no usa su SDK.
 6. **Avisos de Apple (App Store Server Notifications):** en la configuración de la app en RevenueCat sale
    una dirección para los avisos de Apple. Cópiala y pégala en App Store Connect → tu app → **Información

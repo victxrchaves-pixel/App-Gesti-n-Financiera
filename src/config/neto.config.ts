@@ -33,8 +33,11 @@ export const config = {
    * dispositivos. Los precios los pone Apple en cada país; aquí no se escriben.
    */
   suscripcion: {
-    /** Los productos de App Store Connect (grupo «Neto»), en el orden en que se enseñan. */
-    planes: { anual: 'neto.anual', mensual: 'neto.mensual' },
+    /**
+     * Los productos de App Store Connect, en el orden en que se enseñan. Anual y mensual son
+     * suscripciones del grupo «Neto»; `vida` es un pago único (compra no consumible), sin prueba gratis.
+     */
+    planes: { anual: 'neto.anual', mensual: 'neto.mensual', vida: 'neto.vida' },
     /**
      * El anual rebajado que solo se ofrece al cerrar los planes, una vez por sesión. Es un tercer
      * producto del mismo grupo de Apple, así que comparte la prueba gratis con los otros dos.

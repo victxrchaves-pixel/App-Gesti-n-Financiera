@@ -5,7 +5,7 @@
  * fila de `public.suscripciones` que el servidor usa para dejar guardar datos o no.
  */
 
-/** El acceso («entitlement») que abren los dos planes en RevenueCat. */
+/** El acceso («entitlement») que abren los planes y el pago único en RevenueCat. */
 export const ACCESO = 'neto';
 
 type Fecha = string | null | undefined;
@@ -26,6 +26,8 @@ export type Suscriptor = {
       billing_issues_detected_at?: Fecha;
     }
   >;
+  /** Las compras que no se renuevan, como el pago único de por vida. */
+  non_subscriptions?: Record<string, { is_sandbox?: boolean; purchase_date?: Fecha }[]>;
 };
 
 export type FilaSuscripcion = {
@@ -61,7 +63,11 @@ export function filaDesde(userId: string, s: Suscriptor | null | undefined, ahor
   if (!acceso) return vacia;
   const producto = typeof acceso.product_identifier === 'string' ? acceso.product_identifier.slice(0, 120) : null;
   const sub = producto ? s?.subscriptions?.[producto] : undefined;
-  // Sin fecha de fin es un acceso sin caducidad (p. ej., uno promocional dado desde RevenueCat).
+  const compras = producto ? s?.non_subscriptions?.[producto] : undefined;
+  const unica = Array.isArray(compras) && compras.length ? compras[compras.length - 1] : undefined;
+  // De dónde sale el entorno (pruebas o de verdad): la suscripción, o la compra del pago único.
+  const origen = sub ?? unica;
+  // Sin fecha de fin es un acceso sin caducidad: el pago único, o uno promocional dado desde RevenueCat.
   const sinFin = acceso.expires_date === null;
   const fin = Math.max(
     ...[acceso.expires_date, acceso.grace_period_expires_date, sub?.grace_period_expires_date]
@@ -75,7 +81,7 @@ export function filaDesde(userId: string, s: Suscriptor | null | undefined, ahor
     en_prueba: sub?.period_type === 'trial',
     renovacion_cancelada: !!sub?.unsubscribe_detected_at,
     problema_pago: !!sub?.billing_issues_detected_at,
-    entorno: sub ? (sub.is_sandbox ? 'pruebas' : 'produccion') : null,
+    entorno: origen ? (origen.is_sandbox ? 'pruebas' : 'produccion') : null,
   };
 }
 

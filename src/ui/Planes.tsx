@@ -110,6 +110,8 @@ function useCompra(onListo: () => void) {
 
 /** La letra pequeña de un plan: prueba gratis o no, y cómo cancelar. */
 function letra(plan: Plan) {
+  if (plan.periodo === 'vida')
+    return `Un solo pago de ${plan.precio}. No es una suscripción: no se renueva ni se vuelve a cobrar.`;
   const conPrueba = plan.elegible && !!plan.diasGratis;
   return (
     (conPrueba
@@ -119,7 +121,14 @@ function letra(plan: Plan) {
 }
 
 const textoBoton = (plan: Plan | null) =>
-  plan?.elegible && plan.diasGratis ? `Empezar ${plan.diasGratis} días gratis` : 'Suscribirme';
+  plan?.periodo === 'vida'
+    ? `Pagar ${plan.precio}`
+    : plan?.elegible && plan.diasGratis
+      ? `Empezar ${plan.diasGratis} días gratis`
+      : 'Suscribirme';
+
+const TITULO: Record<Plan['periodo'], string> = { año: 'Anual', mes: 'Mensual', vida: 'De por vida' };
+const ICONO = { año: 'calendario', mes: 'recurrentes', vida: 'ahorro' } as const;
 
 function PlanesApple({ onListo }: { onListo: () => void }) {
   const [lista, setLista] = useState<Plan[] | null>(null);
@@ -163,10 +172,14 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
             return (
               <Opcion
                 key={p.id}
-                icono={p.periodo === 'año' ? 'calendario' : 'recurrentes'}
-                titulo={p.periodo === 'año' ? 'Anual' : 'Mensual'}
+                icono={ICONO[p.periodo]}
+                titulo={TITULO[p.periodo]}
                 etiqueta={pct ? `−${pct} %` : undefined}
-                desc={`${p.precio} al ${p.periodo}${mes ? ` · ${mes} al mes` : ''}`}
+                desc={
+                  p.periodo === 'vida'
+                    ? `${p.precio} una sola vez · sin renovaciones`
+                    : `${p.precio} al ${p.periodo}${mes ? ` · ${mes} al mes` : ''}`
+                }
                 elegida={elegido === p.id}
                 onClick={() => setElegido(p.id)}
               />
@@ -301,8 +314,8 @@ function DesdeElIPhone({ onListo }: { onListo: () => void }) {
     <div className="planes">
       <p className="onboarding-text">
         {yaSuscrito
-          ? 'La suscripción se renueva desde la app de Neto en el iPhone, mensual o anual. '
-          : `La suscripción se hace desde la app de Neto en el iPhone: ${DIAS} días gratis y luego mensual o anual. `}
+          ? 'La suscripción se renueva desde la app de Neto en el iPhone: mensual, anual o de por vida. '
+          : `La suscripción se hace desde la app de Neto en el iPhone: ${DIAS} días gratis y luego mensual o anual, o un pago único de por vida. `}
         Después se abre también aquí, con esta misma cuenta.
       </p>
       {aviso && (

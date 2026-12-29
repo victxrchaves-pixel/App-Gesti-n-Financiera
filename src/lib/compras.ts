@@ -20,8 +20,9 @@ export interface Plan {
   importe: number;
   /** Código ISO de la moneda del App Store de esta persona (p. ej. «EUR»). */
   moneda: string;
-  periodo: 'mes' | 'año';
-  /** Días de la prueba gratis del plan, o null si no la tiene. */
+  /** «vida»: el pago único, que no se renueva. */
+  periodo: 'mes' | 'año' | 'vida';
+  /** Días de la prueba gratis del plan, o null si no la tiene (el pago único nunca la tiene). */
   diasGratis: number | null;
   /** Si este Apple ID aún puede usar la prueba gratis (no la ha usado antes). */
   elegible: boolean;
@@ -96,7 +97,7 @@ export function alMes(plan: Plan): string | null {
 /** Compra un plan atado a la cuenta de Neto (Apple guarda el id de la cuenta en la compra). */
 export const comprar = (id: IdPlan, cuenta: string) => invocar<ResultadoCompra>('comprar', { id, cuenta });
 
-/** Las suscripciones vivas de este Apple ID, sin preguntar nada. */
+/** Las compras vivas de este Apple ID (suscripciones y pago único), sin preguntar nada. */
 export const vigentes = async () => (await invocar<{ transacciones: string[] }>('vigentes')).transacciones;
 
 /** «Restaurar compras»: puede pedir la contraseña del Apple ID. Lanza «cancelado» si se cancela. */

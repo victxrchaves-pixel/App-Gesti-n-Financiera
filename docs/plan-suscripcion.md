@@ -14,11 +14,18 @@ Decisiones tomadas:
 | Mensual          | `neto.mensual`      | 6,99 € al mes                  | —                        |
 | Anual            | `neto.anual`        | 66,99 € al año (5,58 € al mes) | −20 %                    |
 | Oferta al cerrar | `neto.anual.oferta` | 41,99 € al año (3,49 € al mes) | −50 %                    |
+| De por vida      | `neto.vida`         | 149,99 € una sola vez          | —                        |
 
-Los tres llevan 14 días gratis. Están en el mismo grupo de Apple, así que la prueba gratis se da una
+Las tres suscripciones llevan 14 días gratis. Están en el mismo grupo de Apple, así que la prueba gratis se da una
 sola vez por persona, sea cual sea el plan, y se puede pasar de uno a otro sin pagar dos veces. La
 oferta se renueva siempre a 41,99 €. Los porcentajes y el precio al mes los calcula la app con los
 precios de Apple: si cambian en App Store Connect, la app los enseña bien sin tocarla.
+
+El pago de por vida es una compra no consumible, no una suscripción: Apple no deja ponerle prueba
+gratis, así que se paga en el momento, y no se renueva. Sale como tercera opción en los planes (en el
+alta, en «Renovar» y en Ajustes). En RevenueCat abre el mismo acceso `neto`, sin fecha de fin, y el
+servidor lo guarda como acceso para siempre. Si alguien con una suscripción en marcha lo compra, Apple
+no cancela la suscripción: tiene que cancelarla desde los ajustes del iPhone.
 
 Cómo funciona la oferta:
 
@@ -128,10 +135,10 @@ política de privacidad en [`public/privacidad.html`](../public/privacidad.html)
    - firmar el acuerdo de apps de pago y añadir tu banco y tus datos fiscales;
    - pedir el programa para pequeños desarrolladores (comisión del 15 % en lugar del 30 %);
    - registrar el identificador de la app `es.neto.app` a tu nombre.
-2. **Crear la suscripción:** un grupo «Neto» con los tres planes de la tabla de precios (`neto.mensual`, `neto.anual` y `neto.anual.oferta`), cada uno con una oferta introductoria de 2 semanas gratis y su precio.
+2. **Crear la suscripción:** un grupo «Neto» con los tres planes de la tabla de precios (`neto.mensual`, `neto.anual` y `neto.anual.oferta`), cada uno con una oferta introductoria de 2 semanas gratis y su precio; y, aparte, la compra no consumible `neto.vida` a 149,99 €.
 3. **Crear el proyecto en RevenueCat:**
    - conectarlo con App Store Connect (la clave de compras de Apple se sube directamente a RevenueCat);
-   - un acceso llamado `neto` con los tres planes;
+   - un acceso llamado `neto` con los tres planes y el pago de por vida;
    - el aviso (webhook) hacia la función de Supabase, con la cabecera secreta.
 4. **Avisos de Apple hacia RevenueCat:** en App Store Connect, la dirección de «App Store Server
    Notifications» (versión 2) es la que da RevenueCat. Así RevenueCat se entera de renovaciones y bajas.

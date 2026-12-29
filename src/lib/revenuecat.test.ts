@@ -91,6 +91,27 @@ describe('función revenuecat: estado de la suscripción', () => {
     expect(f.activa_hasta).toBe('infinity');
   });
 
+  it('el pago único de por vida: acceso sin fin, sin prueba ni renovación, con su entorno', () => {
+    const f = filaDesde(
+      ID,
+      {
+        entitlements: { neto: { expires_date: null, product_identifier: 'neto.vida' } },
+        non_subscriptions: { 'neto.vida': [{ is_sandbox: true, purchase_date: '2026-12-29T09:00:00Z' }] },
+        // Una suscripción mensual anterior, ya caducada, no cambia nada.
+        subscriptions: { 'neto.mensual': { expires_date: '2026-11-01T00:00:00Z', period_type: 'normal' } },
+      },
+      ahora,
+    );
+    expect(f).toMatchObject({
+      activa_hasta: 'infinity',
+      producto: 'neto.vida',
+      en_prueba: false,
+      renovacion_cancelada: false,
+      problema_pago: false,
+      entorno: 'pruebas',
+    });
+  });
+
   it('del aviso solo salen ids de cuentas de Neto, sin repetir', () => {
     expect(
       usuariosDelAviso({

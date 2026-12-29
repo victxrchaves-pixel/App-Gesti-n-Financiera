@@ -46,6 +46,19 @@ class ComprasPlugin: Plugin {
         let productos = try await Product.products(for: args.ids)
         var planes: [JsonObject] = []
         for p in productos {
+          // El pago único (no consumible): sin periodo ni prueba gratis.
+          if p.type == .nonConsumable {
+            planes.append([
+              "id": p.id,
+              "precio": p.displayPrice,
+              "importe": NSDecimalNumber(decimal: p.price).doubleValue,
+              "moneda": p.priceFormatStyle.currencyCode,
+              "periodo": "vida",
+              "diasGratis": NSNull(),
+              "elegible": false,
+            ])
+            continue
+          }
           guard let sub = p.subscription else { continue }
           var diasGratis: Int? = nil
           if let oferta = sub.introductoryOffer, oferta.paymentMode == .freeTrial {
@@ -105,7 +118,7 @@ class ComprasPlugin: Plugin {
     }
   }
 
-  /// Las suscripciones vivas de este Apple ID, sin preguntar nada a la persona.
+  /// Las compras vivas de este Apple ID (suscripciones y pago único), sin preguntar nada a la persona.
   @objc public func vigentes(_ invoke: Invoke) throws {
     Task { invoke.resolve(["transacciones": await Self.vivas()]) }
   }
@@ -159,7 +172,8 @@ class ComprasPlugin: Plugin {
   private static func vivas() async -> [String] {
     var jws: [String] = []
     for await resultado in Transaction.currentEntitlements {
-      if case .verified(let t) = resultado, t.productType == .autoRenewable {
+      // Las devueltas (reembolsos) ya no salen aquí: Apple las quita de `currentEntitlements`.
+      if case .verified(let t) = resultado, t.productType == .autoRenewable || t.productType == .nonConsumable {
         jws.append(resultado.jwsRepresentation)
       }
     }
