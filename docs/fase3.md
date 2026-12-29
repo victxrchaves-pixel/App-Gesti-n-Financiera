@@ -96,9 +96,10 @@ Cuando estén, dímelo. Desde aquí compruebo que la función ya no responde «s
 
 ## 6. Privacidad y ficha de la App Store
 
-1. **Política de privacidad:** el borrador está en `docs/privacidad-borrador.md`. Hace falta tu nombre
-   (o el de tu empresa) y un email de contacto para publicarla; entonces la publico en la web de Neto y
-   enlazo su dirección en la app y en la ficha.
+1. **Política de privacidad:** ya está publicada en
+   `https://victxrchaves-pixel.github.io/App-Gesti-n-Financiera/privacidad.html` (el archivo es
+   `public/privacidad.html`) y enlazada en la pantalla de planes. Pega esa dirección en App Store Connect →
+   tu app → **Privacidad de la app → URL de la política de privacidad**.
 2. **Condiciones de uso:** en la descripción de la app, añade al final
    `Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`
    (Apple lo pide en las apps con suscripción).

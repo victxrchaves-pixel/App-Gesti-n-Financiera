@@ -122,7 +122,7 @@ Probado:
 
 Las claves y los certificados no pasan nunca por el chat: cada uno se pega directamente donde va.
 Los pasos detallados, pantalla por pantalla, están en [`docs/fase3.md`](fase3.md), y el borrador de la
-política de privacidad en [`docs/privacidad-borrador.md`](privacidad-borrador.md).
+política de privacidad en [`public/privacidad.html`](../public/privacidad.html).
 
 1. **Crear tu cuenta de desarrollador de Apple** (99 € al año) y, en App Store Connect:
    - firmar el acuerdo de apps de pago y añadir tu banco y tus datos fiscales;
@@ -138,8 +138,8 @@ política de privacidad en [`docs/privacidad-borrador.md`](privacidad-borrador.m
 5. **Guardar en Supabase**, como secretos de la función: la clave secreta de RevenueCat
    (`REVENUECAT_SECRET_KEY`), la cabecera del aviso (`REVENUECAT_WEBHOOK_AUTH`) y la clave pública de la app
    en RevenueCat (`REVENUECAT_APPLE_KEY`, la que empieza por `appl_`). Te diré dónde pegarlas.
-6. **Términos y privacidad:** Apple pide una política de privacidad. La redacto yo, la publicamos en la web
-   de Neto y su dirección va en `src/config/neto.config.ts`. Para los términos vale el contrato estándar de
+6. **Términos y privacidad:** hecho. La política está en `public/privacidad.html`, se publica con la web
+   y su dirección va en `src/config/neto.config.ts`. Para los términos vale el contrato estándar de
    Apple, que ya está enlazado.
 7. **Firma de la app:** cambiar los certificados de GitHub por los de tu cuenta (`docs/ios.md`).
 

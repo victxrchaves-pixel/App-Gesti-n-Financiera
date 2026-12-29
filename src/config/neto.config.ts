@@ -44,8 +44,8 @@ export const config = {
     diasGratis: 14,
     /** Condiciones de uso: las estándar de Apple. */
     condiciones: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
-    /** Política de privacidad (se publica en la web de Neto en la Fase 3; vacía, no se enlaza). */
-    privacidad: '',
+    /** Política de privacidad: public/privacidad.html, publicada con la web. */
+    privacidad: 'https://victxrchaves-pixel.github.io/App-Gesti-n-Financiera/privacidad.html',
   },
 
   moneda: {
