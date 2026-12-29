@@ -341,6 +341,64 @@ amex|American Express|americanexpress||american express,amex||
 traderepublic|Trade Republic||#000000|trade republic||TR
 myinvestor|MyInvestor||#00C389|myinvestor,my investor||MI
 indexa|Indexa Capital||#0055A4|indexa capital,indexa||I
+bitcoin|Bitcoin|bitcoin||bitcoin,btc||
+ethereum|Ethereum|ethereum||ethereum,ether,eth||
+solana|Solana|solana||solana||
+xrp|XRP|xrp||xrp,ripple||
+bnb|BNB||#F0B90B|bnb,binance coin||
+cardano|Cardano|cardano||cardano||
+dogecoin|Dogecoin|dogecoin||dogecoin,doge||
+tether|Tether (USDT)|tether||tether,usdt||
+usdc|USD Coin||#2775CA|usdc,usd coin||
+polkadot|Polkadot|polkadot||polkadot||
+litecoin|Litecoin|litecoin||litecoin,ltc||
+avalanche|Avalanche||#E84142|avalanche,avax||
+chainlink|Chainlink|chainlink||chainlink||
+polygon|Polygon|polygon||polygon,matic||
+tron|TRON||#FF060A|tron,trx||
+shiba|Shiba Inu||#FFA409|shiba inu,shib||
+toncoin|Toncoin|ton||toncoin||
+stellar|Stellar|stellar||stellar,xlm||
+monero|Monero|monero||monero,xmr||
+pepe|Pepe||#3D8130|pepe coin,pepecoin||
+sui|Sui|sui||sui network|sui|
+near|NEAR|near||near protocol||
+cosmos|Cosmos||#2E3148|cosmos atom,cosmos hub||
+cryptocom|Crypto.com||#002D74|crypto com,cryptocom||
+bit2me|Bit2Me||#0046FF|bit2me||B2M
+bitvavo|Bitvavo||#0035FF|bitvavo||B
+kucoin|KuCoin|kucoin||kucoin||
+okx|OKX|okx||okx||
+bybit|Bybit||#F7A600|bybit||
+bitget|Bitget||#00C2D1|bitget||
+ledger|Ledger||#000000|ledger live,ledger nano,ledger com|ledger|
+trezor|Trezor|trezor||trezor||
+metamask|MetaMask||#F6851B|metamask||
+uphold|Uphold|uphold||uphold||
+robinhood|Robinhood|robinhood||robinhood||
+interactivebrokers|Interactive Brokers||#D81222|interactive brokers,ibkr||IB
+xtb|XTB||#E30613|xtb||XTB
+scalable|Scalable Capital||#1A1A1A|scalable capital||SC
+freedom24|Freedom24||#00A651|freedom24,freedom 24||F24
+lightyear|Lightyear||#000000|lightyear||L
+trading212|Trading 212||#0FA4E5|trading 212,trading212||212
+plus500|Plus500||#0E3E8A|plus500||+500
+ig|IG||#E62228|ig markets,ig com||IG
+saxo|Saxo Bank||#003A70|saxo bank,saxo||S
+finizens|Finizens||#00B39F|finizens||F
+inbestme|inbestMe||#1E1E5A|inbestme||iM
+renta4|Renta 4||#E30613|renta 4,renta4||R4
+selfbank|Self Bank||#FF6600|self bank,selfbank||SB
+vanguard|Vanguard||#96151D|vanguard,vwce||V
+blackrock|BlackRock||#000000|blackrock,ishares||
+fidelity|Fidelity||#368727|fidelity||F
+amundi|Amundi||#00205B|amundi||A
+mintos|Mintos||#00B3A4|mintos||M
+urbanitae|Urbanitae||#FF5A36|urbanitae||U
+housers|Housers||#00B2A9|housers||H
+bondora|Bondora||#00A6DE|bondora||B
+nvidia|NVIDIA|nvidia||nvidia,nvda||
+spdr|SPDR||#0057A8|spdr,state street||SPDR
 etoro|eToro||#13C636|etoro||e
 degiro|DEGIRO||#00A2E1|degiro||D
 coinbase|Coinbase|coinbase||coinbase||

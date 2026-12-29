@@ -10,8 +10,8 @@ import { parseDecimal, valorInversion } from '../lib/investments';
 import { cargarCotizaciones, fechaPrecio, precioAntiguo, type Cotizacion } from '../lib/quotes';
 import { PageHeader } from '../layout/Shell';
 import { Icon } from '../ui/Icon';
-import { CategoryIcon } from '../ui/CategoryIcon';
 import { InversionDetalle } from '../ui/InversionDetalle';
+import { InversionIcon } from '../ui/InversionIcon';
 import { Sparkline } from '../ui/Sparkline';
 import { historialEnRango } from '../lib/mercado';
 
@@ -510,7 +510,12 @@ export function Inversiones() {
             >
               <span className="cuenta-ficha-cima">
                 <span className="presu-ficha-icono inv-ficha-icono" aria-hidden="true">
-                  <CategoryIcon icono={ICONO_TIPO[i.tipo] ?? 'inversion'} color={COLORES_INVERSION[i.tipo]} size={34} />
+                  <InversionIcon
+                    inversion={i}
+                    icono={ICONO_TIPO[i.tipo] ?? 'inversion'}
+                    color={COLORES_INVERSION[i.tipo]}
+                    size={34}
+                  />
                 </span>
                 <span className="presu-ficha-etiqueta">
                   {tipo} · {i.activoId ? 'Cotización' : 'Manual'}

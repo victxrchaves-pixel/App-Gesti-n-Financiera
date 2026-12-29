@@ -14,7 +14,7 @@ import {
 import { formatMoney, formatPrecio } from '../lib/money';
 import type { Cotizacion } from '../lib/quotes';
 import { fechaPrecio } from '../lib/quotes';
-import { CategoryIcon } from './CategoryIcon';
+import { InversionIcon } from './InversionIcon';
 import { Modal } from './Modal';
 import { Segmented } from './Segmented';
 import { ValueChart } from './ValueChart';
@@ -61,7 +61,7 @@ export function InversionDetalle({
     <Modal titulo={inversion.nombre} onClose={onClose}>
       <div className="modal-body inv-detail">
         <div className="inv-detail-head">
-          <CategoryIcon icono={icono} color={color} size={46} />
+          <InversionIcon inversion={inversion} icono={icono} color={color} size={46} />
           <div>
             <div className="muted">
               {cotizacion ? `${cotizacion.simbolo} · ${cotizacion.fuente}` : 'Valoración manual'}

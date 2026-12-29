@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARCAS, marcaPorId, reconocerMarca } from './marcas';
+import { MARCAS, marcaDeInversion, marcaPorId, reconocerMarca, simboloDivisa } from './marcas';
 import { SERVICIOS } from './services';
 
 const id = (texto: string | null) => reconocerMarca(texto)?.id ?? null;
@@ -35,6 +35,30 @@ describe('marcas', () => {
     expect(id('Mango')).toBe('mango');
     expect(id('Batido de mango')).toBeNull();
     expect(id('Cena el día de Reyes')).toBeNull();
+  });
+  it('reconoce criptomonedas, exchanges y brókers sin confundir palabras corrientes', () => {
+    expect(id('Compra BTC')).toBe('bitcoin');
+    expect(id('Bitcoin')).toBe('bitcoin');
+    expect(id('ETH')).toBe('ethereum');
+    expect(id('Solana')).toBe('solana');
+    expect(id('Ingreso en Binance')).toBe('binance');
+    expect(id('Crypto.com')).toBe('cryptocom');
+    expect(id('Trade Republic')).toBe('traderepublic');
+    expect(id('Interactive Brokers')).toBe('interactivebrokers');
+    expect(id('Día de sol en la playa')).toBeNull();
+    expect(id('Bizum a Pepe')).toBe('bizum');
+    expect(id('Pepe')).toBeNull();
+  });
+  it('pone marca a las inversiones por su activo o por su nombre', () => {
+    expect(marcaDeInversion({ activoId: 'bitcoin', nombre: 'Mis BTC' })?.id).toBe('bitcoin');
+    expect(marcaDeInversion({ activoId: 'GOOGL', nombre: 'Alphabet' })?.id).toBe('google');
+    expect(marcaDeInversion({ activoId: 'VWCE.DE', nombre: 'Vanguard FTSE All-World ETF' })?.id).toBe('vanguard');
+    expect(marcaDeInversion({ activoId: null, nombre: 'Ethereum en Ledger' })?.id).toBe('ethereum');
+    expect(marcaDeInversion({ activoId: 'USD', nombre: 'Dólar estadounidense' })).toBeNull();
+    expect(marcaDeInversion({ activoId: null, nombre: 'Piso de alquiler' })).toBeNull();
+    expect(simboloDivisa('USD')).toBe('$');
+    expect(simboloDivisa('GBP')).toBe('£');
+    expect(simboloDivisa(null)).toBeNull();
   });
   it('no inventa marcas', () => {
     expect(id('Gimnasio')).toBeNull();

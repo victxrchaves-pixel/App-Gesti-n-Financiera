@@ -67,3 +67,35 @@ export function reconocerMarca(texto: string | null | undefined): Marca | null {
 }
 
 export const marcaPorId = (id: string | null | undefined): Marca | null => (id ? (POR_ID.get(id) ?? null) : null);
+
+// Activos del catálogo de cotizaciones cuyo nombre no basta para reconocer la marca («Alphabet» es Google).
+const MARCA_DE_ACTIVO: Record<string, string> = {
+  AAPL: 'apple',
+  MSFT: 'microsoft',
+  NVDA: 'nvidia',
+  GOOGL: 'google',
+  GOOG: 'google',
+  AMZN: 'amazon',
+  META: 'meta',
+  TSLA: 'tesla',
+  NFLX: 'netflix',
+  SPY: 'spdr',
+  'VWCE.DE': 'vanguard',
+};
+
+/** La marca de una inversión: por su activo cotizado o, si es manual, por su nombre («Bitcoin», «Fondo Vanguard»). */
+export function marcaDeInversion(i: { activoId: string | null; nombre: string }): Marca | null {
+  if (i.activoId) {
+    const id = MARCA_DE_ACTIVO[i.activoId] ?? i.activoId;
+    const marca = marcaPorId(id);
+    if (marca) return marca;
+  }
+  return reconocerMarca(i.nombre);
+}
+
+const SIMBOLO_DIVISA: Record<string, string> = { USD: '$', GBP: '£', JPY: '¥', CHF: 'Fr', CNY: '¥', EUR: '€' };
+
+/** El símbolo de una divisa del catálogo («$» para USD), o null si no lo tiene. */
+export function simboloDivisa(activoId: string | null): string | null {
+  return (activoId && SIMBOLO_DIVISA[activoId]) || null;
+}

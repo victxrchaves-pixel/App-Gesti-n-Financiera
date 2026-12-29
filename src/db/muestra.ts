@@ -7,6 +7,7 @@ import { crearFactura, cobrarFactura } from './facturas';
 import { crearGastoNegocio } from './gastosNegocio';
 import { contacto, propuesta } from './comercial';
 import { todayISO, addDays } from '../lib/dates';
+import { guardarInversion } from './finance';
 import { CATEGORIAS_GASTO } from '../lib/gastosNegocio';
 export async function muestra() {
   await db.transaction('rw', db.tables, async () => {
@@ -111,6 +112,18 @@ export async function muestra() {
       cuentaId,
       nota: '',
     });
+    for (const [nombre, tipo, activoId, cantidad, coste, precioEUR] of [
+      ['Bitcoin', 'cripto', 'bitcoin', 0.042, 210000, 88000],
+      ['Ethereum', 'cripto', 'ethereum', 0.9, 260000, 3100],
+      ['Apple', 'accion', 'AAPL', 12, 190000, 205],
+      ['Vanguard FTSE All-World ETF', 'fondo', 'VWCE.DE', 40, 420000, 128],
+      ['Dólares del viaje', 'divisa', 'USD', 600, 54000, 0.92],
+    ] as const)
+      await guardarInversion(
+        { nombre, tipo, activoId, cantidad, coste, precioEUR, precioFecha: hoy, fuente: 'Demo', nota: '' },
+        undefined,
+        db,
+      );
     await db.suscripciones.add({
       id: 'demo',
       nombre: 'Diseño Pro',
