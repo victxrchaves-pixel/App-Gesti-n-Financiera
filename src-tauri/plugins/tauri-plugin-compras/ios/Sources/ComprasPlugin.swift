@@ -19,8 +19,10 @@ class ComprarArgs: Decodable {
   let cuenta: String
 }
 
+// Tauri compila los plugins para iOS 13; StoreKit 2 es de iOS 15. La app pide iOS 16 como mínimo.
 /// La suscripción de Neto con StoreKit 2, sin SDK de terceros. La app no decide quién paga: manda
 /// las compras firmadas por Apple (JWS) a la función `revenuecat`, que las registra en RevenueCat.
+@available(iOS 15.0, macOS 12.0, *)
 class ComprasPlugin: Plugin {
   private var escucha: Task<Void, Never>?
 
@@ -173,7 +175,13 @@ class ComprasPlugin: Plugin {
   }
 }
 
+/// Solo para compilar por debajo de iOS 15, donde no hay StoreKit 2: no tiene órdenes.
+class SinCompras: Plugin {}
+
 @_cdecl("init_plugin_compras")
 func initPlugin() -> Plugin {
-  return ComprasPlugin()
+  if #available(iOS 15.0, macOS 12.0, *) {
+    return ComprasPlugin()
+  }
+  return SinCompras()
 }
