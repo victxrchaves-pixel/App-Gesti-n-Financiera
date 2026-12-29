@@ -1,40 +1,18 @@
-import type { CSSProperties } from 'react';
-import { COLORES_MARCAS } from '../lib/colors';
-import { SERVICIOS, identificarServicio } from '../lib/services';
-import { Icon } from './Icon';
-const ICONOS = new Set([
-  'icloud',
-  'youtube',
-  'googledrive',
-  'figma',
-  'claude',
-  'netflix',
-  'notion',
-  'github',
-  'spotify',
-  'dropbox',
-]);
-export function ServiceIcon({ id, nombre }: { id?: string | null; nombre: string }) {
-  const servicio = SERVICIOS.find((s) => s.id === id) ?? identificarServicio(nombre);
+import { marcaPorId, reconocerMarca } from '../lib/marcas';
+import { SERVICIOS } from '../lib/services';
+import { MarcaIcon } from './MarcaIcon';
+
+/** El servicio elegido de la lista y la marca del catálogo no siempre se llaman igual. */
+const MARCA_DE_SERVICIO: Record<string, string> = { microsoft365: 'microsoft' };
+
+/** Icono de una suscripción: el logotipo de su marca o, si no se reconoce, sus dos primeras letras. */
+export function ServiceIcon({ id, nombre, size = 48 }: { id?: string | null; nombre: string; size?: number }) {
+  const servicio = SERVICIOS.find((s) => s.id === id);
+  const marca = marcaPorId(id ? (MARCA_DE_SERVICIO[id] ?? id) : null) ?? reconocerMarca(servicio?.nombre ?? nombre);
+  if (marca) return <MarcaIcon marca={marca} size={size} />;
   return (
-    <span
-      className="service-icon"
-      style={{ '--brand-color': servicio ? COLORES_MARCAS[servicio.id] : '#64748B' } as CSSProperties}
-      aria-hidden="true"
-    >
-      {servicio && ICONOS.has(servicio.icono) ? (
-        <span
-          className="service-logo-mask"
-          style={{
-            maskImage: `url(${import.meta.env.BASE_URL}icons/services/${servicio.icono}.svg)`,
-            WebkitMaskImage: `url(${import.meta.env.BASE_URL}icons/services/${servicio.icono}.svg)`,
-          }}
-        />
-      ) : servicio?.grupo === 'Cloud' ? (
-        <Icon name="cloud" size={28} />
-      ) : (
-        <span>{nombre.slice(0, 2).toUpperCase()}</span>
-      )}
+    <span className="service-icon" aria-hidden="true">
+      <span>{nombre.slice(0, 2).toUpperCase()}</span>
     </span>
   );
 }

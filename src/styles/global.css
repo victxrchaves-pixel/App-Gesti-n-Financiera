@@ -9144,3 +9144,135 @@ a.text-link {
 .segmented.has-indicator > .segmented-indicator {
   border-radius: 8px;
 }
+
+/* Ordenar las tarjetas del resumen de Inicio (Ajustes › Tu Inicio y pulsación larga en Inicio). */
+.orden-resumen-ayuda {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.orden-resumen {
+  position: relative;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orden-resumen-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--alto-fila);
+  padding: 0 4px 0 12px;
+  transition: transform 200ms var(--ease-out);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.orden-resumen-fila + .orden-resumen-fila {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.orden-resumen-fila.is-cogida {
+  position: relative;
+  z-index: 1;
+  border-radius: 16px;
+  background: var(--hoja-relleno);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  transition: none;
+}
+.orden-resumen-pos {
+  width: 14px;
+  color: var(--text-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.orden-resumen-icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--hoja-relleno);
+  color: var(--text);
+}
+.orden-resumen-fila.is-cogida .orden-resumen-icono {
+  background: var(--hoja-fondo);
+}
+.orden-resumen-texto {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.orden-resumen-asa {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text-3);
+  cursor: grab;
+  touch-action: none;
+}
+.orden-resumen-fila.is-cogida .orden-resumen-asa {
+  color: var(--text);
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orden-resumen-fila {
+    transition: none;
+  }
+}
+/* La pulsación larga en una tarjeta de Inicio no selecciona texto ni abre el menú del enlace. */
+.inicio-ficha {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Logotipo de una marca (Netflix, Mercadona…) en lugar del icono de categoría. */
+.marca-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: var(--marca-size, 42px);
+  height: var(--marca-size, 42px);
+  border-radius: 50%;
+  background: var(--marca-color);
+  color: var(--marca-tinta);
+  /* Un filo suave para que las marcas negras o blancas no se pierdan en el fondo. */
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18);
+}
+.marca-icon-logo {
+  display: block;
+  width: calc(var(--marca-size, 42px) * 0.5);
+  height: calc(var(--marca-size, 42px) * 0.5);
+  background: var(--marca-tinta);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
+.marca-icon-sigla {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.marca-icon-sigla {
+  font-size: calc(var(--marca-size, 42px) * 0.27);
+}
+.marca-icon-sigla-1 {
+  font-size: calc(var(--marca-size, 42px) * 0.44);
+}
+.marca-icon-sigla-2 {
+  font-size: calc(var(--marca-size, 42px) * 0.36);
+}
+/* En la línea de renovaciones los iconos son más pequeños. */
+.renewal-timeline .marca-icon {
+  --marca-size: 32px !important;
+}

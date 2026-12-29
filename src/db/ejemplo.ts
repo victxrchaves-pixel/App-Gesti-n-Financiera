@@ -65,6 +65,9 @@ export async function cargarEjemplo(d: NetoDB = db, hoy: string = todayISO()): P
     add('gasto', 3990, dia(5), banco, 'Casa', 'Internet y móvil');
     add('gasto', 1399, dia(6), banco, 'Suscripciones', 'Netflix');
     add('gasto', 1099, dia(6), banco, 'Suscripciones', 'Spotify');
+    add('gasto', 2300, dia(7), banco, 'Suscripciones', 'ChatGPT Plus');
+    add('gasto', 699, dia(8), banco, 'Suscripciones', 'Crunchyroll');
+    add('gasto', v(2600, 10), dia(22), banco, 'Comida', 'Glovo');
     add('gasto', 4200, dia(7), banco, 'Salud', 'Gimnasio');
     add('gasto', v(9200, 2), dia(3), banco, 'Comida', 'Mercadona');
     add('gasto', v(7800, 3), dia(10), banco, 'Comida', 'Mercadona');
@@ -72,9 +75,10 @@ export async function cargarEjemplo(d: NetoDB = db, hoy: string = todayISO()): P
     add('gasto', v(8800, 5), dia(24), banco, 'Comida', 'Mercadona');
     add('gasto', 2400, dia(8), efectivo, 'Comida', 'Mercado');
     add('gasto', 5460, dia(9), banco, 'Transporte', 'Abono transporte');
-    add('gasto', v(4500, 6), dia(15), banco, 'Transporte', 'Gasolina');
+    add('gasto', v(4500, 6), dia(15), banco, 'Transporte', 'Gasolina Repsol');
     add('gasto', v(3800, 7), dia(12), banco, 'Ocio', 'Cena con amigos');
     add('gasto', 1800, dia(19), efectivo, 'Ocio', 'Cine');
+    add('gasto', v(1100, 11), dia(18), banco, 'Transporte', 'Uber');
     add('gasto', v(2200, 8), dia(26), banco, 'Ocio', 'Concierto');
     if (i % 2 === 0) add('gasto', v(6900, 9), dia(14), banco, 'Ropa', 'Zara');
     if (i === 3) add('gasto', 12000, dia(21), banco, 'Salud', 'Dentista');

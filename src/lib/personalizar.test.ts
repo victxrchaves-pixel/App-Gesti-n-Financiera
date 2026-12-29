@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   accesoRapido,
+  esOrdenWidgets,
   esPerfilUso,
+  mover,
   ordenarMenu,
   ordenWidgets,
   proximaFechaDia,
@@ -16,6 +18,20 @@ describe('personalizar Inicio', () => {
   it('pone primero lo que más importa', () => {
     expect(ordenWidgets({ usos: [], prioridad: 'ahorrar' })).toEqual(['ahorro', 'disponible', 'gastado', 'balance']);
     expect(ordenWidgets({ usos: [], prioridad: 'patrimonio' })[0]).toBe('balance');
+  });
+  it('el orden que la persona eligió manda sobre el del perfil', () => {
+    const elegido = ['balance', 'ahorro', 'disponible', 'gastado'];
+    expect(ordenWidgets({ usos: [], prioridad: 'ahorrar' }, elegido)).toEqual(elegido);
+    // Un orden roto (repetido, incompleto o con tarjetas que no existen) se ignora.
+    expect(ordenWidgets(null, ['balance', 'balance', 'ahorro', 'gastado'])[0]).toBe('disponible');
+    expect(ordenWidgets(null, ['balance'])[0]).toBe('disponible');
+    expect(esOrdenWidgets(['balance', 'ahorro', 'disponible', 'otra'])).toBe(false);
+    expect(esOrdenWidgets(elegido)).toBe(true);
+  });
+  it('mueve una tarjeta a otra posición', () => {
+    expect(mover(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(mover(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+    expect(mover(['a', 'b', 'c'], 1, 9)).toEqual(['a', 'c', 'b']);
   });
   it('el acceso rápido es siempre Metas, elija lo que elija en el alta', () => {
     expect(accesoRapido({ usos: ['inversion'], prioridad: 'pagos' }).href).toBe('#/metas');

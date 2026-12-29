@@ -5,6 +5,8 @@ import { formatMoney } from '../lib/money';
 import { TextoCifra } from './Panel';
 import { CategoryIcon } from './CategoryIcon';
 import { iconoCategoria, reconocerIcono } from '../lib/iconos';
+import { reconocerMarca } from '../lib/marcas';
+import { MarcaIcon } from './MarcaIcon';
 
 export function MovimientoRow({
   m,
@@ -44,9 +46,12 @@ export function MovimientoRow({
       : (reconocerIcono(m.nota) ??
         (catIcono ? iconoCategoria(catIcono) : m.tipo === 'ingreso' ? 'ingreso-extra' : 'otros'));
 
+  // Si el concepto nombra una marca («Netflix», «Mercadona», «Bizum a Ana»), va su logotipo.
+  const marca = esTransfer || m.devolucionDe ? null : reconocerMarca(m.nota);
+
   return (
     <button type="button" className="list-row" onClick={onClick}>
-      <CategoryIcon icono={icono} color={color} />
+      {marca ? <MarcaIcon marca={marca} /> : <CategoryIcon icono={icono} color={color} />}
       <span className="row-main">
         <div className="row-title">{titulo}</div>
         <div className="row-sub">

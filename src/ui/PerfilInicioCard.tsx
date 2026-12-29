@@ -2,11 +2,22 @@ import { config } from '../config/neto.config';
 import { guardarAjustes } from '../db/repo';
 import type { PerfilUso, PrioridadNeto, UsoNeto } from '../db/types';
 import { Opcion } from './Opcion';
+import { OrdenResumen } from './OrdenResumen';
+import { ordenWidgets, PRIMERO } from '../lib/personalizar';
 
 /** Ajustes › Tu Inicio: lo que se contó al crear la cuenta, para cambiarlo cuando se quiera. */
-export function PerfilInicioCard({ perfil }: { perfil?: PerfilUso }) {
+export function PerfilInicioCard({ perfil, ordenResumen }: { perfil?: PerfilUso; ordenResumen?: unknown }) {
   const actual: PerfilUso = perfil ?? { usos: [], prioridad: null };
+  const orden = ordenWidgets(perfil, ordenResumen);
   const guardar = (cambios: Partial<PerfilUso>) => void guardarAjustes({ perfil: { ...actual, ...cambios } });
+  // Elegir lo que más importa pone su tarjeta la primera, sin desordenar las demás.
+  const elegirPrioridad = (p: PrioridadNeto) => {
+    const primero = PRIMERO[p];
+    void guardarAjustes({
+      perfil: { ...actual, prioridad: p },
+      ordenResumen: [primero, ...orden.filter((w) => w !== primero)],
+    });
+  };
   const cambiarUso = (u: UsoNeto) =>
     guardar({ usos: actual.usos.includes(u) ? actual.usos.filter((x) => x !== u) : [...actual.usos, u] });
   return (
@@ -26,7 +37,7 @@ export function PerfilInicioCard({ perfil }: { perfil?: PerfilUso }) {
             titulo={p.titulo}
             desc={p.desc}
             elegida={actual.prioridad === p.id}
-            onClick={() => guardar({ prioridad: p.id as PrioridadNeto })}
+            onClick={() => elegirPrioridad(p.id as PrioridadNeto)}
           />
         ))}
       </div>
@@ -44,6 +55,11 @@ export function PerfilInicioCard({ perfil }: { perfil?: PerfilUso }) {
           />
         ))}
       </div>
+      <h3 className="perfil-inicio-sub">Orden del resumen</h3>
+      <p className="orden-resumen-ayuda">
+        Arrastra las tarjetas para elegir cuál ves primero. También puedes mantener pulsada una tarjeta en Inicio.
+      </p>
+      <OrdenResumen key={orden.join()} orden={orden} />
     </section>
   );
 }

@@ -44,8 +44,8 @@ const MENU: Record<Espacio, Seccion[]> = {
 const DOCK: Record<Espacio, Seccion[]> = {
   personal: [
     { ruta: 'inicio', texto: 'Inicio' },
-    { ruta: 'movimientos', texto: 'Actividad' },
-    { ruta: 'cuentas', texto: 'Cuentas' },
+    { ruta: 'presupuestos', texto: 'Presupuestos' },
+    { ruta: 'metas', texto: 'Metas' },
     { ruta: 'ajustes', texto: 'Ajustes' },
   ],
   negocio: [

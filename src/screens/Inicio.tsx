@@ -2,7 +2,7 @@ import { AvisoNegocio } from '../ui/AvisoNegocio';
 import { AvailableDetails, HomeRecurring } from '../ui/HomeFinance';
 import { BudgetReview } from '../ui/BudgetReview';
 import { HomeBudgets } from '../ui/HomeBudgets';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent as EventoPuntero } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { useAjustes, useCuentas, useMapaCategorias, useMovimientos, useHoy } from '../db/hooks';
 import { patrimonio, dineroDisponible, esRepartoInterno } from '../lib/balances';
@@ -17,6 +17,9 @@ import { Cifra, ImporteGrande } from '../ui/Panel';
 import { MovimientoForm } from '../ui/MovimientoForm';
 import { MovimientoRow } from '../ui/MovimientoRow';
 import { useEsMovil } from '../ui/hoja';
+import { Modal } from '../ui/Modal';
+import { OrdenResumen } from '../ui/OrdenResumen';
+import { vibrar } from '../lib/haptica';
 import type { IconName } from '../ui/Icon';
 import type { Movimiento, TipoMovimiento } from '../db/types';
 
@@ -31,6 +34,45 @@ export function Inicio() {
   const [verDisponible, setVerDisponible] = useState(false);
   const esMovil = useEsMovil();
   const [filtro, setFiltro] = useState<'todos' | 'gasto' | 'ingreso'>('todos');
+  const [ordenando, setOrdenando] = useState(false);
+  // Mantener pulsada una tarjeta del resumen abre la lista para ordenarlas.
+  const pulsacion = useRef<{ t: number; x: number; y: number } | null>(null);
+  const trasPulsacionLarga = useRef(false);
+  const pulsarFicha = {
+    onPointerDown: (e: EventoPuntero) => {
+      trasPulsacionLarga.current = false;
+      const t = window.setTimeout(() => {
+        pulsacion.current = null;
+        trasPulsacionLarga.current = true;
+        vibrar('umbral');
+        setOrdenando(true);
+      }, 500);
+      pulsacion.current = { t, x: e.clientX, y: e.clientY };
+    },
+    onPointerMove: (e: EventoPuntero) => {
+      const p = pulsacion.current;
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) {
+        window.clearTimeout(p.t);
+        pulsacion.current = null;
+      }
+    },
+    onPointerUp: () => {
+      if (pulsacion.current) window.clearTimeout(pulsacion.current.t);
+      pulsacion.current = null;
+    },
+    onPointerCancel: () => {
+      if (pulsacion.current) window.clearTimeout(pulsacion.current.t);
+      pulsacion.current = null;
+    },
+    onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
+    // Si la pulsación ha abierto la lista, el toque no abre además la tarjeta.
+    onClickCapture: (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+      if (!trasPulsacionLarga.current) return;
+      trasPulsacionLarga.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+  };
   const mes = monthKey(hoy);
   const ahora = new Date();
 
@@ -106,7 +148,7 @@ export function Inicio() {
   // Una hoja blanca arriba, la banda negra con las acciones y la hoja de movimientos encima. En el
   // ordenador es lo mismo dentro de un marco redondeado, y la hoja de abajo va a dos columnas.
   const fichas: { id: string; icono: IconName; texto: string; cents: number; href?: string; onClick?: () => void }[] =
-    ordenWidgets(ajustes?.perfil).map((w) =>
+    ordenWidgets(ajustes?.perfil, ajustes?.ordenResumen).map((w) =>
       w === 'disponible'
         ? {
             id: w,
@@ -196,11 +238,18 @@ export function Inicio() {
                 </>
               );
               return f.href ? (
-                <a key={f.id} role="listitem" className="inicio-ficha" href={f.href}>
+                <a key={f.id} role="listitem" className="inicio-ficha" href={f.href} {...pulsarFicha}>
                   {dentro}
                 </a>
               ) : (
-                <button key={f.id} role="listitem" type="button" className="inicio-ficha" onClick={f.onClick}>
+                <button
+                  key={f.id}
+                  role="listitem"
+                  type="button"
+                  className="inicio-ficha"
+                  onClick={f.onClick}
+                  {...pulsarFicha}
+                >
                   {dentro}
                 </button>
               );
@@ -289,6 +338,12 @@ export function Inicio() {
         </div>
       </div>
 
+      {ordenando && (
+        <Modal titulo="Ordenar el resumen" onClose={() => setOrdenando(false)} pequeno>
+          <p className="orden-resumen-ayuda">Arrastra las tarjetas para elegir cuál ves primero.</p>
+          <OrdenResumen orden={ordenWidgets(ajustes?.perfil, ajustes?.ordenResumen)} />
+        </Modal>
+      )}
       {verDisponible && <AvailableDetails cerrar={() => setVerDisponible(false)} />}
       {form && <MovimientoForm tipoInicial={form.tipo} movimiento={form.movimiento} onClose={() => setForm(null)} />}
     </>

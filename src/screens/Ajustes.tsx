@@ -510,7 +510,7 @@ export function Ajustes() {
               <PerfilNegocioCard perfil={ajustes.negocio} />
             </>
           )}
-          {seccion === 'inicio' && <PerfilInicioCard perfil={ajustes.perfil} />}
+          {seccion === 'inicio' && <PerfilInicioCard perfil={ajustes.perfil} ordenResumen={ajustes.ordenResumen} />}
           {seccion === 'avisos' && <AvisosAjustes ajustes={ajustes} />}
           {seccion === 'fondo' && <FondoAjustes ajustes={ajustes} />}
           {seccion === 'seguridad' && <Seguridad />}

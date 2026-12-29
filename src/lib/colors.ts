@@ -85,22 +85,6 @@ export function vivo(color: string): string {
       .toUpperCase()
   );
 }
-export const COLORES_MARCAS: Record<string, string> = {
-  icloud: '#3693F3',
-  googleone: '#4285F4',
-  dropbox: '#0061FF',
-  microsoft365: '#D83B01',
-  netflix: '#E50914',
-  primevideo: '#0078B8',
-  spotify: '#1DB954',
-  youtube: '#FF0000',
-  adobe: '#EB1000',
-  figma: '#F24E1E',
-  notion: '#191919',
-  github: '#181717',
-  chatgpt: '#0F817D',
-  claude: '#C15F3C',
-};
 export function colorCategoriaSugerido(nombre: string) {
   return COLORES_CATEGORIAS[nombre] ?? '#64748B';
 }

@@ -1,4 +1,4 @@
-import { esPerfilUso } from './personalizar';
+import { esOrdenWidgets, esPerfilUso } from './personalizar';
 import { validarReparto, partesMovimiento } from './movements';
 import { mesValido } from './budgets';
 import { agruparAhorro } from '../db/savings';
@@ -168,6 +168,9 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
   for (const a of datos.ajustes as { perfil?: unknown }[])
     if (a.perfil !== undefined && !esPerfilUso(a.perfil))
       return { ok: false, error: 'Las preferencias de Inicio no son válidas.' };
+  for (const a of datos.ajustes as { ordenResumen?: unknown }[])
+    if (a.ordenResumen !== undefined && !esOrdenWidgets(a.ordenResumen))
+      return { ok: false, error: 'El orden del resumen de Inicio no es válido.' };
   for (const a of datos.ajustes as { ultimaCopiaEn?: string }[])
     if (
       a.ultimaCopiaEn !== undefined &&

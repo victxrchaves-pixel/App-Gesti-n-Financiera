@@ -3,6 +3,7 @@ import { perfilNegocio, validarPerfilNegocio } from '../lib/facturas';
 import { isISODate, todayISO } from '../lib/dates';
 import { CAMPOS_COLOR, esColor } from '../lib/colors';
 import { esEstiloFondo, sonTonosFondo } from '../lib/fondo';
+import { esOrdenWidgets } from '../lib/personalizar';
 import { config } from '../config/neto.config';
 import { newId } from '../lib/id';
 import { db, type NetoDB } from './db';
@@ -25,6 +26,8 @@ export async function guardarAjustes(cambios: Partial<Omit<Ajustes, 'id'>>, d: N
   if (cambios.fondoEstilo != null && !esEstiloFondo(cambios.fondoEstilo)) throw new Error('Estilo de fondo no válido.');
   if (cambios.fondoColores != null && !sonTonosFondo(cambios.fondoColores))
     throw new Error('Los colores del fondo no son válidos.');
+  if (cambios.ordenResumen != null && !esOrdenWidgets(cambios.ordenResumen))
+    throw new Error('El orden del resumen no es válido.');
   if (cambios.negocio) {
     const error = validarPerfilNegocio(cambios.negocio);
     if (error) throw new Error(error);

@@ -98,6 +98,7 @@ import {
   X,
   Zap,
   type LucideIcon,
+  GripVertical,
 } from 'lucide-react';
 /** Trazos propios que se usan solo si un nombre no tiene icono de Lucide. */
 const paths: Record<string, string> = {
@@ -171,6 +172,7 @@ const LUCIDE: Record<string, LucideIcon> = {
   gastos: Receipt,
   ajustes: Settings,
   filtros: SlidersHorizontal,
+  arrastrar: GripVertical,
   abajo: ChevronDown,
   editar: Pencil,
   check: Check,

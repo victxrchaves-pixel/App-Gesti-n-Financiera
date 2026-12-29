@@ -19,17 +19,39 @@ export function esPerfilUso(v: unknown): v is PerfilUso {
 /** Tarjetas pequeñas del lateral de Inicio. */
 export type Widget = 'disponible' | 'gastado' | 'ahorro' | 'balance';
 const WIDGETS: Widget[] = ['disponible', 'gastado', 'ahorro', 'balance'];
-const PRIMERO: Record<PrioridadNeto, Widget> = {
+export const PRIMERO: Record<PrioridadNeto, Widget> = {
   gastar: 'disponible',
   ahorrar: 'ahorro',
   pagos: 'gastado',
   patrimonio: 'balance',
 };
 
-/** Orden de las tarjetas: la que más importa va primero (y se destaca). */
-export function ordenWidgets(perfil?: PerfilUso | null): Widget[] {
+/** ¿Es un orden de tarjetas válido (las cuatro, una vez cada una)? */
+export function esOrdenWidgets(v: unknown): v is Widget[] {
+  return (
+    Array.isArray(v) &&
+    v.length === WIDGETS.length &&
+    new Set(v).size === v.length &&
+    v.every((w) => (WIDGETS as unknown[]).includes(w))
+  );
+}
+
+/**
+ * Orden de las tarjetas: el que la persona eligió moviéndolas o, si no ha tocado nada, la que más
+ * importa primero.
+ */
+export function ordenWidgets(perfil?: PerfilUso | null, elegido?: unknown): Widget[] {
+  if (esOrdenWidgets(elegido)) return elegido;
   const primero = perfil?.prioridad ? PRIMERO[perfil.prioridad] : null;
   return primero ? [primero, ...WIDGETS.filter((w) => w !== primero)] : WIDGETS;
+}
+
+/** Mueve un elemento de una posición a otra. */
+export function mover<T>(lista: readonly T[], desde: number, hasta: number): T[] {
+  const copia = [...lista];
+  const [x] = copia.splice(desde, 1);
+  copia.splice(Math.max(0, Math.min(copia.length, hasta)), 0, x);
+  return copia;
 }
 
 export interface AccesoRapido {
