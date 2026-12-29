@@ -12,12 +12,12 @@ const plan = (c: Partial<Plan>): Plan => ({
   ...c,
 });
 const mensual = plan({ id: 'neto.mensual', precio: '6,99 €', importe: 6.99, periodo: 'mes' });
-const anual = plan({ precio: '55,99 €', importe: 55.99 });
+const anual = plan({ precio: '66,99 €', importe: 66.99 });
 const oferta = plan({ id: 'neto.anual.oferta', precio: '41,99 €', importe: 41.99 });
 
 describe('descuento de los planes', () => {
-  it('los precios propuestos: anual −33 % y oferta −50 % frente a pagar mes a mes', () => {
-    expect(ahorro(anual, mensual)).toBe(33);
+  it('los precios propuestos: anual −20 % y oferta −50 % frente a pagar mes a mes', () => {
+    expect(ahorro(anual, mensual)).toBe(20);
     expect(ahorro(oferta, mensual)).toBe(50);
   });
 
@@ -31,7 +31,7 @@ describe('descuento de los planes', () => {
 
   it('lo que sale al mes, sin redondear hacia arriba', () => {
     const limpio = (t: string | null) => t?.replace(/\s/g, ' ');
-    expect(limpio(alMes(anual))).toBe('4,66 €');
+    expect(limpio(alMes(anual))).toBe('5,58 €');
     expect(limpio(alMes(oferta))).toBe('3,49 €');
     expect(alMes(mensual)).toBeNull();
   });

@@ -12,7 +12,7 @@ Decisiones tomadas:
 | Plan             | Producto            | Precio                         | Frente a pagar mes a mes |
 | ---------------- | ------------------- | ------------------------------ | ------------------------ |
 | Mensual          | `neto.mensual`      | 6,99 € al mes                  | —                        |
-| Anual            | `neto.anual`        | 55,99 € al año (4,66 € al mes) | −33 %                    |
+| Anual            | `neto.anual`        | 66,99 € al año (5,58 € al mes) | −20 %                    |
 | Oferta al cerrar | `neto.anual.oferta` | 41,99 € al año (3,49 € al mes) | −50 %                    |
 
 Los tres llevan 14 días gratis. Están en el mismo grupo de Apple, así que la prueba gratis se da una
