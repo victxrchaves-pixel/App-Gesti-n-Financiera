@@ -7896,18 +7896,6 @@ button.list-row:active,
   box-shadow: none;
 }
 
-/* Recordatorio de copia en móvil: icono, texto y cerrar en una fila; el botón debajo del texto. */
-@media (max-width: 640px) {
-  .backup-reminder > svg {
-    margin-top: 2px;
-  }
-  .backup-reminder > .btn-ghost {
-    grid-column: 3;
-    grid-row: 1;
-    margin-top: -6px;
-  }
-}
-
 /* Botones de cabecera en móvil: cada uno con su texto en una línea; si no caben, bajan de fila.
    Con tres botones, el principal ocupa la fila entera. */
 @media (max-width: 640px) {

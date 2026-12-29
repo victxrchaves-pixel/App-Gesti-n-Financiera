@@ -1958,16 +1958,6 @@ form.rapido {
     width: 100%;
     margin-inline: 0;
   }
-  /* Los avisos dentro de la hoja son un relleno gris, no otra tarjeta. */
-  .page .inicio-hoja .backup-reminder {
-    margin-top: 26px;
-    border: 0;
-    border-radius: 22px;
-    background: var(--hoja-relleno);
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 @media (max-width: 640px) {
@@ -2254,29 +2244,6 @@ form.rapido {
   }
   .page .inicio-movimientos > .category-card .donut-wrap {
     align-items: start;
-  }
-  /* En la columna estrecha el aviso de la copia va como en el móvil: el botón debajo del texto. */
-  .page .inicio-hoja-lado .backup-reminder {
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 12px;
-  }
-  .page .inicio-hoja-lado .backup-reminder > .btn-secondary {
-    background: var(--hoja-fondo);
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
-    margin-left: 0;
-  }
-  .page .inicio-hoja .backup-reminder {
-    margin-top: 28px;
-    border: 0;
-    border-radius: 22px;
-    background: var(--hoja-relleno);
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 /* En las pantallas del ordenador ya pasadas al diseño nuevo, la barra lateral va del color del fondo. */

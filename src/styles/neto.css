@@ -431,7 +431,6 @@ html[data-tema='oscuro'] body {
 }
 .page
   :is(
-    .backup-reminder,
     .savings-overview,
     .budget-picks,
     .subscriptions-ledger,
@@ -598,11 +597,11 @@ html[data-tema='oscuro'] body {
 }
 
 /* Inicio personal: los avisos y el desglose pertenecen al panel completo. */
-.scene-inicio .home-columns > :is(.home-reminders, .budget-review-notice, .category-card, .backup-reminder) {
+.scene-inicio .home-columns > :is(.home-reminders, .budget-review-notice, .category-card) {
   grid-column: 1/-1;
   min-width: 0;
 }
-.scene-inicio .home-columns > :is(.category-card, .backup-reminder) {
+.scene-inicio .home-columns > .category-card {
   order: 5;
 }
 @media (min-width: 1081px) {

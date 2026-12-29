@@ -672,22 +672,6 @@ a.widget {
   justify-self: start;
 }
 
-.home-side .backup-reminder,
-.home-main .backup-reminder {
-  flex-wrap: wrap;
-  border: 0;
-  border-radius: 20px;
-}
-
-.home-side .backup-reminder > div {
-  flex-basis: calc(100% - 80px);
-}
-
-.home-side .backup-reminder > .btn-secondary {
-  order: 3;
-  margin-left: 40px;
-}
-
 /* En pantallas estrechas: saldo, movimientos, resúmenes, cuentas y el resto. */
 @media (max-width: 1080px) {
   .home-columns {
@@ -719,10 +703,6 @@ a.widget {
 .list-card .list-row,
 .list-card .list-row + .list-row {
   box-shadow: none;
-}
-
-.home-side .backup-reminder > div {
-  flex-basis: calc(100% - 110px);
 }
 
 /* Presupuestos del Inicio en la columna estrecha: una sola columna, cifra debajo del nombre. */
