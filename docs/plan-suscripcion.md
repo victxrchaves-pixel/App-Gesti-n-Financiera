@@ -5,6 +5,30 @@ Decisiones tomadas:
 - **Todo es de pago.** No hay una parte gratis. La demo, que funciona en memoria y no necesita cuenta, sigue abierta para que se vea la app antes de pagar.
 - **Prueba gratis de 14 días, la de Apple, con tarjeta.** Al registrarse se elige un plan. Apple no cobra hasta el día 15 y no cobra nada si se cancela antes.
 - **Dos planes: mensual y anual.** El anual lleva descuento. Los precios exactos se ponen en App Store Connect y se pueden cambiar sin tocar la app.
+- **Oferta al cerrar los planes:** la primera vez en cada sesión que alguien cierra los planes sale una hoja con un anual mucho más barato. Es el precio que se quiere que paguen; en los planes no aparece.
+
+## Precios
+
+| Plan             | Producto            | Precio                         | Frente a pagar mes a mes |
+| ---------------- | ------------------- | ------------------------------ | ------------------------ |
+| Mensual          | `neto.mensual`      | 6,99 € al mes                  | —                        |
+| Anual            | `neto.anual`        | 55,99 € al año (4,66 € al mes) | −33 %                    |
+| Oferta al cerrar | `neto.anual.oferta` | 41,99 € al año (3,49 € al mes) | −50 %                    |
+
+Los tres llevan 14 días gratis. Están en el mismo grupo de Apple, así que la prueba gratis se da una
+sola vez por persona, sea cual sea el plan, y se puede pasar de uno a otro sin pagar dos veces. La
+oferta se renueva siempre a 41,99 €. Los porcentajes y el precio al mes los calcula la app con los
+precios de Apple: si cambian en App Store Connect, la app los enseña bien sin tocarla.
+
+Cómo funciona la oferta:
+
+- En el iPhone, al cerrar los planes (la X del último paso del alta, o la hoja de «Renovar» y la de
+  Ajustes) sale «Una oferta para ti»: el precio, el descuento, lo que sale al mes y la prueba gratis.
+- «No, gracias» (o cerrarla): en el alta se vuelve a los planes y la X desaparece; en las hojas, se
+  cierra. No vuelve a salir hasta que se abra la app otra vez.
+- En el Mac y en la web no hay oferta: allí no se compra.
+- Apple acepta ofertas así si el precio y la renovación están claros y cerrar cierra de verdad, que es
+  como está hecho.
 - **Cobro con RevenueCat** sobre las compras de Apple. RevenueCat avisa a tu servidor de cada alta, renovación o baja.
 - **La cuenta de Apple que cobra es tuya.** Los cobros, el banco y los datos fiscales quedan a tu nombre.
 
@@ -102,10 +126,10 @@ Las claves y los certificados no pasan nunca por el chat: cada uno se pega direc
    - firmar el acuerdo de apps de pago y añadir tu banco y tus datos fiscales;
    - pedir el programa para pequeños desarrolladores (comisión del 15 % en lugar del 30 %);
    - registrar el identificador de la app `es.neto.app` a tu nombre.
-2. **Crear la suscripción:** un grupo «Neto» con los planes `neto.mensual` y `neto.anual`, cada uno con una oferta de 2 semanas gratis, y poner los precios.
+2. **Crear la suscripción:** un grupo «Neto» con los tres planes de la tabla de precios (`neto.mensual`, `neto.anual` y `neto.anual.oferta`), cada uno con una oferta introductoria de 2 semanas gratis y su precio.
 3. **Crear el proyecto en RevenueCat:**
    - conectarlo con App Store Connect (la clave de compras de Apple se sube directamente a RevenueCat);
-   - un acceso llamado `neto` con los dos planes;
+   - un acceso llamado `neto` con los tres planes;
    - el aviso (webhook) hacia la función de Supabase, con la cabecera secreta.
 4. **Avisos de Apple hacia RevenueCat:** en App Store Connect, la dirección de «App Store Server
    Notifications» (versión 2) es la que da RevenueCat. Así RevenueCat se entera de renovaciones y bajas.

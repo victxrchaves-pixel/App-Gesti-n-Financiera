@@ -2010,3 +2010,70 @@
 .suscripcion-ajustes .planes-legal {
   text-align: left;
 }
+
+/* El descuento del anual, junto a su título. Verde de ahorro, sin morado. */
+.alta-opcion-etiqueta {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 135, 62, 0.12);
+  color: var(--positive);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  vertical-align: 1px;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-tema='oscuro'] .alta-opcion-etiqueta {
+  background: rgba(74, 222, 128, 0.16);
+}
+/* Cerrar los planes del alta: la misma X sin círculo que «Atrás», alineada a la derecha. */
+.alta-volver.alta-cerrar {
+  justify-items: end;
+  margin-left: 0;
+  margin-right: -6px;
+}
+
+/* La oferta al cerrar los planes: el precio manda. */
+.oferta-entradilla {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.oferta-precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.oferta-cifra {
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.oferta-periodo {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.oferta-etiqueta {
+  align-self: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 135, 62, 0.12);
+  color: var(--positive);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-tema='oscuro'] .oferta-etiqueta {
+  background: rgba(74, 222, 128, 0.16);
+}
+.oferta-detalle {
+  margin: -6px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}

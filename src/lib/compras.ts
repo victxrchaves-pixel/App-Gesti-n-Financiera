@@ -9,12 +9,17 @@ import { esAppIOS } from './platform';
  */
 export const puedeComprar = (): boolean => esAppIOS();
 
-export type IdPlan = (typeof config.suscripcion.planes)[keyof typeof config.suscripcion.planes];
+export type IdPlan =
+  (typeof config.suscripcion.planes)[keyof typeof config.suscripcion.planes] | typeof config.suscripcion.oferta;
 
 export interface Plan {
   id: IdPlan;
   /** El precio que da Apple, ya con su moneda (p. ej. «29,99 €»). */
   precio: string;
+  /** El mismo precio en número, para calcular descuentos. */
+  importe: number;
+  /** Código ISO de la moneda del App Store de esta persona (p. ej. «EUR»). */
+  moneda: string;
   periodo: 'mes' | 'año';
   /** Días de la prueba gratis del plan, o null si no la tiene. */
   diasGratis: number | null;
@@ -39,11 +44,53 @@ async function invocar<T>(orden: string, args?: Record<string, unknown>): Promis
 }
 
 const ORDEN: string[] = Object.values(config.suscripcion.planes);
+const TODOS: string[] = [...ORDEN, config.suscripcion.oferta];
+
+/** Una sola consulta al App Store por sesión; si falla, la siguiente vuelve a preguntar. */
+let consulta: Promise<Plan[]> | null = null;
+function todos(): Promise<Plan[]> {
+  consulta ??= invocar<{ planes: Plan[] }>('planes', { ids: TODOS })
+    .then((r) => r.planes.filter((p) => TODOS.includes(p.id)))
+    .catch((e) => {
+      consulta = null;
+      throw e;
+    });
+  return consulta;
+}
 
 /** Los planes con el precio de Apple, en el orden de la config (el anual primero). */
 export async function planes(): Promise<Plan[]> {
-  const { planes } = await invocar<{ planes: Plan[] }>('planes', { ids: ORDEN });
-  return planes.filter((p) => ORDEN.includes(p.id)).sort((a, b) => ORDEN.indexOf(a.id) - ORDEN.indexOf(b.id));
+  return (await todos()).filter((p) => ORDEN.includes(p.id)).sort((a, b) => ORDEN.indexOf(a.id) - ORDEN.indexOf(b.id));
+}
+
+/** La oferta de salida y el mensual con el que se compara; null si Apple no la tiene. */
+export async function oferta(): Promise<{ oferta: Plan; mensual: Plan | null } | null> {
+  const lista = await todos();
+  const o = lista.find((p) => p.id === config.suscripcion.oferta);
+  return o ? { oferta: o, mensual: lista.find((p) => p.id === config.suscripcion.planes.mensual) ?? null } : null;
+}
+
+/**
+ * Cuánto se ahorra un plan anual frente a pagar el mensual doce meses, en % redondeado. Null si no
+ * se puede comparar (otra moneda, otro periodo) o no hay ahorro.
+ */
+export function ahorro(plan: Plan, mensual: Plan | null | undefined): number | null {
+  if (!mensual || plan.periodo !== 'año' || mensual.periodo !== 'mes' || plan.moneda !== mensual.moneda) return null;
+  if (!(plan.importe > 0) || !(mensual.importe > 0)) return null;
+  const pct = Math.round((1 - plan.importe / (mensual.importe * 12)) * 100);
+  return pct > 0 ? pct : null;
+}
+
+/** Lo que sale al mes un plan anual, con la moneda de Apple («4,67 €»). */
+export function alMes(plan: Plan): string | null {
+  if (plan.periodo !== 'año' || !(plan.importe > 0) || !plan.moneda) return null;
+  try {
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: plan.moneda }).format(
+      Math.floor((plan.importe / 12) * 100) / 100,
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** Compra un plan atado a la cuenta de Neto (Apple guarda el id de la cuenta en la compra). */

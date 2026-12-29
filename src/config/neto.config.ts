@@ -35,6 +35,11 @@ export const config = {
   suscripcion: {
     /** Los productos de App Store Connect (grupo «Neto»), en el orden en que se enseñan. */
     planes: { anual: 'neto.anual', mensual: 'neto.mensual' },
+    /**
+     * El anual rebajado que solo se ofrece al cerrar los planes, una vez por sesión. Es un tercer
+     * producto del mismo grupo de Apple, así que comparte la prueba gratis con los otros dos.
+     */
+    oferta: 'neto.anual.oferta',
     /** Días gratis de la oferta de bienvenida (la configura Apple; esto es solo el texto de reserva). */
     diasGratis: 14,
     /** Condiciones de uso: las estándar de Apple. */

@@ -1,6 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { config } from '../config/neto.config';
-import { abrirFuera, comprar, planes as traerPlanes, puedeComprar, type IdPlan, type Plan } from '../lib/compras';
+import {
+  abrirFuera,
+  ahorro,
+  alMes,
+  comprar,
+  oferta as traerOferta,
+  planes as traerPlanes,
+  puedeComprar,
+  type IdPlan,
+  type Plan,
+} from '../lib/compras';
 import { vibrar } from '../lib/haptica';
 import {
   CompraDeOtraCuenta,
@@ -9,6 +19,7 @@ import {
   restaurarCompras,
   TEXTO_RESTAURAR,
 } from '../lib/suscripcion';
+import { Modal } from './Modal';
 import { Opcion } from './Opcion';
 import { useCuenta } from './useCuenta';
 import { useSuscripcion } from './useSuscripcion';
@@ -24,36 +35,19 @@ export function Planes({ onListo }: { onListo: () => void }) {
   return puedeComprar() ? <PlanesApple onListo={onListo} /> : <DesdeElIPhone onListo={onListo} />;
 }
 
-function PlanesApple({ onListo }: { onListo: () => void }) {
+/** Comprar o restaurar, con sus avisos. Lo usan los planes y la oferta de salida. */
+function useCompra(onListo: () => void) {
   const cuenta = useCuenta();
-  const [lista, setLista] = useState<Plan[] | null>(null);
-  const [errorPlanes, setErrorPlanes] = useState(false);
-  const [elegido, setElegido] = useState<IdPlan | null>(null);
   const [ocupado, setOcupado] = useState<'comprar' | 'restaurar' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-
-  const cargar = () => {
-    setErrorPlanes(false);
-    traerPlanes()
-      .then((l) => {
-        if (!l.length) throw new Error('sin planes');
-        setLista(l);
-        setElegido((e) => e ?? l[0].id);
-      })
-      .catch(() => setErrorPlanes(true));
-  };
-  useEffect(cargar, []);
-
-  const plan = lista?.find((p) => p.id === elegido) ?? null;
-  const conPrueba = !!plan?.elegible && !!plan.diasGratis;
 
   const listo = () => {
     vibrar('exito');
     onListo();
   };
 
-  const suscribirme = async () => {
+  const suscribirme = async (plan: Plan | null) => {
     if (!plan || !cuenta.userId) return;
     setOcupado('comprar');
     setError(null);
@@ -97,6 +91,57 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
     }
   };
 
+  const avisos = (
+    <>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {aviso && (
+        <p className="planes-aviso" role="status">
+          {aviso}
+        </p>
+      )}
+    </>
+  );
+  return { ocupado, suscribirme, recuperar, avisos };
+}
+
+/** La letra pequeña de un plan: prueba gratis o no, y cómo cancelar. */
+function letra(plan: Plan) {
+  const conPrueba = plan.elegible && !!plan.diasGratis;
+  return (
+    (conPrueba
+      ? `${plan.diasGratis} días gratis, luego ${plan.precio} al ${plan.periodo}. `
+      : `${plan.precio} al ${plan.periodo}, se renueva solo. `) + 'Cancela cuando quieras desde los ajustes del iPhone.'
+  );
+}
+
+const textoBoton = (plan: Plan | null) =>
+  plan?.elegible && plan.diasGratis ? `Empezar ${plan.diasGratis} días gratis` : 'Suscribirme';
+
+function PlanesApple({ onListo }: { onListo: () => void }) {
+  const [lista, setLista] = useState<Plan[] | null>(null);
+  const [errorPlanes, setErrorPlanes] = useState(false);
+  const [elegido, setElegido] = useState<IdPlan | null>(null);
+  const { ocupado, suscribirme, recuperar, avisos } = useCompra(onListo);
+
+  const cargar = () => {
+    setErrorPlanes(false);
+    traerPlanes()
+      .then((l) => {
+        if (!l.length) throw new Error('sin planes');
+        setLista(l);
+        setElegido((e) => e ?? l[0].id);
+      })
+      .catch(() => setErrorPlanes(true));
+  };
+  useEffect(cargar, []);
+
+  const plan = lista?.find((p) => p.id === elegido) ?? null;
+  const mensual = lista?.find((p) => p.periodo === 'mes');
+
   return (
     <div className="planes">
       {errorPlanes ? (
@@ -112,48 +157,33 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
         </p>
       ) : (
         <div className="alta-opciones" role="radiogroup" aria-label="Planes de Neto">
-          {lista.map((p) => (
-            <Opcion
-              key={p.id}
-              icono={p.periodo === 'año' ? 'calendario' : 'recurrentes'}
-              titulo={p.periodo === 'año' ? 'Anual' : 'Mensual'}
-              desc={`${p.precio} al ${p.periodo}`}
-              elegida={elegido === p.id}
-              onClick={() => setElegido(p.id)}
-            />
-          ))}
+          {lista.map((p) => {
+            const pct = ahorro(p, mensual);
+            const mes = pct ? alMes(p) : null;
+            return (
+              <Opcion
+                key={p.id}
+                icono={p.periodo === 'año' ? 'calendario' : 'recurrentes'}
+                titulo={p.periodo === 'año' ? 'Anual' : 'Mensual'}
+                etiqueta={pct ? `−${pct} %` : undefined}
+                desc={`${p.precio} al ${p.periodo}${mes ? ` · ${mes} al mes` : ''}`}
+                elegida={elegido === p.id}
+                onClick={() => setElegido(p.id)}
+              />
+            );
+          })}
         </div>
       )}
-      {plan && (
-        <p className="planes-letra">
-          {conPrueba
-            ? `${plan.diasGratis} días gratis, luego ${plan.precio} al ${plan.periodo}. `
-            : `${plan.precio} al ${plan.periodo}, se renueva solo. `}
-          Cancela cuando quieras desde los ajustes del iPhone.
-        </p>
-      )}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      {aviso && (
-        <p className="planes-aviso" role="status">
-          {aviso}
-        </p>
-      )}
+      {plan && <p className="planes-letra">{letra(plan)}</p>}
+      {avisos}
       <div className="planes-acciones">
         <button
           type="button"
           className="btn btn-primary btn-lg"
           disabled={!plan || !!ocupado}
-          onClick={() => void suscribirme()}
+          onClick={() => void suscribirme(plan)}
         >
-          {ocupado === 'comprar'
-            ? 'Un momento…'
-            : conPrueba
-              ? `Empezar ${plan?.diasGratis} días gratis`
-              : 'Suscribirme'}
+          {ocupado === 'comprar' ? 'Un momento…' : textoBoton(plan)}
         </button>
         <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={() => void recuperar()}>
           {ocupado === 'restaurar' ? 'Buscando tus compras…' : 'Restaurar compras'}
@@ -161,6 +191,96 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
       </div>
       <Legal />
     </div>
+  );
+}
+
+/** La oferta sale una sola vez por sesión, la primera vez que alguien cierra los planes. */
+let ofertaVista = false;
+
+/** Si cerrar los planes ahora debe abrir la oferta (solo en la app del iPhone, donde se compra). */
+export const hayOfertaAlCerrar = () => puedeComprar() && !ofertaVista;
+
+/**
+ * Cerrar los planes con oferta: `alCerrar` abre la oferta la primera vez y, si no, cierra
+ * (`cerrar`). Quien acepta la oferta queda suscrito (`onListo`); quien dice que no, `cerrar`.
+ * `oferta` es la hoja, que hay que pintar donde se use.
+ */
+export function useOfertaAlCerrar({ cerrar, onListo }: { cerrar?: () => void; onListo: () => void }) {
+  const [abierta, setAbierta] = useState(false);
+  const alCerrar = () => {
+    if (hayOfertaAlCerrar()) {
+      ofertaVista = true;
+      setAbierta(true);
+    } else cerrar?.();
+  };
+  const oferta: ReactNode = abierta ? (
+    <OfertaSalida
+      onListo={() => {
+        setAbierta(false);
+        onListo();
+      }}
+      onNo={() => {
+        setAbierta(false);
+        cerrar?.();
+      }}
+    />
+  ) : null;
+  return { alCerrar, oferta };
+}
+
+/** La hoja de la oferta: el anual rebajado, con su precio y su descuento frente al mensual. */
+function OfertaSalida({ onListo, onNo }: { onListo: () => void; onNo: () => void }) {
+  const [datos, setDatos] = useState<Awaited<ReturnType<typeof traerOferta>> | undefined>(undefined);
+  const { ocupado, suscribirme, avisos } = useCompra(onListo);
+  useEffect(() => {
+    let vivo = true;
+    traerOferta()
+      .then((d) => vivo && setDatos(d))
+      .catch(() => vivo && setDatos(null));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  // Si Apple no la tiene (o no responde), no hay nada que ofrecer: se cierra como sin oferta.
+  useEffect(() => {
+    if (datos === null) onNo();
+  }, [datos, onNo]);
+  if (!datos) return null;
+  const { oferta: plan, mensual } = datos;
+  const pct = ahorro(plan, mensual);
+  const mes = alMes(plan);
+  return (
+    <Modal titulo="Una oferta para ti" pequeno onClose={onNo}>
+      <div className="planes oferta">
+        <p className="oferta-entradilla">Antes de irte: Neto anual a un precio que no verás en los planes.</p>
+        <div className="oferta-precio">
+          <span className="oferta-cifra">{plan.precio}</span>
+          <span className="oferta-periodo">al año</span>
+          {pct && <span className="oferta-etiqueta">−{pct} %</span>}
+        </div>
+        {mes && (
+          <p className="oferta-detalle">
+            {mes} al mes{mensual && pct ? `, frente a ${mensual.precio} pagando mes a mes` : ''}.
+          </p>
+        )}
+        <p className="planes-letra">{letra(plan)}</p>
+        {avisos}
+        <div className="planes-acciones">
+          <button
+            type="button"
+            className="btn btn-primary btn-lg"
+            disabled={!!ocupado}
+            onClick={() => void suscribirme(plan)}
+          >
+            {ocupado ? 'Un momento…' : textoBoton(plan)}
+          </button>
+          <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={onNo}>
+            No, gracias
+          </button>
+        </div>
+        <Legal />
+      </div>
+    </Modal>
   );
 }
 

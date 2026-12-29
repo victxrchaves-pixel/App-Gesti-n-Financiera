@@ -24,7 +24,7 @@ import { preferenciasAvisos } from '../lib/avisos';
 import { comoLleganAvisos, estadoPermiso, pedirPermiso, type Permiso } from '../lib/notificaciones';
 import { useCuenta } from '../ui/useCuenta';
 import { useSuscripcion } from '../ui/useSuscripcion';
-import { Planes } from '../ui/Planes';
+import { hayOfertaAlCerrar, Planes, useOfertaAlCerrar } from '../ui/Planes';
 import { comprobarSuscripcion } from '../lib/suscripcion';
 
 // Categorías con las que empieza la app, para enseñar el reparto antes de crearlas.
@@ -93,6 +93,7 @@ export function PasoAlta({
   accion,
   deshabilitada = false,
   saltar,
+  cerrar,
   onSubmit,
 }: {
   titulo: string;
@@ -102,6 +103,8 @@ export function PasoAlta({
   accion?: string;
   deshabilitada?: boolean;
   saltar?: () => void;
+  /** Una X arriba a la derecha, en lugar de «Saltar». */
+  cerrar?: () => void;
   onSubmit?: () => void;
 }) {
   const { indice, total } = useContext(ProgresoAlta);
@@ -132,7 +135,11 @@ export function PasoAlta({
           >
             <span style={{ width: `${((indice + 1) / total) * 100}%` }} />
           </div>
-          {saltar ? (
+          {cerrar ? (
+            <button type="button" className="alta-volver alta-cerrar" aria-label="Cerrar" onClick={cerrar}>
+              <Icon name="cerrar" size={20} />
+            </button>
+          ) : saltar ? (
             <button type="button" className="alta-saltar" onClick={saltar}>
               Saltar
             </button>
@@ -202,6 +209,8 @@ export function Onboarding() {
   const conCuentaNube = !!cuentaNube.userId && cuentaNube.desbloqueada;
   // Sin suscripción no se puede guardar nada: los planes van justo antes de empezar.
   const suscripcion = useSuscripcion();
+  // Cerrar los planes abre la oferta una vez; quien dice que no se queda en los planes.
+  const { alCerrar: cerrarPlanes, oferta: ofertaPlanes } = useOfertaAlCerrar({ onListo: () => void terminar() });
   const sinSuscripcion = suscripcion.cargada && !suscripcion.acceso;
   // La cuenta es obligatoria: los datos solo se guardan en ella.
   const [entrando, setEntrando] = useState(false);
@@ -923,9 +932,11 @@ export function Onboarding() {
         titulo={`Empieza tus ${config.suscripcion.diasGratis} días gratis`}
         texto="Neto se paga con una suscripción. Tus datos se guardan cifrados en tu cuenta y los ves en todos tus dispositivos."
         atras={anterior}
+        cerrar={hayOfertaAlCerrar() ? cerrarPlanes : undefined}
       >
         <Planes onListo={() => void terminar()} />
         {errorVisible}
+        {ofertaPlanes}
       </PasoAlta>
     );
   } else {

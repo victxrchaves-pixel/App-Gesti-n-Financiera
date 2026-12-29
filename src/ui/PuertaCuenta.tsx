@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useAjustes } from '../db/hooks';
 import { mensajeSinAcceso } from '../lib/suscripcion';
 import { Modal } from './Modal';
-import { Planes } from './Planes';
+import { Planes, useOfertaAlCerrar } from './Planes';
 import { useSuscripcion } from './useSuscripcion';
 import { cerrarSesion, nubeDisponible } from '../lib/nube';
 import { elegirDatos, sincronizarAhora } from '../lib/sincronizacion';
@@ -136,6 +136,7 @@ export function AvisoSuscripcion() {
   const suscripcion = useSuscripcion();
   const ajustes = useAjustes();
   const [abierto, setAbierto] = useState(false);
+  const { alCerrar, oferta } = useOfertaAlCerrar({ onListo: () => {} });
   // En el alta los planes ya salen como último paso.
   if (!nubeDisponible || !cuenta.userId || !sync.lista || sync.sinConexion || !ajustes?.inicioCompletado) return null;
   if (suscripcion.acceso || !suscripcion.cargada) return null;
@@ -146,11 +147,18 @@ export function AvisoSuscripcion() {
         Solo lectura · {caducada ? 'Renovar' : 'Suscribirme'}
       </button>
       {abierto && (
-        <Modal titulo={caducada ? 'Renueva tu suscripción' : 'Suscríbete a Neto'} onClose={() => setAbierto(false)}>
+        <Modal
+          titulo={caducada ? 'Renueva tu suscripción' : 'Suscríbete a Neto'}
+          onClose={() => {
+            setAbierto(false);
+            alCerrar();
+          }}
+        >
           <p className="muted">{mensajeSinAcceso(suscripcion.situacion)}</p>
           <Planes onListo={() => setAbierto(false)} />
         </Modal>
       )}
+      {oferta}
     </>
   );
 }

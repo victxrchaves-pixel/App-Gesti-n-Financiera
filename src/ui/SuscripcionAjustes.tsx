@@ -10,11 +10,11 @@ import {
   type EstadoSuscripcion,
 } from '../lib/suscripcion';
 import { Modal, useToast } from './Modal';
-import { Legal, Planes } from './Planes';
+import { Legal, Planes, useOfertaAlCerrar } from './Planes';
 import { useSuscripcion } from './useSuscripcion';
 
 const plan = (producto: string | null) =>
-  producto === config.suscripcion.planes.anual
+  producto === config.suscripcion.planes.anual || producto === config.suscripcion.oferta
     ? 'anual'
     : producto === config.suscripcion.planes.mensual
       ? 'mensual'
@@ -85,6 +85,7 @@ export function SuscripcionAjustes() {
   const s = useSuscripcion();
   const toast = useToast();
   const [planes, setPlanes] = useState(false);
+  const { alCerrar, oferta } = useOfertaAlCerrar({ onListo: () => toast('Suscripción activa') });
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const { titulo, texto } = resumen(s);
@@ -181,7 +182,10 @@ export function SuscripcionAjustes() {
       {planes && (
         <Modal
           titulo={s.situacion === 'caducada' ? 'Renueva tu suscripción' : 'Suscríbete a Neto'}
-          onClose={() => setPlanes(false)}
+          onClose={() => {
+            setPlanes(false);
+            alCerrar();
+          }}
         >
           <Planes
             onListo={() => {
@@ -191,6 +195,7 @@ export function SuscripcionAjustes() {
           />
         </Modal>
       )}
+      {oferta}
     </section>
   );
 }

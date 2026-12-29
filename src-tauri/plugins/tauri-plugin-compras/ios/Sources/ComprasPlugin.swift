@@ -55,6 +55,8 @@ class ComprasPlugin: Plugin {
           planes.append([
             "id": p.id,
             "precio": p.displayPrice,
+            "importe": NSDecimalNumber(decimal: p.price).doubleValue,
+            "moneda": p.priceFormatStyle.currencyCode,
             "periodo": sub.subscriptionPeriod.unit == .year ? "año" : "mes",
             // Un nil dentro de una lista no se convierte solo en null de JSON.
             "diasGratis": diasGratis.map { $0 as Any } ?? NSNull(),
