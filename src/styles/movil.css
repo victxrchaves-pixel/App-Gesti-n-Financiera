@@ -3249,8 +3249,16 @@ form.rapido {
   --cuentas-tinta: #f4f4f5;
 }
 @media (max-width: 640px) {
+  /* Al estirar la pantalla arriba o abajo, iOS enseña el fondo del contenedor y no lo que sobresale del
+     contenido: el fondo va del color de las hojas y la banda la pinta la página, de borde a borde. */
   .main:has(.cuentas-cima) {
+    background: var(--cuentas-tono);
+  }
+  .page:has(> .cuentas-cima) {
     background: var(--hoja-banda);
+    box-shadow:
+      -18px 0 0 var(--hoja-banda),
+      18px 0 0 var(--hoja-banda);
   }
   .main:has(.cuentas-cima) .barra-titulo[data-fondo='true'] {
     background: color-mix(in srgb, var(--cuentas-tono) 86%, transparent);
