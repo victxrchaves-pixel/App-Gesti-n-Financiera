@@ -9231,8 +9231,10 @@ a.text-link {
   -webkit-touch-callout: none;
 }
 
-/* Logotipo de una marca (Netflix, Mercadona…) en lugar del icono de categoría. */
+/* Logotipo de una marca (Netflix, Mercadona…) en lugar del icono de categoría: círculo gris y el logotipo
+   en el color de la marca, o con sus colores si los tiene varios. */
 .marca-icon {
+  --marca-tinta: var(--marca-tinta-claro);
   display: grid;
   flex: none;
   place-items: center;
@@ -9240,15 +9242,17 @@ a.text-link {
   width: var(--marca-size, 42px);
   height: var(--marca-size, 42px);
   border-radius: 50%;
-  background: var(--marca-color);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--marca-tinta);
-  /* Un filo suave para que las marcas negras o blancas no se pierdan en el fondo. */
-  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18);
+}
+:root[data-tema='oscuro'] .marca-icon {
+  --marca-tinta: var(--marca-tinta-oscuro);
+  background: color-mix(in srgb, var(--text) 11%, transparent);
 }
 .marca-icon-logo {
   display: block;
-  width: calc(var(--marca-size, 42px) * 0.5);
-  height: calc(var(--marca-size, 42px) * 0.5);
+  width: calc(var(--marca-size, 42px) * 0.52);
+  height: calc(var(--marca-size, 42px) * 0.52);
   background: var(--marca-tinta);
   mask-position: center;
   mask-repeat: no-repeat;
@@ -9256,6 +9260,15 @@ a.text-link {
   -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size: contain;
+}
+.marca-icon-color {
+  display: block;
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+}
+.marca-icon :is(.marca-icon-logo, .marca-icon-color).is-ancho {
+  width: 86%;
 }
 .marca-icon-sigla {
   font-weight: 800;

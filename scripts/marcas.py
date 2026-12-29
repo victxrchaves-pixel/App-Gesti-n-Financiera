@@ -1,4 +1,5 @@
-# Genera src/lib/marcas-datos.ts y public/icons/marcas/*.svg desde Simple Icons (CC0).
+# Genera src/lib/marcas-datos.ts y public/icons/marcas/*.svg desde Simple Icons (CC0) y, para las marcas que
+# Simple Icons no tiene, desde scripts/marcas-extra/<id>.svg (fuentes en scripts/marcas-extra/FUENTES.md).
 # Uso: npm pack simple-icons && tar xzf simple-icons-*.tgz && python3 scripts/marcas.py package .
 # Formato de cada línea: id | Nombre | slug de Simple Icons (o vacío) | color (vacío = el de Simple Icons) | claves | solo | sigla
 # claves: palabras que, sueltas en el concepto, identifican la marca. solo: palabras que solo cuentan si son
@@ -43,7 +44,7 @@ podimo|Podimo||#1D1D1B|podimo||P
 ivoox|iVoox||#F45B00|ivoox||iV
 wattpad|Wattpad|wattpad||wattpad||
 shazam|Shazam|shazam||shazam||
-chatgpt|ChatGPT||#10A37F|chatgpt,chat gpt,openai,open ai||GPT
+chatgpt|ChatGPT||#000000|chatgpt,chat gpt,openai,open ai||GPT
 claude|Claude|claude||claude,anthropic||
 gemini|Gemini|googlegemini||gemini,google gemini,gemini advanced,google ai pro,google ai ultra||
 perplexity|Perplexity|perplexity||perplexity||
@@ -389,6 +390,37 @@ def norm(s):
         s = s.replace(a, b)
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', s)).strip()
 
+def monocromo(svg):
+    """Un solo color (se pinta con el de la marca); con degradados o varios colores va tal cual."""
+    if re.search(r'Gradient|<image', svg):
+        return False
+    colores = set()
+    for c in re.findall(r'(?:fill|stroke|stop-color)\s*[:=]\s*"?\s*(#[0-9a-fA-F]{3,8}|rgb\([^)]*\)|[a-z]+)', svg):
+        c = c.lower()
+        if c in ('none', 'transparent', 'currentcolor', 'inherit'):
+            continue
+        if re.fullmatch(r'#[0-9a-f]{3}', c):
+            c = '#' + ''.join(x * 2 for x in c[1:])
+        colores.add(c)
+    return len(colores) <= 1
+
+
+def proporcion(ruta):
+    """Ancho entre alto de lo dibujado (no del lienzo): los logotipos de solo texto son muy alargados."""
+    from svgelements import SVG  # pip install svgelements
+
+    svg = SVG.parse(ruta, reify=False)
+    caja = svg.bbox()
+    if not caja:
+        return 1
+    x0, y0, x1, y1 = caja
+    if svg.viewbox is not None:  # lo que queda fuera del lienzo no se ve (Santander, recortado a la llama)
+        v = svg.viewbox
+        x0, y0 = max(x0, v.x), max(y0, v.y)
+        x1, y1 = min(x1, v.x + v.width), min(y1, v.y + v.height)
+    return (x1 - x0) / max(y1 - y0, 1e-6)
+
+
 datos = {x['slug']: x for x in json.load(open(os.path.join(SI, 'data/simple-icons.json')))}
 destino = os.path.join(REPO, 'public/icons/marcas')
 shutil.rmtree(destino, ignore_errors=True)
@@ -408,21 +440,35 @@ for linea in ENTRADAS.strip().splitlines():
             svg = re.sub(r'<title>.*?</title>', '', svg).replace(' role="img"', '')
             open(os.path.join(destino, slug + '.svg'), 'w').write(svg)
             usados.add(slug)
+    tipo = ''
+    extra = os.path.join(REPO, 'scripts/marcas-extra', id_ + '.svg')
+    if not slug and os.path.exists(extra):
+        svg = open(extra).read()
+        slug = 'x-' + id_
+        tipo = '' if monocromo(svg) else 'c'
+        open(os.path.join(destino, slug + '.svg'), 'w').write(svg)
+        usados.add(slug)
+    if slug and proporcion(os.path.join(destino, slug + '.svg')) >= 1.8:
+        tipo += 'w'
     assert re.fullmatch(r'#[0-9A-Fa-f]{6}', color), linea
     claves = '|'.join(sorted({norm(c) for c in claves.split(',') if norm(c)}))
     solo = '|'.join(sorted({norm(c) for c in solo.split(',') if norm(c)}))
     if not sigla:
         sigla = re.sub(r'[^A-Za-z0-9]', '', nombre)[:1].upper()
-    filas.append([id_, nombre, color.upper(), slug, claves, solo, sigla])
+    filas.append([id_, nombre, color.upper(), slug, claves, solo, sigla, tipo])
 
 with open(os.path.join(REPO, 'src/lib/marcas-datos.ts'), 'w') as f:
     f.write('// Generado: catálogo de marcas para reconocer movimientos y suscripciones.\n')
-    f.write('// Los logotipos vienen de Simple Icons (simpleicons.org, CC0) y están en public/icons/marcas.\n')
-    f.write('// Cada fila: id, nombre, color, logotipo (vacío si no hay), claves, solo, sigla.\n')
+    f.write('// Los logotipos están en public/icons/marcas: de Simple Icons (CC0) o de scripts/marcas-extra.\n')
+    f.write('// Cada fila: id, nombre, color, logotipo (vacío si no hay), claves, solo, sigla, tipo.\n')
+    f.write('// tipo: «c» si el logotipo va con sus colores (si no, se pinta con el de la marca); «w» si es alargado.\n')
     f.write('// claves: palabras que, sueltas en el concepto, identifican la marca. solo: palabras corrientes\n')
     f.write('// («dia», «mango», «max») que solo cuentan si son todo el concepto.\n')
-    f.write('export const DATOS_MARCAS: [string, string, string, string, string, string, string][] = [\n')
+    f.write('export const DATOS_MARCAS: [string, string, string, string, string, string, string, string][] = [\n')
     for fila in filas:
         f.write('  ' + json.dumps(fila, ensure_ascii=False) + ',\n')
     f.write('];\n')
+# Licencias: la de Simple Icons y la lista de las demás fuentes.
+shutil.copy(os.path.join(SI, 'LICENSE.md'), os.path.join(destino, 'LICENSE.md'))
+shutil.copy(os.path.join(REPO, 'scripts/marcas-extra/FUENTES.md'), os.path.join(destino, 'FUENTES.md'))
 print(len(filas), 'marcas,', len(usados), 'logotipos')

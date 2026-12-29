@@ -10,14 +10,20 @@ export interface Marca {
   logo: string;
   /** Letras que se ven cuando no hay logotipo. */
   sigla: string;
+  /** El logotipo va con sus propios colores (tiene varios); si no, se pinta con el de la marca. */
+  aColor: boolean;
+  /** El logotipo es alargado (solo texto, como Mercadona o Samsung): ocupa más ancho del círculo. */
+  ancho: boolean;
 }
 
-export const MARCAS: Marca[] = DATOS_MARCAS.map(([id, nombre, color, logo, , , sigla]) => ({
+export const MARCAS: Marca[] = DATOS_MARCAS.map(([id, nombre, color, logo, , , sigla, tipo]) => ({
   id,
   nombre,
   color,
   logo,
   sigla,
+  aColor: tipo.includes('c'),
+  ancho: tipo.includes('w'),
 }));
 const POR_ID = new Map(MARCAS.map((m) => [m.id, m]));
 
