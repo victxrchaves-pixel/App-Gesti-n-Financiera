@@ -293,6 +293,7 @@ pub fn run() {
         .plugin(tauri_plugin_haptics::init())
         .plugin(tauri_plugin_biometric::init())
         .plugin(tauri_plugin_llavero::init())
+        .plugin(tauri_plugin_compras::init())
         .manage(vuelta::Vuelta::default())
         .invoke_handler(tauri::generate_handler![
             guardar_archivo,

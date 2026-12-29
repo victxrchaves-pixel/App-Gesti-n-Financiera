@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-vigentes"
+description = "Enables the vigentes command without any pre-configured scope."
+commands.allow = ["vigentes"]
+
+[[permission]]
+identifier = "deny-vigentes"
+description = "Denies the vigentes command without any pre-configured scope."
+commands.deny = ["vigentes"]

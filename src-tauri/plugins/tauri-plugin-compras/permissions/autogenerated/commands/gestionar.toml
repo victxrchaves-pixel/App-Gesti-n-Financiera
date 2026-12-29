@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-gestionar"
+description = "Enables the gestionar command without any pre-configured scope."
+commands.allow = ["gestionar"]
+
+[[permission]]
+identifier = "deny-gestionar"
+description = "Denies the gestionar command without any pre-configured scope."
+commands.deny = ["gestionar"]

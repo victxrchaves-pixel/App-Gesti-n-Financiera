@@ -24,6 +24,8 @@ tauri-plugin-haptics = "2"
 tauri-plugin-biometric = "2"
 # La clave de datos en el llavero (Keychain), abierta con Face ID o Touch ID.
 tauri-plugin-llavero = { path = "plugins/tauri-plugin-llavero" }
+# La suscripción con las compras de Apple (StoreKit 2), solo en el iPhone.
+tauri-plugin-compras = { path = "plugins/tauri-plugin-compras" }
 
 [profile.release]
 codegen-units = 1

@@ -1,0 +1,13 @@
+[package]
+name = "tauri-plugin-compras"
+version = "0.1.0"
+description = "La suscripción de Neto con las compras de Apple (StoreKit 2) en el iPhone"
+edition = "2021"
+publish = false
+links = "tauri-plugin-compras"
+
+[dependencies]
+tauri = { version = "2" }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

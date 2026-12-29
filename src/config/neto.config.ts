@@ -28,6 +28,21 @@ export const config = {
     iteraciones: 600000,
   },
 
+  /**
+   * La suscripción de Neto: se compra en la app del iPhone (App Store) y abre la cuenta en todos los
+   * dispositivos. Los precios los pone Apple en cada país; aquí no se escriben.
+   */
+  suscripcion: {
+    /** Los productos de App Store Connect (grupo «Neto»), en el orden en que se enseñan. */
+    planes: { anual: 'neto.anual', mensual: 'neto.mensual' },
+    /** Días gratis de la oferta de bienvenida (la configura Apple; esto es solo el texto de reserva). */
+    diasGratis: 14,
+    /** Condiciones de uso: las estándar de Apple. */
+    condiciones: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+    /** Política de privacidad (se publica en la web de Neto en la Fase 3; vacía, no se enlaza). */
+    privacidad: '',
+  },
+
   moneda: {
     codigo: 'EUR',
     simbolo: '€',

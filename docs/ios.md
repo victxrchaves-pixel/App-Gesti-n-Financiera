@@ -121,6 +121,9 @@ icono antiguo, borra la app del simulador y vuelve a abrirla con `tauri ios dev`
   que iOS enseña al pedir Face ID (`NSFaceIDUsageDescription`).
 - `tauri-plugin-biometric`: Face ID o Touch ID para desbloquear; si falla, se escribe el PIN.
 - `src-tauri/icons/ios`: iconos sin transparencia (Apple la rechaza).
+- `src-tauri/plugins/tauri-plugin-compras`: la suscripción con StoreKit 2 (planes, comprar, restaurar,
+  «Gestionar suscripción»). Cada compra va atada a la cuenta de Neto y la registra el servidor; ver
+  `docs/plan-suscripcion.md`. Las compras dentro de la app vienen activadas en todo identificador de app.
 - `src-tauri/plugins/tauri-plugin-acceso`: inicio de sesión con `ASWebAuthenticationSession`.
   Google no deja entrar desde una vista web incrustada y Apple no acepta mandar a Safari.
   La vuelta es `es.neto.app://auth`, que está en la lista permitida de Supabase.

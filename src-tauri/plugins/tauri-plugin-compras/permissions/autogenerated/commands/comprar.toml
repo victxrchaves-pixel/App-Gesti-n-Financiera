@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-comprar"
+description = "Enables the comprar command without any pre-configured scope."
+commands.allow = ["comprar"]
+
+[[permission]]
+identifier = "deny-comprar"
+description = "Denies the comprar command without any pre-configured scope."
+commands.deny = ["comprar"]
