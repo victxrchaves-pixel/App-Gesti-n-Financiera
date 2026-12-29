@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { filaDesde, iguales, usuariosDelAviso } from '../../supabase/functions/revenuecat/estado';
+import {
+  comprasDeLaCuenta,
+  cuentaDeLaCompra,
+  filaDesde,
+  iguales,
+  MAX_TRANSACCIONES,
+  usuariosDelAviso,
+} from '../../supabase/functions/revenuecat/estado';
 
 const ID = '3f1c9a52-7b1e-4d2a-9c3e-0a1b2c3d4e5f';
 const ahora = new Date('2026-12-29T10:00:00Z');
@@ -104,5 +111,37 @@ describe('función revenuecat: estado de la suscripción', () => {
     expect(iguales('Bearer abc12', 'Bearer abc123')).toBe(false);
     expect(iguales('Bearer abc124', 'Bearer abc123')).toBe(false);
     expect(iguales('', 'x')).toBe(false);
+  });
+});
+
+/** Una compra firmada de mentira con la forma de las de Apple (cabecera.datos.firma, en base64url). */
+function compra(datos: Record<string, unknown>): string {
+  const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${b64({ alg: 'ES256' })}.${b64(datos)}.firma`;
+}
+
+describe('función revenuecat: compras que manda la app', () => {
+  const OTRO = '9b2d4c61-1a2b-4c3d-8e9f-112233445566';
+
+  it('lee la cuenta de Neto a la que Apple ató la compra', () => {
+    expect(cuentaDeLaCompra(compra({ appAccountToken: ID.toUpperCase() }))).toBe(ID);
+    expect(cuentaDeLaCompra(compra({ productId: 'neto.mensual' }))).toBeNull();
+    expect(cuentaDeLaCompra('no-es-un-jws')).toBeNull();
+    expect(cuentaDeLaCompra('a.%%%.c')).toBeNull();
+  });
+
+  it('solo pasa las compras de esta cuenta; las de otra cuenta de Neto se cuentan aparte', () => {
+    const mia = compra({ appAccountToken: ID });
+    const sinCuenta = compra({ productId: 'neto.anual' });
+    const ajena = compra({ appAccountToken: OTRO });
+    const r = comprasDeLaCuenta([mia, mia, sinCuenta, ajena, 42, 'texto'], ID);
+    expect(r.validas).toEqual([mia, sinCuenta]);
+    expect(r.ajenas).toBe(1);
+  });
+
+  it('sin lista o con demasiadas, no se desborda', () => {
+    expect(comprasDeLaCuenta(undefined, ID)).toEqual({ validas: [], ajenas: 0 });
+    const muchas = Array.from({ length: 50 }, (_, i) => compra({ appAccountToken: ID, n: i }));
+    expect(comprasDeLaCuenta(muchas, ID).validas).toHaveLength(MAX_TRANSACCIONES);
   });
 });

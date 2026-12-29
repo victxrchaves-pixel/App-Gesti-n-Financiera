@@ -103,3 +103,41 @@ export function iguales(a: string, b: string): boolean {
   for (let i = 0; i < Math.max(ca.length, cb.length); i++) diferencia |= (ca[i] ?? 0) ^ (cb[i] ?? 0);
   return diferencia === 0;
 }
+
+/** Como mucho, las compras que la app manda de una vez (las suscripciones vivas de un Apple ID). */
+export const MAX_TRANSACCIONES = 20;
+
+/**
+ * La cuenta de Neto a la que Apple ató una compra: el `appAccountToken` que la app pone al comprar
+ * (el id de la cuenta de Supabase). Se lee sin comprobar la firma: eso lo hace RevenueCat con Apple.
+ * Aquí solo sirve para no pasar a esta cuenta una compra hecha desde otra.
+ */
+export function cuentaDeLaCompra(jws: string): string | null {
+  const partes = jws.split('.');
+  if (partes.length !== 3) return null;
+  try {
+    const b64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+    const datos = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+    const t = datos?.appAccountToken;
+    return typeof t === 'string' && UUID.test(t) ? t.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Las compras que la app puede registrar para su cuenta. Fuera las que no parecen una compra de
+ * Apple (JWS) y las atadas a otra cuenta de Neto (`ajenas`): una suscripción de un Apple ID no abre
+ * a la vez dos cuentas.
+ */
+export function comprasDeLaCuenta(lista: unknown, userId: string): { validas: string[]; ajenas: number } {
+  const jws = (Array.isArray(lista) ? lista : [])
+    .filter((x): x is string => typeof x === 'string' && x.length < 20_000 && x.split('.').length === 3)
+    .slice(0, MAX_TRANSACCIONES);
+  const id = userId.toLowerCase();
+  const validas = jws.filter((j) => {
+    const cuenta = cuentaDeLaCompra(j);
+    return cuenta === null || cuenta === id;
+  });
+  return { validas: [...new Set(validas)], ajenas: jws.length - validas.length };
+}

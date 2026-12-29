@@ -43,7 +43,10 @@ Pendiente, solo en el plan Pro de Supabase: caducar la sesión tras 90 días sin
 - Las cuentas que existían al activar la suscripción (29-12-2026) tienen cortesía.
 - La función `revenuecat` (sin comprobación de JWT de Supabase, porque hace la suya):
   - con la cabecera `Authorization` igual al secreto `REVENUECAT_WEBHOOK_AUTH`, es un aviso de RevenueCat;
-  - con `Bearer <sesión>`, es la app pidiendo poner al día su propia cuenta tras comprar o restaurar;
+  - con `Bearer <sesión>`, es la app pidiendo poner al día su propia cuenta tras comprar o restaurar. Puede
+    traer `{ transacciones: [jws…] }`, las compras de StoreKit 2: cada una se registra en RevenueCat
+    (`POST /v1/receipts`, con `REVENUECAT_APPLE_KEY` o, si no está, la secreta) a nombre de la cuenta de la
+    sesión. Las atadas a otra cuenta de Neto (`appAccountToken`) no se registran y se cuentan en `ajenas`;
   - en los dos casos pregunta el estado real a la API de RevenueCat (`REVENUECAT_SECRET_KEY`) y lo guarda.
-  - Sin esas dos claves responde 503 «La suscripción aún no está configurada».
-- Las dos claves se ponen en Supabase → Edge Functions → Secrets. No van en el código ni en la app.
+  - Sin la clave secreta responde 503 «La suscripción aún no está configurada».
+- Las claves se ponen en Supabase → Edge Functions → Secrets. No van en el código ni en la app.

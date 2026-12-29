@@ -4,18 +4,21 @@
  * La llaman dos:
  *  - RevenueCat, con cada alta, renovación, cancelación o caducidad. Trae la cabecera
  *    `Authorization` con el valor secreto REVENUECAT_WEBHOOK_AUTH.
- *  - La app, justo después de comprar o restaurar, con la sesión del usuario (`Bearer <jwt>`), para
- *    no esperar al aviso. Solo puede actualizar su propia cuenta.
+ *  - La app, con la sesión del usuario (`Bearer <jwt>`), para ver o refrescar su propia cuenta. Tras
+ *    comprar o restaurar manda además `{ transacciones: [jws…] }`: las compras firmadas por Apple
+ *    (StoreKit 2). Se registran en RevenueCat a nombre de esa cuenta (el id sale de la sesión, nunca
+ *    del cuerpo), y desde ahí RevenueCat sigue renovaciones y bajas con los avisos de Apple.
  *
  * No se fía de lo que trae el aviso: pregunta a RevenueCat el estado real de cada cuenta afectada y
  * lo guarda. Repetir un aviso deja todo igual.
  *
  * Secretos de la función (Supabase → Edge Functions → Secrets): REVENUECAT_SECRET_KEY (clave secreta
- * de la API de RevenueCat) y REVENUECAT_WEBHOOK_AUTH. SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los
- * pone Supabase solo; la clave de servicio no sale nunca de aquí.
+ * de la API de RevenueCat), REVENUECAT_WEBHOOK_AUTH y REVENUECAT_APPLE_KEY (la clave pública «appl_»
+ * de la app en RevenueCat, para registrar compras; sin ella se usa la secreta). SUPABASE_URL y
+ * SUPABASE_SERVICE_ROLE_KEY los pone Supabase solo; la clave de servicio no sale nunca de aquí.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { filaDesde, iguales, usuariosDelAviso } from './estado.ts';
+import { comprasDeLaCuenta, filaDesde, iguales, usuariosDelAviso } from './estado.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -43,6 +46,8 @@ Deno.serve(async (req) => {
   const autorizacion = req.headers.get('authorization') ?? '';
   let ids: string[];
   let desdeLaApp = false;
+  let compras: string[] = [];
+  let ajenas = 0;
   if (secretoAviso && iguales(autorizacion, secretoAviso)) {
     const cuerpo = await req.json().catch(() => null);
     const evento = cuerpo?.event;
@@ -55,11 +60,29 @@ Deno.serve(async (req) => {
     if (error || !data.user) return respuesta(401, { error: 'Sin sesión' });
     ids = [data.user.id];
     desdeLaApp = true;
+    const cuerpo = await req.json().catch(() => null);
+    ({ validas: compras, ajenas } = comprasDeLaCuenta(cuerpo?.transacciones, data.user.id));
   } else {
     return respuesta(401, { error: 'No autorizado' });
   }
 
   if (!claveRevenueCat) return respuesta(503, { error: 'La suscripción aún no está configurada.' });
+
+  // Cada compra queda en RevenueCat a nombre de la cuenta de la sesión.
+  const claveCompras = Deno.env.get('REVENUECAT_APPLE_KEY') || claveRevenueCat;
+  for (const jws of compras) {
+    const r = await fetch('https://api.revenuecat.com/v1/receipts', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${claveCompras}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Platform': 'ios',
+      },
+      body: JSON.stringify({ app_user_id: ids[0], fetch_token: jws }),
+    });
+    if (!r.ok) return respuesta(502, { error: `RevenueCat no aceptó la compra (${r.status})` });
+  }
 
   for (const id of ids) {
     const r = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(id)}`, {
@@ -80,7 +103,7 @@ Deno.serve(async (req) => {
       .select('activa_hasta, producto, en_prueba, renovacion_cancelada, problema_pago, cortesia')
       .eq('user_id', ids[0])
       .maybeSingle();
-    return respuesta(200, { ok: true, suscripcion: data });
+    return respuesta(200, { ok: true, suscripcion: data, ajenas });
   }
   return respuesta(200, { ok: true, cuentas: ids.length });
 });
