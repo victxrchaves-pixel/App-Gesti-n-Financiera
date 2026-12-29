@@ -1,0 +1,105 @@
+/**
+ * Lógica pura de la función `revenuecat`: sin red ni base de datos, para poder probarla.
+ *
+ * RevenueCat es quien sabe si alguien paga. De su respuesta («subscriber» de la API v1) se saca la
+ * fila de `public.suscripciones` que el servidor usa para dejar guardar datos o no.
+ */
+
+/** El acceso («entitlement») que abren los dos planes en RevenueCat. */
+export const ACCESO = 'neto';
+
+type Fecha = string | null | undefined;
+
+export type Suscriptor = {
+  entitlements?: Record<
+    string,
+    { expires_date?: Fecha; grace_period_expires_date?: Fecha; product_identifier?: string }
+  >;
+  subscriptions?: Record<
+    string,
+    {
+      expires_date?: Fecha;
+      grace_period_expires_date?: Fecha;
+      period_type?: string;
+      is_sandbox?: boolean;
+      unsubscribe_detected_at?: Fecha;
+      billing_issues_detected_at?: Fecha;
+    }
+  >;
+};
+
+export type FilaSuscripcion = {
+  user_id: string;
+  activa_hasta: string | null;
+  producto: string | null;
+  en_prueba: boolean;
+  renovacion_cancelada: boolean;
+  problema_pago: boolean;
+  entorno: 'produccion' | 'pruebas' | null;
+  actualizado: string;
+};
+
+function fecha(f: Fecha): number | null {
+  if (!f) return null;
+  const t = Date.parse(f);
+  return Number.isFinite(t) ? t : null;
+}
+
+/** La fila de `suscripciones` para un usuario, a partir de lo que dice RevenueCat. No toca la cortesía. */
+export function filaDesde(userId: string, s: Suscriptor | null | undefined, ahora: Date): FilaSuscripcion {
+  const vacia: FilaSuscripcion = {
+    user_id: userId,
+    activa_hasta: null,
+    producto: null,
+    en_prueba: false,
+    renovacion_cancelada: false,
+    problema_pago: false,
+    entorno: null,
+    actualizado: ahora.toISOString(),
+  };
+  const acceso = s?.entitlements?.[ACCESO];
+  if (!acceso) return vacia;
+  const producto = typeof acceso.product_identifier === 'string' ? acceso.product_identifier.slice(0, 120) : null;
+  const sub = producto ? s?.subscriptions?.[producto] : undefined;
+  // Sin fecha de fin es un acceso sin caducidad (p. ej., uno promocional dado desde RevenueCat).
+  const sinFin = acceso.expires_date === null;
+  const fin = Math.max(
+    ...[acceso.expires_date, acceso.grace_period_expires_date, sub?.grace_period_expires_date]
+      .map(fecha)
+      .filter((t): t is number => t !== null),
+  );
+  return {
+    ...vacia,
+    activa_hasta: sinFin ? 'infinity' : Number.isFinite(fin) ? new Date(fin).toISOString() : null,
+    producto,
+    en_prueba: sub?.period_type === 'trial',
+    renovacion_cancelada: !!sub?.unsubscribe_detected_at,
+    problema_pago: !!sub?.billing_issues_detected_at,
+    entorno: sub ? (sub.is_sandbox ? 'pruebas' : 'produccion') : null,
+  };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Las cuentas de Neto a las que afecta un aviso: la app se identifica en RevenueCat con el id de la
+ * cuenta de Supabase, así que solo cuentan los ids con esa forma (los anónimos de RevenueCat, no).
+ */
+export function usuariosDelAviso(evento: Record<string, unknown> | null | undefined): string[] {
+  if (!evento) return [];
+  const sueltos = [evento.app_user_id, evento.original_app_user_id];
+  const listas = [evento.aliases, evento.transferred_from, evento.transferred_to].flatMap((l) =>
+    Array.isArray(l) ? l : [],
+  );
+  const ids = [...sueltos, ...listas].filter((x): x is string => typeof x === 'string' && UUID.test(x));
+  return [...new Set(ids.map((x) => x.toLowerCase()))].slice(0, 10);
+}
+
+/** Compara la cabecera secreta sin delatar por el tiempo cuántos caracteres acierta. */
+export function iguales(a: string, b: string): boolean {
+  const ca = new TextEncoder().encode(a);
+  const cb = new TextEncoder().encode(b);
+  let diferencia = ca.length ^ cb.length;
+  for (let i = 0; i < Math.max(ca.length, cb.length); i++) diferencia |= (ca[i] ?? 0) ^ (cb[i] ?? 0);
+  return diferencia === 0;
+}

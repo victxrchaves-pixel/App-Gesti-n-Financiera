@@ -3,6 +3,10 @@
 Todo lo que hay en el servidor está escrito aquí, para poder revisarlo y repetirlo.
 
 - `migrations/`: tablas, reglas por usuario (RLS), permisos, topes y funciones, en el orden en que se aplicaron.
+- `functions/revenuecat/`: la función que recibe los avisos de RevenueCat y guarda el estado de la
+  suscripción de cada cuenta (ver abajo). La lógica sin red está en `estado.ts` y se prueba con Vitest
+  (`src/lib/revenuecat.test.ts`).
+- `tests/`: pruebas que se ejecutan en el propio servidor y no dejan rastro (`suscripciones.sql`).
 - `auth-config.json`: lo que se ha cambiado en la configuración de acceso: confirmar el email, envío por Resend,
   plantillas de los emails y longitud mínima de la contraseña que recibe el servidor. No lleva claves: la
   contraseña SMTP (la clave de Resend) y Google se ponen en el panel de Supabase.
@@ -27,3 +31,19 @@ Todo lo que hay en el servidor está escrito aquí, para poder revisarlo y repet
   dirección de la propia cuenta de Resend: para usuarios reales hay que verificar un dominio.
 
 Pendiente, solo en el plan Pro de Supabase: caducar la sesión tras 90 días sin uso.
+
+## Suscripción
+
+- `suscripciones` guarda, por cuenta, hasta cuándo hay acceso pagado (`activa_hasta`, con el periodo de
+  gracia de Apple), el plan, si está en la prueba gratis, si se canceló o falló el pago, y `cortesia`
+  (acceso sin pagar, solo se pone a mano). Cada usuario solo lee la suya; nadie la escribe desde la app.
+- `tiene_acceso()`: cortesía, o `activa_hasta` con un día de margen (el aviso de una renovación puede
+  llegar tarde). Las reglas de `registros` y `contadores` la exigen para crear, cambiar y borrar; leer no,
+  así que sin suscripción la app queda en solo lectura y se puede descargar la copia.
+- Las cuentas que existían al activar la suscripción (29-12-2026) tienen cortesía.
+- La función `revenuecat` (sin comprobación de JWT de Supabase, porque hace la suya):
+  - con la cabecera `Authorization` igual al secreto `REVENUECAT_WEBHOOK_AUTH`, es un aviso de RevenueCat;
+  - con `Bearer <sesión>`, es la app pidiendo poner al día su propia cuenta tras comprar o restaurar;
+  - en los dos casos pregunta el estado real a la API de RevenueCat (`REVENUECAT_SECRET_KEY`) y lo guarda.
+  - Sin esas dos claves responde 503 «La suscripción aún no está configurada».
+- Las dos claves se ponen en Supabase → Edge Functions → Secrets. No van en el código ni en la app.

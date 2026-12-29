@@ -17,23 +17,37 @@ Decisiones tomadas:
 - **Al caducar, Neto queda en solo lectura.** Se puede ver todo y descargar la copia, pero no apuntar. Los datos no se borran nunca. Al renovar, se puede volver a apuntar al momento.
 - **Los avisos de Apple tardan un poco.** Si un pago falla, Apple da unos días de gracia, y durante ese tiempo Neto sigue abierto.
 
-## Fase 1 — Servidor
+## Fase 1 — Servidor (hecha)
 
-No necesita la cuenta de Apple; se puede hacer ya.
+- **Tabla `suscripciones`** (migración `20261229001356_neto_suscripciones.sql`): por cuenta, hasta cuándo
+  hay acceso (`activa_hasta`, gracia de Apple incluida), plan, prueba gratis, cancelada, pago fallido,
+  entorno y cortesía. Cada usuario solo lee la suya y nadie la escribe desde la app. Se borra con la cuenta.
+- **`tiene_acceso()`**: cortesía, o suscripción activa con un día de margen por si el aviso de la
+  renovación llega tarde.
+- **Reglas:** crear, cambiar y borrar en `registros` y `contadores` (números de factura) exigen acceso.
+  Leer no, para el modo solo lectura y la copia. La clave y el perfil no cambian, así que la cuenta se
+  crea antes de pagar.
+- **Las 3 cuentas que existían** tienen cortesía.
+- **Función `revenuecat`** desplegada (`supabase/functions/revenuecat/`):
+  - aviso de RevenueCat con la cabecera secreta, o la app con su sesión pidiendo poner al día su cuenta;
+  - pregunta el estado real a RevenueCat y lo guarda; repetir un aviso no cambia nada;
+  - acepta compras de prueba (sandbox), marcadas como `pruebas`;
+  - hasta que pongas las claves de RevenueCat responde «La suscripción aún no está configurada».
 
-- **Tabla `suscripciones`:** una fila por usuario con el estado, el plan, si está en prueba y hasta cuándo dura.
-  - Cada usuario solo puede leer la suya. Ningún usuario puede escribir en ella; solo el servidor.
-  - Se borra con la cuenta.
-- **Regla en `registros`:** solo se puede guardar, cambiar o borrar con una suscripción activa.
-  - Leer sigue abierto, para el modo solo lectura y la copia.
-  - Las tablas de la clave y del perfil no cambian, para que se pueda crear la cuenta antes de pagar.
-- **Función `revenuecat` en Supabase:** recibe los avisos de RevenueCat.
-  - Comprueba una cabecera secreta.
-  - No se fía del contenido del aviso: pregunta a RevenueCat el estado real del usuario y lo guarda.
-  - Repetir un aviso no cambia nada.
-  - Acepta también las compras de prueba (sandbox), porque Apple revisa la app con ellas.
-- **Las 3 cuentas que ya existen** quedan con acceso de cortesía, sin pagar.
-- **Pruebas en el servidor:** sin suscripción no se escribe; con ella sí; un usuario no puede darse acceso a sí mismo; un aviso falso se rechaza.
+Probado:
+
+- En el servidor (`supabase/tests/suscripciones.sql`, 10 comprobaciones): sin suscripción no se guarda ni
+  se numera una factura; con ella sí; nadie se crea ni alarga su suscripción; caducada se lee pero no se
+  cambia ni se borra; el margen de un día; la cortesía; no se ve la suscripción de otro; sin sesión no se
+  lee; se borra con la cuenta.
+- La lógica de la función con Vitest (8 pruebas): prueba gratis, gracia por pago fallido, cancelada,
+  caducada, acceso sin fin, ids del aviso (solo cuentas de Neto) y la comparación del secreto.
+- Contra el servidor real, con una cuenta nueva: la función rechaza llamadas sin permiso, un token falso y
+  un aviso con un secreto inventado; con sesión responde que falta configurarla; la cuenta nueva lee pero no
+  puede guardar ni darse acceso.
+
+**Ojo hasta la Fase 2:** una cuenta nueva no puede guardar nada y la app aún no lo explica; verá que no se
+guarda. Tus 3 cuentas no se ven afectadas.
 
 ## Fase 2 — La app
 
