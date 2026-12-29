@@ -121,6 +121,8 @@ Probado:
 ## Fase 3 — Lo que tienes que hacer tú
 
 Las claves y los certificados no pasan nunca por el chat: cada uno se pega directamente donde va.
+Los pasos detallados, pantalla por pantalla, están en [`docs/fase3.md`](fase3.md), y el borrador de la
+política de privacidad en [`docs/privacidad-borrador.md`](privacidad-borrador.md).
 
 1. **Crear tu cuenta de desarrollador de Apple** (99 € al año) y, en App Store Connect:
    - firmar el acuerdo de apps de pago y añadir tu banco y tus datos fiscales;
