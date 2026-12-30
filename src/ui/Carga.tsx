@@ -64,7 +64,7 @@ export function LogoCarga({ quieto = false }: { quieto?: boolean }) {
 }
 
 /**
- * Pantalla de carga de Neto: el logotipo animado arriba y, debajo, en una línea pequeña, qué
+ * Pantalla de carga de Neto: el logotipo animado en el centro y, debajo, en una línea pequeña, qué
  * está pasando. `quieto`: se ha parado (sin conexión, un error) y debajo van los botones.
  */
 export function PantallaCarga({
@@ -84,14 +84,16 @@ export function PantallaCarga({
   return (
     <div className={'carga' + (dentro ? ' carga-dentro' : '')} role="status" aria-live="polite">
       <LogoCarga quieto={quieto} />
-      {titulo && (
-        // Con `key`, al cambiar lo que pasa, la línea nueva aparece con un fundido.
-        <div className="carga-estado" key={titulo}>
-          <p className="carga-titulo">{titulo}</p>
-          {texto && <p className="carga-texto">{texto}</p>}
-        </div>
-      )}
-      {children}
+      <div className="carga-abajo">
+        {titulo && (
+          // Con `key`, al cambiar lo que pasa, la línea nueva aparece con un fundido.
+          <div className="carga-estado" key={titulo}>
+            <p className="carga-titulo">{titulo}</p>
+            {texto && <p className="carga-texto">{texto}</p>}
+          </div>
+        )}
+        {children}
+      </div>
     </div>
   );
 }
