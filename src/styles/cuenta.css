@@ -2035,73 +2035,192 @@
   margin-right: -6px;
 }
 
-/* ── Planes: una lista sencilla; el elegido, con borde. Sin colores. ───────── */
+/* ── Planes: banda con Neto por dentro, interruptor anual/mensual y precio grande ─ */
 .planes {
   gap: 18px;
 }
-.planes-lista {
-  display: grid;
-  gap: 10px;
+/* La banda es negra en claro y clara en oscuro (el modo oscuro es el inverso). */
+.planes-portada {
+  --portada: #171717;
+  --portada-texto: #fff;
+  --portada-suave: rgba(255, 255, 255, 0.7);
+  --portada-delante: #fff;
+  --portada-delante-texto: #171717;
+  position: relative;
+  margin-bottom: 92px;
+  padding: 26px 22px 0;
+  min-height: 236px;
+  border-radius: 30px;
+  background: var(--portada);
+  color: var(--portada-texto);
 }
-.plan {
+:root[data-tema='oscuro'] .planes-portada {
+  --portada: #f4f4f5;
+  --portada-texto: #171717;
+  --portada-suave: rgba(23, 23, 23, 0.65);
+  --portada-delante: #232326;
+  --portada-delante-texto: #fff;
+}
+.planes-portada-titulo {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+.planes-portada-texto {
+  margin: 8px 0 0;
+  color: var(--portada-suave);
+  font-size: 15px;
+}
+.planes-pila {
+  position: absolute;
+  right: 16px;
+  bottom: -76px;
+  left: 16px;
+  height: 196px;
+}
+.planes-pila > span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-radius: 22px;
+  transform-origin: bottom center;
+  animation: planes-pila 420ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.planes-pila-ficha {
+  height: 64px;
+  padding: 13px 18px;
+  color: #171717;
+  font-size: 13px;
+  font-weight: 700;
+}
+.planes-pila-atras {
+  bottom: 132px;
+  background: #3d9bff;
+  --escala: 0.88;
+  transform: scale(var(--escala));
+  animation-delay: 120ms;
+}
+.planes-pila-medio {
+  bottom: 96px;
+  background: #3ddc84;
+  --escala: 0.94;
+  transform: scale(var(--escala));
+  animation-delay: 60ms;
+}
+.planes-pila-delante {
+  bottom: 0;
+  display: grid;
+  gap: 4px;
+  height: 116px;
+  padding: 16px 18px;
+  background: var(--portada-delante);
+  color: var(--portada-delante-texto);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+}
+.planes-pila-delante small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.65;
+}
+.planes-pila-delante b {
+  font-family: var(--font-display, inherit);
+  font-size: 30px;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.planes-pila-barra {
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.18);
+  overflow: hidden;
+}
+.planes-pila-barra > span {
+  display: block;
+  width: 62%;
+  height: 100%;
+  border-radius: 8px;
+  background: currentColor;
+}
+@keyframes planes-pila {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(var(--escala, 1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planes-pila > span {
+    animation-name: planes-aparece;
+  }
+  @keyframes planes-aparece {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* El interruptor: una pastilla blanca que se desliza entre Anual y Mensual. */
+.planes-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--card-sunken);
+}
+.planes-switch::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    opacity 160ms ease;
+}
+:root[data-tema='oscuro'] .planes-switch::before {
+  background: rgba(255, 255, 255, 0.16);
+}
+.planes-switch[data-lado='derecha']::before {
+  transform: translateX(100%);
+}
+.planes-switch[data-lado='ninguno']::before {
+  opacity: 0;
+}
+.planes-switch button {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 68px;
-  padding: 12px 16px;
-  border: 2px solid transparent;
-  border-radius: 18px;
-  background: var(--card-sunken);
-  color: var(--text);
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
   font: inherit;
-  text-align: left;
+  font-size: 15px;
+  font-weight: 650;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  transition:
-    border-color 160ms var(--ease-out, ease-out),
-    transform 120ms var(--ease-out, ease-out);
+  transition: color 160ms ease;
 }
-.plan:active {
-  transform: scale(0.98);
+.planes-switch button[aria-checked='true'] {
+  color: var(--text);
 }
-.plan:focus-visible {
+.planes-switch button:focus-visible {
   outline: 2px solid var(--text);
-  outline-offset: 3px;
-}
-.plan[aria-checked='true'] {
-  border-color: var(--text);
-}
-.plan-marca {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--line-strong);
-  border-radius: 50%;
-}
-.plan[aria-checked='true'] .plan-marca {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--card, #fff);
-}
-:root[data-tema='oscuro'] .plan[aria-checked='true'] .plan-marca {
-  color: #171717;
-}
-.plan-texto {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
-.plan-nombre {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 650;
+  outline-offset: 2px;
 }
 .plan-cinta {
   padding: 1px 7px;
@@ -2115,31 +2234,80 @@
 :root[data-tema='oscuro'] .plan-cinta {
   background: rgba(74, 222, 128, 0.16);
 }
-.plan-detalle {
-  color: var(--text-2);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+
+/* El precio del plan elegido, en grande y centrado. */
+.planes-precio {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
 }
-.plan-precio {
-  flex: none;
-  font-size: 18px;
-  font-weight: 700;
+.planes-precio-cifra {
+  font-family: var(--font-display, inherit);
+  font-size: 52px;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.plan-precio small,
+.planes-precio-cifra small,
 .oferta-cifra small {
   margin-left: 2px;
   color: var(--text-2);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  @keyframes planes-aparece {
-    from {
-      opacity: 0;
-    }
-  }
+.planes-precio-detalle {
+  color: var(--text-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.planes-precio-detalle s,
+.oferta-detalle s {
+  margin-right: 2px;
+  opacity: 0.7;
+}
+.planes .planes-letra {
+  text-align: center;
+}
+.planes-boton.btn-primary {
+  min-height: 56px;
+  background: #171717;
+  color: #fff;
+  font-size: 17px;
+}
+:root[data-tema='oscuro'] .planes-boton.btn-primary {
+  background: #fff;
+  color: #171717;
+}
+/* «De por vida», como una línea que se puede tocar. */
+.planes-vida {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.planes-vida b {
+  color: var(--text);
+  white-space: nowrap;
+}
+.planes-vida:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.planes-pie {
+  display: grid;
+  gap: 2px;
+  margin-top: -8px;
 }
 
 /* La oferta al cerrar los planes: un cupón gris con su muesca y su línea de corte. */
@@ -2215,8 +2383,4 @@
   font-weight: 600;
   opacity: 0.8;
   font-variant-numeric: tabular-nums;
-}
-.oferta-detalle s {
-  margin-right: 2px;
-  opacity: 0.7;
 }

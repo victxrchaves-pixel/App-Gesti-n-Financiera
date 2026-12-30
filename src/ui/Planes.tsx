@@ -21,7 +21,6 @@ import {
   TEXTO_RESTAURAR,
 } from '../lib/suscripcion';
 import { addDays, shortDate, todayISO } from '../lib/dates';
-import { Icon } from './Icon';
 import { Modal } from './Modal';
 import { useCuenta } from './useCuenta';
 import { useSuscripcion } from './useSuscripcion';
@@ -118,8 +117,8 @@ function letra(plan: Plan) {
   const cobro = conPrueba ? shortDate(addDays(todayISO(), plan.diasGratis!)) : '';
   return (
     (conPrueba
-      ? `${plan.diasGratis} días gratis. El ${cobro} se cobran ${plan.precio} al ${plan.periodo}. `
-      : `${plan.precio} al ${plan.periodo}, se renueva solo. `) + 'Cancela cuando quieras desde los ajustes del iPhone.'
+      ? `Hoy no pagas nada. Desde el ${cobro}, ${plan.precio} al ${plan.periodo}. `
+      : `${plan.precio} al ${plan.periodo}, se renueva solo. `) + 'Cancela cuando quieras en los ajustes del iPhone.'
   );
 }
 
@@ -131,43 +130,62 @@ const textoBoton = (plan: Plan | null) =>
       : 'Suscribirme';
 
 const TITULO: Record<Plan['periodo'], string> = { año: 'Anual', mes: 'Mensual', vida: 'De por vida' };
-/** Una fila de plan: nombre y lo que se paga a la derecha; en el anual, lo que sale al mes. */
-function FilaPlan({
-  plan,
-  mensual,
-  elegido,
-  onElegir,
-}: {
-  plan: Plan;
-  mensual: Plan | undefined;
-  elegido: boolean;
-  onElegir: () => void;
-}) {
-  const pct = ahorro(plan, mensual);
-  const mes = alMes(plan);
+/**
+ * La portada de los planes: una banda que enseña Neto por dentro (dos fichas de presupuesto y lo
+ * disponible del mes). Los importes son de ejemplo.
+ */
+function Portada({ texto }: { texto: string }) {
   return (
-    <button type="button" role="radio" aria-checked={elegido} className="plan" onClick={onElegir}>
-      <span className="plan-marca" aria-hidden="true">
-        {elegido && <Icon name="check" size={12} stroke={3} />}
-      </span>
-      <span className="plan-texto">
-        <span className="plan-nombre">
-          {TITULO[plan.periodo]}
-          {pct && <span className="plan-cinta">−{pct} %</span>}
+    <div className="planes-portada">
+      <h2 className="planes-portada-titulo">
+        Tu dinero,
+        <br />
+        por fin claro.
+      </h2>
+      <p className="planes-portada-texto">{texto}</p>
+      <div className="planes-pila" aria-hidden="true">
+        <span className="planes-pila-ficha planes-pila-atras">Casa · 640 de 900 €</span>
+        <span className="planes-pila-ficha planes-pila-medio">Comida · 186 de 300 €</span>
+        <span className="planes-pila-delante">
+          <small>Disponible este mes</small>
+          <b>1.240,50 €</b>
+          <span className="planes-pila-barra">
+            <span />
+          </span>
         </span>
-        <span className="plan-detalle">
-          {plan.periodo === 'vida'
-            ? 'Un solo pago'
-            : plan.periodo === 'año'
-              ? `${plan.precio} al año`
-              : 'Sin permanencia'}
-        </span>
-      </span>
-      <span className="plan-precio">
+      </div>
+    </div>
+  );
+}
+
+const textoPortada = (lista: Plan[] | null) => {
+  const prueba = lista?.find((p) => p.elegible && p.diasGratis);
+  if (lista && !prueba) return 'Elige tu plan y sigue con todo Neto.';
+  return `Prueba Neto ${prueba?.diasGratis ?? DIAS} días gratis.`;
+};
+
+/** Lo que se paga con el plan elegido, en grande: al mes en el anual y el mensual, una vez en el de por vida. */
+function Precio({ plan, mensual }: { plan: Plan; mensual: Plan | undefined }) {
+  const mes = alMes(plan);
+  const tachado = anioAlMes(plan, mensual);
+  return (
+    <div className="planes-precio" aria-live="polite">
+      <span className="planes-precio-cifra">
         {plan.periodo === 'año' && mes ? mes : plan.precio}
-        <small>{plan.periodo === 'vida' ? '' : plan.periodo === 'año' && !mes ? '/año' : '/mes'}</small>
+        <small>{plan.periodo === 'vida' ? ' una vez' : plan.periodo === 'año' && !mes ? '/año' : '/mes'}</small>
       </span>
-    </button>
+      <span className="planes-precio-detalle">
+        {plan.periodo === 'vida' ? (
+          'Un solo pago, sin renovaciones'
+        ) : plan.periodo === 'año' ? (
+          <>
+            {tachado && <s>{tachado}</s>} {plan.precio} al año
+          </>
+        ) : (
+          'Sin permanencia'
+        )}
+      </span>
+    </div>
   );
 }
 
@@ -190,10 +208,15 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
   useEffect(cargar, []);
 
   const plan = lista?.find((p) => p.id === elegido) ?? null;
+  const anual = lista?.find((p) => p.periodo === 'año');
   const mensual = lista?.find((p) => p.periodo === 'mes');
+  const vida = lista?.find((p) => p.periodo === 'vida');
+  const suscripciones = [anual, mensual].filter((p): p is Plan => !!p);
+  const pct = anual ? ahorro(anual, mensual) : null;
 
   return (
     <div className="planes">
+      <Portada texto={textoPortada(lista)} />
       {errorPlanes ? (
         <div className="planes-sin">
           <p className="onboarding-text">Ahora mismo no podemos traer los planes del App Store.</p>
@@ -206,34 +229,68 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
           Trayendo los precios del App Store…
         </p>
       ) : (
-        <div className="planes-lista" role="radiogroup" aria-label="Planes de Neto">
-          {lista.map((p) => (
-            <FilaPlan
-              key={p.id}
-              plan={p}
-              mensual={mensual}
-              elegido={elegido === p.id}
-              onElegir={() => setElegido(p.id)}
-            />
-          ))}
-        </div>
+        <>
+          {suscripciones.length > 1 && (
+            <div
+              className="planes-switch"
+              role="radiogroup"
+              aria-label="Cada cuánto pagar"
+              data-lado={plan?.periodo === 'mes' ? 'derecha' : plan?.periodo === 'año' ? 'izquierda' : 'ninguno'}
+            >
+              {suscripciones.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={elegido === p.id}
+                  onClick={() => setElegido(p.id)}
+                >
+                  {TITULO[p.periodo]}
+                  {p.periodo === 'año' && pct && <span className="plan-cinta">−{pct} %</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          {plan && <Precio plan={plan} mensual={mensual} />}
+        </>
       )}
       {avisos}
       <div className="planes-acciones">
         <button
           type="button"
-          className="btn btn-primary btn-lg"
+          className="btn btn-primary btn-lg planes-boton"
           disabled={!plan || !!ocupado}
           onClick={() => void suscribirme(plan)}
         >
           {ocupado === 'comprar' ? 'Un momento…' : textoBoton(plan)}
         </button>
         {plan && <p className="planes-letra">{letra(plan)}</p>}
+      </div>
+      {vida && (
+        <button
+          type="button"
+          className="planes-vida"
+          role="radio"
+          aria-checked={elegido === vida.id}
+          onClick={() => setElegido(elegido === vida.id ? (suscripciones[0]?.id ?? vida.id) : vida.id)}
+        >
+          {elegido === vida.id ? (
+            <>
+              Volver a la <b>suscripción</b>
+            </>
+          ) : (
+            <>
+              ¿Prefieres pagar una vez? <b>De por vida · {vida.precio}</b>
+            </>
+          )}
+        </button>
+      )}
+      <div className="planes-pie">
         <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={() => void recuperar()}>
           {ocupado === 'restaurar' ? 'Buscando tus compras…' : 'Restaurar compras'}
         </button>
+        <Legal />
       </div>
-      <Legal />
     </div>
   );
 }
@@ -348,6 +405,7 @@ function DesdeElIPhone({ onListo }: { onListo: () => void }) {
   };
   return (
     <div className="planes">
+      <Portada texto={yaSuscrito ? 'Renueva y sigue con todo Neto.' : `Prueba Neto ${DIAS} días gratis.`} />
       <p className="onboarding-text">
         {yaSuscrito
           ? 'La suscripción se renueva desde la app de Neto en el iPhone: mensual, anual o de por vida. '

@@ -97,7 +97,8 @@ export function PasoAlta({
   cerrar,
   onSubmit,
 }: {
-  titulo: string;
+  /** Sin título, el paso empieza directamente con su contenido (los planes llevan su propia portada). */
+  titulo?: string;
   texto?: ReactNode;
   children?: ReactNode;
   atras?: () => void;
@@ -149,7 +150,7 @@ export function PasoAlta({
           )}
         </div>
       </div>
-      <h1 className="onboarding-title">{titulo}</h1>
+      {titulo && <h1 className="onboarding-title">{titulo}</h1>}
       {texto && <p className="onboarding-text">{texto}</p>}
       {children}
       {accion && (
@@ -930,12 +931,7 @@ export function Onboarding() {
     );
   } else if (paso === 'suscripcion') {
     contenido = (
-      <PasoAlta
-        titulo={`Empieza tus ${config.suscripcion.diasGratis} días gratis`}
-        texto="Neto se paga con una suscripción o con un pago único. Tus datos se guardan cifrados en tu cuenta y los ves en todos tus dispositivos."
-        atras={anterior}
-        cerrar={hayOfertaAlCerrar() ? cerrarPlanes : undefined}
-      >
+      <PasoAlta atras={anterior} cerrar={hayOfertaAlCerrar() ? cerrarPlanes : undefined}>
         <Planes onListo={() => void terminar()} />
         {errorVisible}
         {ofertaPlanes}
