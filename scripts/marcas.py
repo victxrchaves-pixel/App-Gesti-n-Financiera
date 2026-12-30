@@ -450,7 +450,7 @@ def norm(s):
 
 # Logotipos de varios colores con el texto en azul marino: tal cual no se leen sobre el gris del modo
 # oscuro, así que se pintan como silueta en el color de la marca, que cada tema ajusta para que se lea.
-SILUETA = {'blablacar', 'volotea', 'plus500', 'mrw', 'gls', 'sabadell', 'unicaja', 'dkv', 'euskaltel', 'adeslas', 'vueling'}
+SILUETA = {'blablacar', 'volotea', 'plus500', 'mrw', 'gls', 'sabadell', 'unicaja', 'dkv', 'euskaltel', 'adeslas', 'vueling', 'mitele', 'lowi', 'myinvestor', 'bondora', 'freenow', 'logitravel', 'endesa'}
 
 
 def monocromo(svg):
