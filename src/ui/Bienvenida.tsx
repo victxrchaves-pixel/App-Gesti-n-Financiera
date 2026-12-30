@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { conApple, textoEsperandoGoogle } from '../lib/nube';
+import { textoEsperandoGoogle } from '../lib/nube';
 import { config } from '../config/neto.config';
 import { formatMoney } from '../lib/money';
 import { BrandMark, Icon, Logotipo } from './Icon';
@@ -201,9 +201,6 @@ export function Bienvenida({
       <button type="button" className="btn btn-secondary btn-lg" disabled={abriendo} onClick={onCuenta}>
         Iniciar sesión
       </button>
-      <p className="bv-nota">
-        {conApple ? 'Con Apple, Google o tu email.' : 'Con Google o con tu email.'} Tus datos se guardan cifrados.
-      </p>
     </>
   );
 

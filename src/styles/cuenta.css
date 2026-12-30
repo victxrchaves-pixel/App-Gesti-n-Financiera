@@ -997,8 +997,9 @@
   max-width: 480px;
   min-height: 100dvh;
   margin-inline: auto;
+  /* Abajo, los botones casi tocan la zona de la barra de inicio del iPhone, sin entrar en ella. */
   padding: calc(max(var(--titlebar-h, 0px), env(safe-area-inset-top, 0px)) + 14px) 22px
-    calc(env(safe-area-inset-bottom, 0px) + 14px);
+    max(calc(env(safe-area-inset-bottom, 0px) + 4px), 16px);
   overflow: hidden;
 }
 .bv-marca {
@@ -1457,14 +1458,6 @@
   border-radius: 999px;
   font-size: 16px;
 }
-.bv-nota {
-  margin: 2px 0 0;
-  color: var(--text-3);
-  font-size: 12.5px;
-  line-height: 1.45;
-  text-align: center;
-  text-wrap: balance;
-}
 
 /* Pantallas bajas (iPhone SE): la escena se compacta para que los botones quepan sin desplazar. */
 @media (max-height: 720px) {
@@ -1501,13 +1494,10 @@
     font-size: 15px;
   }
 }
-/* Muy bajas: fuera la nota y el segundo botón se acerca. */
+/* Muy bajas: la escena se encoge y los botones se acercan. */
 @media (max-height: 600px) {
   .bv-escena {
     min-height: 200px;
-  }
-  .bv-nota {
-    display: none;
   }
   .bv-acciones .btn {
     min-height: 50px;
