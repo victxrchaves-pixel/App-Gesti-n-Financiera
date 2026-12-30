@@ -44,7 +44,7 @@ export const config = {
      */
     oferta: 'neto.anual.oferta',
     /** Días gratis de la oferta de bienvenida (la configura Apple; esto es solo el texto de reserva). */
-    diasGratis: 14,
+    diasGratis: 7,
     /** Condiciones de uso: las estándar de Apple. */
     condiciones: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
     /** Política de privacidad: public/privacidad.html, publicada con la web. */

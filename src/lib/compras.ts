@@ -82,16 +82,26 @@ export function ahorro(plan: Plan, mensual: Plan | null | undefined): number | n
   return pct > 0 ? pct : null;
 }
 
-/** Lo que sale al mes un plan anual, con la moneda de Apple («4,67 €»). */
-export function alMes(plan: Plan): string | null {
-  if (plan.periodo !== 'año' || !(plan.importe > 0) || !plan.moneda) return null;
+/** Un importe en la moneda del App Store («83,88 €»); null si la moneda no se reconoce. */
+export function precio(importe: number, moneda: string): string | null {
+  if (!(importe > 0) || !moneda) return null;
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: plan.moneda }).format(
-      Math.floor((plan.importe / 12) * 100) / 100,
-    );
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: moneda }).format(importe);
   } catch {
     return null;
   }
+}
+
+/** Lo que sale al mes un plan anual, con la moneda de Apple («4,67 €»). */
+export function alMes(plan: Plan): string | null {
+  if (plan.periodo !== 'año') return null;
+  return precio(Math.floor((plan.importe / 12) * 100) / 100, plan.moneda);
+}
+
+/** Lo que costaría un año pagando el mensual («83,88 €»), para tachar junto al anual. */
+export function anioAlMes(plan: Plan, mensual: Plan | null | undefined): string | null {
+  if (!ahorro(plan, mensual) || !mensual) return null;
+  return precio(Math.round(mensual.importe * 12 * 100) / 100, mensual.moneda);
 }
 
 /** Compra un plan atado a la cuenta de Neto (Apple guarda el id de la cuenta en la compra). */

@@ -2035,45 +2035,311 @@
   margin-right: -6px;
 }
 
-/* La oferta al cerrar los planes: el precio manda. */
+/* ── Planes: ventajas, tarjetas, camino de la prueba y cupón de la oferta ── */
+.planes {
+  gap: 18px;
+}
+/* Cuatro fichas de color, como las de Presupuestos: texto oscuro sobre el color vivo. */
+.planes-ventajas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planes-ventajas li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--ficha);
+  color: #171717;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  animation: planes-entra 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.planes-ventaja-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+}
+@keyframes planes-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planes-ventajas li {
+    animation-name: planes-aparece;
+  }
+  @keyframes planes-aparece {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Anual y mensual, lado a lado; el de por vida, debajo a lo ancho. El elegido se pinta de su color. */
+.planes-lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.plan {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 132px;
+  padding: 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card-sunken);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color 180ms var(--ease-out, ease-out),
+    color 180ms var(--ease-out, ease-out),
+    transform 120ms var(--ease-out, ease-out);
+}
+.plan:active {
+  transform: scale(0.97);
+}
+.plan:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.plan[aria-checked='true'] {
+  background: var(--plan);
+  color: #171717;
+}
+.plan-vida {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 0;
+}
+.plan-vida .plan-cabeza {
+  grid-column: 1;
+}
+.plan-vida .plan-precio {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-size: 22px;
+}
+.plan-vida .plan-detalle {
+  grid-column: 1;
+}
+.plan-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.plan-marca {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+.plan[aria-checked='true'] .plan-marca {
+  border-color: #171717;
+  background: #171717;
+  color: #fff;
+}
+.plan-nombre {
+  font-size: 15px;
+  font-weight: 700;
+}
+.plan-cinta {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #171717;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-tema='oscuro'] .plan:not([aria-checked='true']) .plan-cinta {
+  background: #fff;
+  color: #171717;
+}
+.plan-precio {
+  margin-top: auto;
+  font-family: var(--font-display, inherit);
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.plan-precio small,
+.oferta-cifra small {
+  margin-left: 2px;
+  font-size: 0.5em;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+.plan-detalle {
+  font-size: 12.5px;
+  line-height: 1.3;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.plan-detalle s,
+.oferta-detalle s {
+  margin-right: 2px;
+  opacity: 0.7;
+}
+
+/* El camino de la prueba: tres pasos unidos por una línea. */
+.planes-camino {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planes-camino li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.planes-camino li:last-child {
+  padding-bottom: 0;
+}
+.planes-camino li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 2px;
+  left: 13px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.planes-camino li:first-child::after {
+  background: linear-gradient(#3ddc84, var(--line-strong));
+}
+.planes-camino-punto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--card-sunken);
+  color: var(--text);
+}
+.planes-camino li:first-child .planes-camino-punto {
+  background: #3ddc84;
+  color: #171717;
+}
+.planes-camino-texto {
+  display: grid;
+  gap: 1px;
+  padding-top: 3px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.planes-camino-texto strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* La oferta al cerrar los planes: un cupón verde con su muesca y su línea de corte. */
 .oferta-entradilla {
   margin: 0;
   color: var(--text-2);
   font-size: 15px;
   line-height: 1.4;
 }
-.oferta-precio {
+.oferta-cupon {
+  --muesca: 11px;
+  border-radius: 24px;
+  background: #3ddc84;
+  color: #171717;
+  -webkit-mask:
+    radial-gradient(circle var(--muesca) at 0 62%, transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--muesca) at 100% 62%, transparent 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--muesca) at 0 62%, transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--muesca) at 100% 62%, transparent 98%, #000) right / 51% 100% no-repeat;
+  animation: oferta-entra 360ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+@keyframes oferta-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.96) rotate(-1.5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oferta-cupon {
+    animation-name: planes-aparece;
+  }
+}
+.oferta-cupon-arriba {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 92px;
+  padding: 18px 20px 14px;
+  border-bottom: 2px dashed rgba(23, 23, 23, 0.28);
+}
+.oferta-cupon-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.oferta-cupon-pct {
+  font-family: var(--font-display, inherit);
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.oferta-cupon-abajo {
+  display: grid;
+  gap: 4px;
+  padding: 14px 20px 18px;
 }
 .oferta-cifra {
-  font-size: 44px;
-  font-weight: 700;
+  font-family: var(--font-display, inherit);
+  font-size: 40px;
+  font-weight: 750;
   letter-spacing: -0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.oferta-periodo {
-  color: var(--text-2);
-  font-size: 15px;
-}
-.oferta-etiqueta {
-  align-self: center;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(0, 135, 62, 0.12);
-  color: var(--positive);
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-:root[data-tema='oscuro'] .oferta-etiqueta {
-  background: rgba(74, 222, 128, 0.16);
-}
 .oferta-detalle {
-  margin: -6px 0 0;
-  font-size: 15px;
-  line-height: 1.4;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
 }

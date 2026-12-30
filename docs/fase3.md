@@ -50,7 +50,7 @@ En App Store Connect → tu app → **Monetización → Suscripciones**:
    En cada una:
    - **Precio:** elige España como país base y el precio de la tabla; Apple calcula el de los demás países.
    - **Localización (español):** nombre visible y una descripción corta («Neto, pagando mes a mes»…).
-   - **Oferta introductoria:** gratis, **2 semanas**, en todos los países. Es la prueba de 14 días.
+   - **Oferta introductoria:** gratis, **1 semana**, en todos los países. Es la prueba de 7 días.
    - **Información para la revisión:** una captura de la pantalla de planes. Sirve una hecha con el
      StoreKit de prueba (ver `docs/ios.md` › «Probar los planes y la oferta sin App Store Connect»).
    - **Nivel:** las tres en el mismo nivel del grupo.

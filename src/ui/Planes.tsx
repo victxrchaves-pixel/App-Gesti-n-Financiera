@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { config } from '../config/neto.config';
 import {
   abrirFuera,
   ahorro,
   alMes,
+  anioAlMes,
   comprar,
   oferta as traerOferta,
   planes as traerPlanes,
@@ -19,8 +20,9 @@ import {
   restaurarCompras,
   TEXTO_RESTAURAR,
 } from '../lib/suscripcion';
+import { addDays, shortDate, todayISO } from '../lib/dates';
+import { Icon } from './Icon';
 import { Modal } from './Modal';
-import { Opcion } from './Opcion';
 import { useCuenta } from './useCuenta';
 import { useSuscripcion } from './useSuscripcion';
 
@@ -128,7 +130,112 @@ const textoBoton = (plan: Plan | null) =>
       : 'Suscribirme';
 
 const TITULO: Record<Plan['periodo'], string> = { año: 'Anual', mes: 'Mensual', vida: 'De por vida' };
-const ICONO = { año: 'calendario', mes: 'recurrentes', vida: 'ahorro' } as const;
+/** El color de cada plan, de la paleta de las fichas (sin naranja ni morado). */
+const COLOR: Record<Plan['periodo'], string> = { año: '#3DDC84', mes: '#3D9BFF', vida: '#1FD1C1' };
+
+const VENTAJAS = [
+  { icono: 'presupuestos', texto: 'Presupuestos y metas', color: '#3DDC84' },
+  { icono: 'facturas', texto: 'Facturas, IVA e IRPF', color: '#3D9BFF' },
+  { icono: 'escudo', texto: 'Tus datos, cifrados', color: '#1FD1C1' },
+  { icono: 'cloud', texto: 'En el iPhone y el Mac', color: '#FF5FA8' },
+] as const;
+
+/** Lo que trae Neto, en cuatro fichas de color. */
+function Ventajas() {
+  return (
+    <ul className="planes-ventajas" aria-label="Lo que incluye Neto">
+      {VENTAJAS.map((v, i) => (
+        <li key={v.texto} style={{ '--ficha': v.color, '--i': i } as CSSProperties}>
+          <span className="planes-ventaja-icono" aria-hidden="true">
+            <Icon name={v.icono} size={18} />
+          </span>
+          {v.texto}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Una tarjeta de plan: lo que sale al mes en grande y, en el anual, lo que costaría pagando mes a mes. */
+function TarjetaPlan({
+  plan,
+  mensual,
+  elegido,
+  onElegir,
+}: {
+  plan: Plan;
+  mensual: Plan | undefined;
+  elegido: boolean;
+  onElegir: () => void;
+}) {
+  const pct = ahorro(plan, mensual);
+  const mes = alMes(plan);
+  const tachado = anioAlMes(plan, mensual);
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={elegido}
+      className={`plan plan-${plan.periodo === 'año' ? 'anual' : plan.periodo === 'mes' ? 'mensual' : 'vida'}`}
+      style={{ '--plan': COLOR[plan.periodo] } as CSSProperties}
+      onClick={onElegir}
+    >
+      <span className="plan-cabeza">
+        <span className="plan-marca" aria-hidden="true">
+          {elegido && <Icon name="check" size={12} stroke={3} />}
+        </span>
+        <span className="plan-nombre">{TITULO[plan.periodo]}</span>
+        {pct && <span className="plan-cinta">Ahorra {pct} %</span>}
+      </span>
+      <span className="plan-precio">
+        {plan.periodo === 'vida' ? plan.precio : (mes ?? plan.precio)}
+        <small>{plan.periodo === 'vida' ? ' una vez' : mes || plan.periodo === 'mes' ? '/mes' : '/año'}</small>
+      </span>
+      <span className="plan-detalle">
+        {plan.periodo === 'vida' ? (
+          'Un solo pago, sin renovaciones'
+        ) : plan.periodo === 'año' ? (
+          <>
+            {tachado && <s>{tachado}</s>} {plan.precio} al año
+          </>
+        ) : (
+          'Sin permanencia'
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** El camino de la prueba gratis, con sus fechas: hoy, hasta cuándo se cancela gratis y el primer cobro. */
+function CaminoPrueba({ plan }: { plan: Plan }) {
+  if (plan.periodo === 'vida' || !plan.elegible || !plan.diasGratis) return null;
+  const hoy = todayISO();
+  const cobro = addDays(hoy, plan.diasGratis);
+  const pasos = [
+    { cuando: 'Hoy', que: 'Neto completo, gratis', icono: 'check' },
+    {
+      cuando: `Hasta el ${shortDate(addDays(cobro, -1), hoy)}`,
+      que: 'Cancela gratis desde los ajustes del iPhone',
+      icono: 'avisos',
+    },
+    { cuando: shortDate(cobro, hoy), que: `Primer cobro: ${plan.precio} al ${plan.periodo}`, icono: 'calendario' },
+  ];
+  return (
+    <ol className="planes-camino" aria-label="Cómo funciona la prueba gratis">
+      {pasos.map((p) => (
+        <li key={p.cuando}>
+          <span className="planes-camino-punto" aria-hidden="true">
+            <Icon name={p.icono} size={14} stroke={2.4} />
+          </span>
+          <span className="planes-camino-texto">
+            <strong>{p.cuando}</strong>
+            {p.que}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function PlanesApple({ onListo }: { onListo: () => void }) {
   const [lista, setLista] = useState<Plan[] | null>(null);
@@ -153,6 +260,7 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
 
   return (
     <div className="planes">
+      <Ventajas />
       {errorPlanes ? (
         <div className="planes-sin">
           <p className="onboarding-text">Ahora mismo no podemos traer los planes del App Store.</p>
@@ -165,29 +273,19 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
           Trayendo los precios del App Store…
         </p>
       ) : (
-        <div className="alta-opciones" role="radiogroup" aria-label="Planes de Neto">
-          {lista.map((p) => {
-            const pct = ahorro(p, mensual);
-            const mes = pct ? alMes(p) : null;
-            return (
-              <Opcion
-                key={p.id}
-                icono={ICONO[p.periodo]}
-                titulo={TITULO[p.periodo]}
-                etiqueta={pct ? `−${pct} %` : undefined}
-                desc={
-                  p.periodo === 'vida'
-                    ? `${p.precio} una sola vez · sin renovaciones`
-                    : `${p.precio} al ${p.periodo}${mes ? ` · ${mes} al mes` : ''}`
-                }
-                elegida={elegido === p.id}
-                onClick={() => setElegido(p.id)}
-              />
-            );
-          })}
+        <div className="planes-lista" role="radiogroup" aria-label="Planes de Neto">
+          {lista.map((p) => (
+            <TarjetaPlan
+              key={p.id}
+              plan={p}
+              mensual={mensual}
+              elegido={elegido === p.id}
+              onElegir={() => setElegido(p.id)}
+            />
+          ))}
         </div>
       )}
-      {plan && <p className="planes-letra">{letra(plan)}</p>}
+      {plan && <CaminoPrueba plan={plan} />}
       {avisos}
       <div className="planes-acciones">
         <button
@@ -198,6 +296,7 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
         >
           {ocupado === 'comprar' ? 'Un momento…' : textoBoton(plan)}
         </button>
+        {plan && <p className="planes-letra">{letra(plan)}</p>}
         <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={() => void recuperar()}>
           {ocupado === 'restaurar' ? 'Buscando tus compras…' : 'Restaurar compras'}
         </button>
@@ -266,17 +365,22 @@ function OfertaSalida({ onListo, onNo }: { onListo: () => void; onNo: () => void
     <Modal titulo="Una oferta para ti" pequeno onClose={onNo}>
       <div className="planes oferta">
         <p className="oferta-entradilla">Antes de irte: Neto anual a un precio que no verás en los planes.</p>
-        <div className="oferta-precio">
-          <span className="oferta-cifra">{plan.precio}</span>
-          <span className="oferta-periodo">al año</span>
-          {pct && <span className="oferta-etiqueta">−{pct} %</span>}
+        <div className="oferta-cupon">
+          <div className="oferta-cupon-arriba">
+            <span className="oferta-cupon-titulo">Neto anual</span>
+            {pct && <span className="oferta-cupon-pct">−{pct} %</span>}
+          </div>
+          <div className="oferta-cupon-abajo">
+            <span className="oferta-cifra">
+              {mes ?? plan.precio}
+              <small>{mes ? '/mes' : '/año'}</small>
+            </span>
+            <span className="oferta-detalle">
+              {anioAlMes(plan, mensual) && <s>{anioAlMes(plan, mensual)}</s>} {plan.precio} al año
+            </span>
+          </div>
         </div>
-        {mes && (
-          <p className="oferta-detalle">
-            {mes} al mes{mensual && pct ? `, frente a ${mensual.precio} pagando mes a mes` : ''}.
-          </p>
-        )}
-        <p className="planes-letra">{letra(plan)}</p>
+        <CaminoPrueba plan={plan} />
         {avisos}
         <div className="planes-acciones">
           <button
@@ -287,6 +391,7 @@ function OfertaSalida({ onListo, onNo }: { onListo: () => void; onNo: () => void
           >
             {ocupado ? 'Un momento…' : textoBoton(plan)}
           </button>
+          <p className="planes-letra">{letra(plan)}</p>
           <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={onNo}>
             No, gracias
           </button>
@@ -312,6 +417,7 @@ function DesdeElIPhone({ onListo }: { onListo: () => void }) {
   };
   return (
     <div className="planes">
+      <Ventajas />
       <p className="onboarding-text">
         {yaSuscrito
           ? 'La suscripción se renueva desde la app de Neto en el iPhone: mensual, anual o de por vida. '

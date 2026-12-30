@@ -3,7 +3,7 @@
 Decisiones tomadas:
 
 - **Todo es de pago.** No hay una parte gratis. La demo, que funciona en memoria y no necesita cuenta, sigue abierta para que se vea la app antes de pagar.
-- **Prueba gratis de 14 días, la de Apple, con tarjeta.** Al registrarse se elige un plan. Apple no cobra hasta el día 15 y no cobra nada si se cancela antes.
+- **Prueba gratis de 7 días, la de Apple, con tarjeta.** Al registrarse se elige un plan. Apple no cobra hasta el día 8 y no cobra nada si se cancela antes.
 - **Dos planes: mensual y anual.** El anual lleva descuento. Los precios exactos se ponen en App Store Connect y se pueden cambiar sin tocar la app.
 - **Oferta al cerrar los planes:** la primera vez en cada sesión que alguien cierra los planes sale una hoja con un anual mucho más barato. Es el precio que se quiere que paguen; en los planes no aparece.
 
@@ -16,7 +16,7 @@ Decisiones tomadas:
 | Oferta al cerrar | `neto.anual.oferta` | 41,99 € al año (3,49 € al mes) | −50 %                    |
 | De por vida      | `neto.vida`         | 149,99 € una sola vez          | —                        |
 
-Las tres suscripciones llevan 14 días gratis. Están en el mismo grupo de Apple, así que la prueba gratis se da una
+Las tres suscripciones llevan 7 días gratis. Están en el mismo grupo de Apple, así que la prueba gratis se da una
 sola vez por persona, sea cual sea el plan, y se puede pasar de uno a otro sin pagar dos veces. La
 oferta se renueva siempre a 41,99 €. Los porcentajes y el precio al mes los calcula la app con los
 precios de Apple: si cambian en App Store Connect, la app los enseña bien sin tocarla.
@@ -103,8 +103,8 @@ Lo que hay:
 - **Estado de la suscripción** (`src/lib/suscripcion.ts`): lee la fila de la cuenta, la misma regla que el
   servidor (cortesía, o fecha de fin más un día), vuelve a mirar al caducar y al volver a la app, y
   recupera en el iPhone una compra que no llegó a registrarse.
-- **Paso «Empieza tus 14 días gratis»** al final del alta, si la cuenta no tiene acceso:
-  - en el iPhone: anual y mensual con su precio, «14 días gratis, luego X al mes. Cancela cuando quieras
+- **Paso «Empieza tus 7 días gratis»** al final del alta, si la cuenta no tiene acceso:
+  - en el iPhone: anual y mensual con su precio, «7 días gratis, luego X al mes. Cancela cuando quieras
     desde los ajustes del iPhone», «Restaurar compras» y las condiciones de uso;
   - en el Mac y en la web: «La suscripción se hace desde la app de Neto en el iPhone» y «Ya me he suscrito».
 - **Solo lectura al caducar:** se ve todo; al guardar sale «Tu suscripción ha terminado: Neto está en modo
@@ -135,7 +135,7 @@ política de privacidad en [`public/privacidad.html`](../public/privacidad.html)
    - firmar el acuerdo de apps de pago y añadir tu banco y tus datos fiscales;
    - pedir el programa para pequeños desarrolladores (comisión del 15 % en lugar del 30 %);
    - registrar el identificador de la app `es.neto.app` a tu nombre.
-2. **Crear la suscripción:** un grupo «Neto» con los tres planes de la tabla de precios (`neto.mensual`, `neto.anual` y `neto.anual.oferta`), cada uno con una oferta introductoria de 2 semanas gratis y su precio; y, aparte, la compra no consumible `neto.vida` a 149,99 €.
+2. **Crear la suscripción:** un grupo «Neto» con los tres planes de la tabla de precios (`neto.mensual`, `neto.anual` y `neto.anual.oferta`), cada uno con una oferta introductoria de 1 semana gratis y su precio; y, aparte, la compra no consumible `neto.vida` a 149,99 €.
 3. **Crear el proyecto en RevenueCat:**
    - conectarlo con App Store Connect (la clave de compras de Apple se sube directamente a RevenueCat);
    - un acceso llamado `neto` con los tres planes y el pago de por vida;
