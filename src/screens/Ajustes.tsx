@@ -25,6 +25,7 @@ import { ir } from '../router';
 import { Icon, type IconName } from '../ui/Icon';
 import { useCuenta } from '../ui/useCuenta';
 import { CategoryIcon } from '../ui/CategoryIcon';
+import { SubcategoriasAjustes } from '../ui/SubcategoriasAjustes';
 import { CATALOGO_ICONOS, iconoCategoria } from '../lib/iconos';
 import { useConfirm, useToast } from '../ui/Modal';
 import { AvisosAjustes, useEstadoAvisos } from '../ui/AvisosAjustes';
@@ -39,7 +40,17 @@ import { Avatar, useIdentidad } from '../ui/Identidad';
 
 const COLORES = [...config.paleta, config.colorOtros];
 
-function FilaCategoria({ c, usos, onBorrar }: { c: Categoria; usos: number; onBorrar: () => void }) {
+function FilaCategoria({
+  c,
+  usos,
+  usosSub,
+  onBorrar,
+}: {
+  c: Categoria;
+  usos: number;
+  usosSub: Map<string, number>;
+  onBorrar: () => void;
+}) {
   const [nombre, setNombre] = useState(c.nombre);
   const [abierta, setAbierta] = useState(false);
   const guardarNombre = () => {
@@ -73,6 +84,7 @@ function FilaCategoria({ c, usos, onBorrar }: { c: Categoria; usos: number; onBo
           <Icon name="papelera" size={18} />
         </button>
       </div>
+      <SubcategoriasAjustes c={c} usos={usosSub} />
       {abierta && (
         <div className="swatches" style={{ padding: '4px 0 10px 36px' }}>
           <ColorPicker
@@ -184,7 +196,7 @@ function BloqueCategorias({
         {tipo === 'gasto' ? 'Gastos' : 'Ingresos'}
       </h3>
       {lista.map((c) => (
-        <FilaCategoria key={c.id} c={c} usos={usos.get(c.id) ?? 0} onBorrar={() => void borrar(c)} />
+        <FilaCategoria key={c.id} c={c} usos={usos.get(c.id) ?? 0} usosSub={usos} onBorrar={() => void borrar(c)} />
       ))}
       <form
         className="cat-row"
@@ -340,6 +352,12 @@ export function Ajustes() {
   for (const m of movimientos)
     for (const id of new Set(m.reparto?.map((p) => p.categoriaId) ?? (m.categoriaId ? [m.categoriaId] : [])))
       usos.set(id, (usos.get(id) ?? 0) + 1);
+  // Y por subcategoría, con la clave «categoría|subcategoría».
+  for (const m of movimientos)
+    if (m.categoriaId && m.subcategoriaId && !m.reparto?.length) {
+      const clave = `${m.categoriaId}|${m.subcategoriaId}`;
+      usos.set(clave, (usos.get(clave) ?? 0) + 1);
+    }
 
   if (!ajustes) return null;
 

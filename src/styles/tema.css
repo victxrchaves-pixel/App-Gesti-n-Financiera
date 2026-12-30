@@ -1293,3 +1293,53 @@ a:not([class]) {
     animation: none;
   }
 }
+
+/* Ajustes · subcategorías: un resumen bajo el nombre de la categoría que se despliega en su lista. */
+.subs-ajustes {
+  margin: -8px 0 6px 48px;
+}
+.subs-resumen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.subs-resumen-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subs-lista {
+  display: grid;
+  padding-bottom: 6px;
+}
+.cat-row.sub-row {
+  min-height: 48px;
+  gap: 10px;
+}
+.cat-row.sub-row .input {
+  min-height: 40px;
+  font-size: 15px;
+}
+.sub-row-hueco {
+  width: 30px;
+}
+.subs-restablecer {
+  justify-self: start;
+  margin-top: 4px;
+}
+@media (pointer: coarse) {
+  .cat-row.sub-row .input {
+    font-size: 16px;
+  }
+}

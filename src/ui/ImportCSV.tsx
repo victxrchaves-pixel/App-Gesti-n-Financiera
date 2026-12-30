@@ -9,6 +9,7 @@ import { formatMoney } from '../lib/money';
 import { newId } from '../lib/id';
 import { Modal, useToast } from './Modal';
 import { contar } from '../lib/plural';
+import { subcategoriasDe } from '../lib/subcategorias';
 type Archivo = ReturnType<typeof leerCSV>;
 export function ImportCSV({ cerrar }: { cerrar: () => void }) {
   const cuentas = useCuentas().filter(
@@ -66,7 +67,9 @@ export function ImportCSV({ cerrar }: { cerrar: () => void }) {
               cuentaId: cuentaActual,
               seleccion: seleccion.map((f) => ({
                 linea: f.linea,
-                categoriaId: categoriaFila(f),
+                // El valor elegido es «categoría» o «categoría|subcategoría».
+                categoriaId: categoriaFila(f).split('|')[0],
+                subcategoriaId: categoriaFila(f).split('|')[1] || undefined,
                 permitirDuplicado: incluidas.has(f.linea),
               })),
               conservarSaldo: conservar,
@@ -247,11 +250,16 @@ export function ImportCSV({ cerrar }: { cerrar: () => void }) {
                         >
                           {cats
                             .filter((c) => c.tipo === f.tipo)
-                            .map((c) => (
+                            .flatMap((c) => [
                               <option key={c.id} value={c.id}>
                                 {c.nombre}
-                              </option>
-                            ))}
+                              </option>,
+                              ...subcategoriasDe(c).map((sub) => (
+                                <option key={`${c.id}|${sub.id}`} value={`${c.id}|${sub.id}`}>
+                                  {c.nombre} › {sub.nombre}
+                                </option>
+                              )),
+                            ])}
                         </select>
                       </td>
                       <td>{f.error ?? (f.duplicado ? 'Posible duplicado' : 'Nuevo')}</td>

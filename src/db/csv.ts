@@ -6,7 +6,7 @@ export async function importarCSV(
     filas: string[][];
     columnas: ColumnasCSV;
     cuentaId: string;
-    seleccion: { linea: number; categoriaId: string; permitirDuplicado: boolean }[];
+    seleccion: { linea: number; categoriaId: string; subcategoriaId?: string; permitirDuplicado: boolean }[];
     conservarSaldo: boolean;
     loteId: string;
   },
@@ -50,6 +50,7 @@ export async function importarCSV(
           importe: fila.importe,
           cuentaId: cuenta.id,
           categoriaId: seleccion.categoriaId,
+          subcategoriaId: seleccion.subcategoriaId,
           nota: fila.nota,
           origen: 'importado',
         },

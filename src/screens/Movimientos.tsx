@@ -2,6 +2,10 @@ import { subcategoriaDe, subcategoriasDe } from '../lib/subcategorias';
 import { FilaDeslizable } from '../ui/FilaDeslizable';
 import { useBorrarMovimiento } from '../ui/useBorrarMovimiento';
 import { ImportCSV } from '../ui/ImportCSV';
+import { csvMovimientos } from '../lib/exportar';
+import { guardarArchivo } from '../lib/platform';
+import { contar } from '../lib/plural';
+import { useToast } from '../ui/Modal';
 import { useMemo, useState } from 'react';
 import { useCuentas, useMapaCategorias, useMovimientos } from '../db/hooks';
 import { useEspacio, useCategoriasEspacio } from '../ui/Espacio';
@@ -44,6 +48,7 @@ export function Movimientos() {
   const hoy = todayISO();
   const [importar, setImportar] = useState(false);
   const [verInternos, setVerInternos] = useState(false);
+  const avisar = useToast();
 
   const [mes, setMes] = useState(monthKey(hoy));
   const [tipo, setTipo] = useState<FiltroTipo>('todos');
@@ -120,6 +125,19 @@ export function Movimientos() {
   }, [filtrados]);
 
   const buscando = busqueda.trim() !== '';
+  // Exporta lo que se ve, con los filtros puestos: el mes, o todos los meses si se está buscando.
+  const exportar = async () => {
+    try {
+      const ok = await guardarArchivo(
+        `neto-movimientos-${buscando ? 'busqueda' : mes}.csv`,
+        csvMovimientos(filtrados, categorias, mapaCuentas),
+        { descripcion: 'Hoja de cálculo (CSV)', extension: 'csv', tipoMime: 'text/csv;charset=utf-8' },
+      );
+      if (ok) avisar(contar(filtrados.length, 'movimiento exportado', 'movimientos exportados'));
+    } catch {
+      avisar('No se pudo exportar.');
+    }
+  };
   const netoDia = (lista: Movimiento[]) =>
     lista
       .filter((m) => m.fecha <= hoy)
@@ -288,6 +306,12 @@ export function Movimientos() {
                 <button type="button" className="movs-importar" onClick={() => setImportar(true)}>
                   <Icon name="subir" size={16} />
                   Importar un CSV del banco
+                </button>
+              )}
+              {filtrados.length > 0 && (
+                <button type="button" className="movs-importar" onClick={() => void exportar()}>
+                  <Icon name="descargar" size={16} />
+                  Exportar {contar(filtrados.length, 'movimiento', 'movimientos')} a CSV
                 </button>
               )}
             </div>

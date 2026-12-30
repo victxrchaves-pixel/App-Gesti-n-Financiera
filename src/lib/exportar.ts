@@ -1,4 +1,6 @@
-import type { Cuenta, Factura, GastoNegocio } from '../db/types';
+import type { Categoria, Cuenta, Factura, GastoNegocio, Movimiento } from '../db/types';
+import { partesMovimiento } from './movements';
+import { subcategoriaDe } from './subcategorias';
 import { anticipos, totalesFactura } from './facturas';
 import { categoriaGasto, cifrasGasto, gastoIRPFEnPeriodo } from './gastosNegocio';
 
@@ -135,4 +137,46 @@ export function csvCobros(fs: readonly Factura[], desde: string, hasta: string) 
     }
   }
   return filas.join('\r\n');
+}
+
+/** Texto escrito por el usuario o el banco: si empieza como una fórmula, la hoja lo leerá como texto. */
+const texto = (t: string) => (/^[=+\-@\t\r]/.test(t) ? `'${t}` : t);
+const TIPOS_MOVIMIENTO = { gasto: 'Gasto', ingreso: 'Ingreso', transferencia: 'Transferencia' } as const;
+
+/**
+ * Movimientos personales para una hoja de cálculo, con su categoría y subcategoría. Un gasto repartido
+ * entre categorías sale en una línea por parte, para que las sumas por categoría cuadren.
+ */
+export function csvMovimientos(
+  movimientos: readonly Movimiento[],
+  categorias: ReadonlyMap<string, Categoria>,
+  cuentas: ReadonlyMap<string, Cuenta>,
+): string {
+  const lineas = [
+    fila(['Fecha', 'Tipo', 'Concepto', 'Categoría', 'Subcategoría', 'Cuenta', 'Cuenta destino', 'Importe']),
+  ];
+  const ordenados = [...movimientos].sort(
+    (a, b) => a.fecha.localeCompare(b.fecha) || a.creadoEn.localeCompare(b.creadoEn) || a.id.localeCompare(b.id),
+  );
+  for (const m of ordenados) {
+    const signo = m.tipo === 'gasto' ? -1 : 1;
+    const partes = m.tipo === 'transferencia' ? [{ categoriaId: undefined, importe: m.importe }] : partesMovimiento(m);
+    for (const p of partes) {
+      const cat = p.categoriaId ? categorias.get(p.categoriaId) : undefined;
+      const sub = m.reparto?.length ? undefined : subcategoriaDe(cat, m.subcategoriaId);
+      lineas.push(
+        fila([
+          fechaCSV(m.fecha),
+          TIPOS_MOVIMIENTO[m.tipo],
+          texto(m.nota),
+          texto(cat?.nombre ?? ''),
+          texto(sub?.nombre ?? ''),
+          texto(cuentas.get(m.cuentaId)?.nombre ?? ''),
+          texto((m.cuentaDestinoId && cuentas.get(m.cuentaDestinoId)?.nombre) || ''),
+          importeCSV(p.importe * signo),
+        ]),
+      );
+    }
+  }
+  return documento(lineas);
 }

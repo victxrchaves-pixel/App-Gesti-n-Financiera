@@ -1,5 +1,5 @@
 import { validarReparto } from '../lib/movements';
-import { subcategoriaDe } from '../lib/subcategorias';
+import { subcategoriaDe, subcategoriasDe, subcategoriasDeSerie, validarSubcategorias } from '../lib/subcategorias';
 import { perfilNegocio, validarPerfilNegocio } from '../lib/facturas';
 import { isISODate, todayISO } from '../lib/dates';
 import { CAMPOS_COLOR, esColor } from '../lib/colors';
@@ -8,7 +8,16 @@ import { esOrdenWidgets } from '../lib/personalizar';
 import { config } from '../config/neto.config';
 import { newId } from '../lib/id';
 import { db, type NetoDB } from './db';
-import type { Ajustes, Categoria, Cuenta, Movimiento, PerfilNegocio, PerfilUso, TipoCategoria } from './types';
+import type {
+  Ajustes,
+  Categoria,
+  Cuenta,
+  Movimiento,
+  PerfilNegocio,
+  PerfilUso,
+  Subcategoria,
+  TipoCategoria,
+} from './types';
 
 /** Operaciones de escritura. Las pantallas leen con useLiveQuery y escriben con estas funciones. */
 
@@ -288,7 +297,57 @@ export async function actualizarCategoria(
   d: NetoDB = db,
 ): Promise<void> {
   if (cambios.color !== undefined && !esColor(cambios.color)) throw new Error('Color no válido.');
-  await d.categorias.update(id, cambios);
+  await d.transaction('rw', d.categorias, async () => {
+    const cat = await d.categorias.get(id);
+    // Las subcategorías de serie salen del nombre: al renombrar se guardan para no perderlas.
+    const fijar =
+      cat && cambios.nombre !== undefined && cambios.nombre !== cat.nombre && !cat.subcategorias
+        ? subcategoriasDe(cat)
+        : [];
+    await d.categorias.update(id, fijar.length ? { ...cambios, subcategorias: fijar } : cambios);
+  });
+}
+
+/**
+ * Guarda la lista de subcategorías de una categoría (`null` vuelve a las de serie). Las que desaparecen
+ * se quitan de sus movimientos, que se quedan en la categoría, y sus límites de presupuesto se borran.
+ * Devuelve cuántos movimientos se quedaron sin subcategoría.
+ */
+export async function guardarSubcategorias(
+  categoriaId: string,
+  lista: Subcategoria[] | null,
+  d: NetoDB = db,
+): Promise<number> {
+  const limpia = lista?.map((x) => ({ id: x.id, nombre: x.nombre.trim(), icono: x.icono || 'otros' })) ?? null;
+  if (limpia) {
+    const error = validarSubcategorias(limpia);
+    if (error) throw new Error(error);
+  }
+  return d.transaction('rw', d.categorias, d.movimientos, d.presupuestos, async () => {
+    const cat = await d.categorias.get(categoriaId);
+    if (!cat) throw new Error('La categoría ya no existe.');
+    const quedan = new Set((limpia ?? subcategoriasDeSerie(cat.nombre)).map((x) => x.id));
+    const antes = subcategoriasDe(cat).map((x) => x.id);
+    const fuera = new Set(antes.filter((id) => !quedan.has(id)));
+    // Dexie borra la propiedad cuando se le da undefined: vuelve a las de serie.
+    await d.categorias.update(categoriaId, { subcategorias: limpia ?? undefined });
+    let sueltos = 0;
+    if (fuera.size) {
+      sueltos = await d.movimientos
+        .where('categoriaId')
+        .equals(categoriaId)
+        .filter((m) => !!m.subcategoriaId && fuera.has(m.subcategoriaId))
+        .modify((m) => {
+          delete m.subcategoriaId;
+        });
+      await d.presupuestos
+        .where('categoriaId')
+        .equals(categoriaId)
+        .filter((p) => !!p.subcategoriaId && fuera.has(p.subcategoriaId))
+        .delete();
+    }
+    return sueltos;
+  });
 }
 
 /**
