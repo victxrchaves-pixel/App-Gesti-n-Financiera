@@ -389,24 +389,29 @@ function OfertaSalida({ motivo, onListo, onNo }: { motivo: MotivoOferta; onListo
   const mes = alMes(plan);
   const tachado = anioAlMes(plan, mensual);
   return (
-    <Modal titulo="Una oferta para ti" pequeno onClose={onNo}>
+    <Modal titulo={motivo === 'cerrar' ? 'Un regalo antes de irte' : 'Una oferta para ti'} pequeno onClose={onNo}>
       <div className="planes oferta">
-        <div className="oferta-portada">
-          <span className="oferta-portada-eti">{motivo === 'cerrar' ? 'Antes de irte' : 'Solo ahora'}</span>
-          {pct ? (
-            <span className="oferta-portada-pct">−{pct} %</span>
-          ) : (
-            <span className="oferta-portada-pct oferta-portada-pct-texto">Precio especial</span>
-          )}
-          <span className="oferta-portada-texto">Neto anual a un precio que no verás en los planes.</span>
-          <div className="oferta-tarjeta">
-            <span className="oferta-cifra">
-              {mes ?? plan.precio}
-              <small>{mes ? '/mes' : '/año'}</small>
-            </span>
-            <span className="oferta-detalle">
-              {tachado && <s>{tachado}</s>} {plan.precio} al año
-            </span>
+        <p className="oferta-entradilla">Neto anual a un precio que no verás en los planes.</p>
+        <div className="oferta-billete">
+          <div className="oferta-billete-arriba">
+            <span className="oferta-billete-eti">Neto anual</span>
+            {pct ? (
+              <span className="oferta-billete-pct">−{pct} %</span>
+            ) : (
+              <span className="oferta-billete-pct oferta-billete-pct-texto">Precio especial</span>
+            )}
+          </div>
+          <div className="oferta-billete-abajo">
+            <div>
+              <span className="oferta-cifra">
+                {mes ?? plan.precio}
+                <small>{mes ? '/mes' : '/año'}</small>
+              </span>
+              <span className="oferta-detalle">
+                {tachado && <s>{tachado}</s>} {plan.precio} al año
+              </span>
+            </div>
+            <span className="oferta-billete-una">Solo una vez</span>
           </div>
         </div>
         {avisos}
