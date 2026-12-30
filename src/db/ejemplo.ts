@@ -3,6 +3,7 @@ import { db, type NetoDB } from './db';
 import { asegurarCategorias, crearCuenta } from './repo';
 import { newId } from '../lib/id';
 import type { Movimiento } from './types';
+import { proponerSubcategoria } from '../lib/subcategorias';
 
 /**
  * Datos de ejemplo para probar Neto: tres cuentas y seis meses de movimientos realistas.
@@ -50,6 +51,13 @@ export async function cargarEjemplo(d: NetoDB = db, hoy: string = todayISO()): P
       creadoEn: t,
       actualizadoEn: t,
       categoriaId: categoria ? cat(categoria) : undefined,
+      // «Mercadona» va a Comida › Supermercado, «Netflix» a Suscripciones › Streaming…
+      subcategoriaId: categoria
+        ? proponerSubcategoria(
+            cats.find((c) => c.id === cat(categoria)),
+            nota,
+          )
+        : undefined,
       cuentaDestinoId: destino,
     });
   };
@@ -78,6 +86,8 @@ export async function cargarEjemplo(d: NetoDB = db, hoy: string = todayISO()): P
     add('gasto', v(4500, 6), dia(15), banco, 'Transporte', 'Gasolina Repsol');
     add('gasto', v(3800, 7), dia(12), banco, 'Ocio', 'Cena con amigos');
     add('gasto', 1800, dia(19), efectivo, 'Ocio', 'Cine');
+    add('gasto', 380, dia(11), efectivo, 'Comida', 'Café');
+    add('gasto', 420, dia(18), banco, 'Comida', 'Starbucks');
     add('gasto', v(1100, 11), dia(18), banco, 'Transporte', 'Uber');
     add('gasto', v(2200, 8), dia(26), banco, 'Ocio', 'Concierto');
     if (i % 2 === 0) add('gasto', v(6900, 9), dia(14), banco, 'Ropa', 'Zara');

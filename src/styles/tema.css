@@ -1139,3 +1139,18 @@ a:not([class]) {
 .list-row .row-main {
   min-width: 0;
 }
+
+/* Subcategorías: una fila más discreta bajo las categorías, para que se lea como un detalle. */
+.chip.chip-sub {
+  height: 30px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 13px;
+}
+.chip.chip-sub:not([aria-pressed='true']) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.chips.subcategorias {
+  margin-top: 10px;
+}

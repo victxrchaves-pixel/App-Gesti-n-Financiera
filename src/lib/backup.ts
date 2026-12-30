@@ -1,3 +1,4 @@
+import { validarSubcategorias } from './subcategorias';
 import { esOrdenWidgets, esPerfilUso } from './personalizar';
 import { validarReparto, partesMovimiento } from './movements';
 import { mesValido } from './budgets';
@@ -80,8 +81,14 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
       (a.fondoColores != null && !sonTonosFondo(a.fondoColores))
     )
       return { ok: false, error: 'La copia contiene un fondo de apariencia no válido.' };
-  for (const c of datos.categorias as Record<string, unknown>[])
+  for (const c of datos.categorias as Record<string, unknown>[]) {
     if (!esColor(c.color)) return { ok: false, error: 'La copia contiene un color de categoría no válido.' };
+    if (c.subcategorias !== undefined && validarSubcategorias(c.subcategorias))
+      return { ok: false, error: `La categoría «${String(c.nombre)}» tiene subcategorías no válidas.` };
+  }
+  for (const m of datos.movimientos as Record<string, unknown>[])
+    if (m.subcategoriaId != null && (typeof m.subcategoriaId !== 'string' || !m.subcategoriaId))
+      return { ok: false, error: 'Un movimiento tiene una subcategoría no válida.' };
   for (const c of datos.cuentas as Record<string, unknown>[]) {
     if (!esEntero(c.saldoInicial))
       return { ok: false, error: `La cuenta «${String(c.nombre)}» tiene un saldo no válido.` };

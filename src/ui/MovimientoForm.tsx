@@ -3,6 +3,7 @@ import { etiquetaFecha } from '../lib/teclado';
 import { CifraTecleada, TecladoNumerico } from './Teclado';
 import { Icon } from './Icon';
 import { iconoCategoria } from '../lib/iconos';
+import { iconoSubcategoria, proponerSubcategoria, subcategoriasDe } from '../lib/subcategorias';
 import { colorCategoria } from '../config/neto.config';
 import { useEspacio, useCategoriasEspacio } from './Espacio';
 import { useMemo, useState } from 'react';
@@ -14,7 +15,7 @@ import {
   validarMovimiento,
   type DatosMovimiento,
 } from '../db/repo';
-import type { Cuenta, Movimiento, TipoMovimiento } from '../db/types';
+import type { Cuenta, Movimiento, Subcategoria, TipoMovimiento } from '../db/types';
 import { RegistrarDevolucion } from './RegistrarDevolucion';
 import { parseMoney, formatMoney } from '../lib/money';
 import { todayISO } from '../lib/dates';
@@ -129,6 +130,10 @@ export function MovimientoForm({
       ? destinoPreferido
       : (cuentasEspacio.find((c) => c.id !== cuentaId)?.id ?? ''));
   const [categoriaId, setCategoriaId] = useState<string | undefined>(movimiento?.categoriaId);
+  // undefined: aún sin tocar (vale la propuesta); null: «sin subcategoría» elegido a propósito.
+  const [subElegida, setSubElegida] = useState<string | null | undefined>(
+    movimiento ? (movimiento.subcategoriaId ?? null) : undefined,
+  );
   const [ticket, foto] = useState(movimiento?.ticket);
   const [nota, setNota] = useState(movimiento?.nota ?? notaInicial ?? '');
   const [busy, setBusy] = useState(false);
@@ -171,6 +176,15 @@ export function MovimientoForm({
       : undefined;
   const sumaReparto = reparto?.reduce((s, p) => s + p.importe, 0) ?? 0;
   const categoriaValida = catsTipo.some((c) => c.id === categoriaId) ? categoriaId : undefined;
+  const categoriaElegida = catsTipo.find((c) => c.id === categoriaValida);
+  const subcategorias = dividir || tipo === 'transferencia' ? [] : subcategoriasDe(categoriaElegida);
+  const subPropuesta = subElegida === undefined ? proponerSubcategoria(categoriaElegida, nota, movimientos) : undefined;
+  const subcategoriaId = subcategorias.find((s) => s.id === (subElegida === undefined ? subPropuesta : subElegida))?.id;
+  const elegirCategoria = (id: string) => {
+    if (id !== categoriaValida) setSubElegida(undefined);
+    setCategoriaId(id);
+    setError(null);
+  };
 
   const datos: DatosMovimiento = {
     tipo,
@@ -179,6 +193,7 @@ export function MovimientoForm({
     cuentaId: cuentaId || (cuentas[0]?.id ?? ''),
     cuentaDestinoId: tipo === 'transferencia' ? destinoId : undefined,
     categoriaId: tipo === 'transferencia' ? undefined : (reparto?.[0]?.categoriaId ?? categoriaValida),
+    subcategoriaId,
     nota,
     ticket: tipo === 'gasto' ? ticket : undefined,
     reparto,
@@ -360,10 +375,7 @@ export function MovimientoForm({
                   type="button"
                   className="chip"
                   aria-pressed={c.id === categoriaValida}
-                  onClick={() => {
-                    setCategoriaId(c.id);
-                    setError(null);
-                  }}
+                  onClick={() => elegirCategoria(c.id)}
                 >
                   <span className="chip-icon" style={{ color: colorCategoria(c.color) }}>
                     <Icon name={iconoCategoria(c)} size={16} stroke={2} />
@@ -372,6 +384,15 @@ export function MovimientoForm({
                 </button>
               ))}
             </div>
+          )}
+          {subcategorias.length > 0 && (
+            <ElegirSubcategoria
+              clase="rapido-categorias rapido-subcategorias"
+              subcategorias={subcategorias}
+              valor={subcategoriaId}
+              color={colorCategoria(categoriaElegida?.color)}
+              onChange={setSubElegida}
+            />
           )}
 
           <div className="rapido-fila">
@@ -659,10 +680,7 @@ export function MovimientoForm({
                       type="button"
                       className="chip"
                       aria-pressed={c.id === categoriaValida}
-                      onClick={() => {
-                        setCategoriaId(c.id);
-                        setError(null);
-                      }}
+                      onClick={() => elegirCategoria(c.id)}
                     >
                       <span className="chip-icon" style={{ color: colorCategoria(c.color) }}>
                         <Icon name={iconoCategoria(c)} size={16} stroke={2} />
@@ -671,6 +689,15 @@ export function MovimientoForm({
                     </button>
                   ))}
                 </div>
+                {subcategorias.length > 0 && (
+                  <ElegirSubcategoria
+                    clase="chips subcategorias"
+                    subcategorias={subcategorias}
+                    valor={subcategoriaId}
+                    color={colorCategoria(categoriaElegida?.color)}
+                    onChange={setSubElegida}
+                  />
+                )}
                 {frecuentes.length > 6 && (
                   <button
                     type="button"
@@ -748,5 +775,39 @@ export function MovimientoForm({
       </form>
       {devolver && movimiento && <RegistrarDevolucion gasto={movimiento} cerrar={() => setDevolver(false)} />}
     </Modal>
+  );
+}
+
+/** Subcategorías de la categoría elegida: opcionales; tocar la marcada la quita. */
+function ElegirSubcategoria({
+  subcategorias,
+  valor,
+  color,
+  clase,
+  onChange,
+}: {
+  subcategorias: Subcategoria[];
+  valor: string | undefined;
+  color: string;
+  clase: string;
+  onChange: (id: string | null) => void;
+}) {
+  return (
+    <div className={clase} role="group" aria-label="Subcategoría (opcional)">
+      {subcategorias.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          className="chip chip-sub"
+          aria-pressed={s.id === valor}
+          onClick={() => onChange(s.id === valor ? null : s.id)}
+        >
+          <span className="chip-icon" style={{ color }}>
+            <Icon name={iconoSubcategoria(s)} size={14} stroke={2} />
+          </span>
+          {s.nombre}
+        </button>
+      ))}
+    </div>
   );
 }

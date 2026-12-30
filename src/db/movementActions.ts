@@ -61,6 +61,8 @@ export async function registrarDevolucion(
         importe: datos.importe,
         cuentaId: datos.cuentaId,
         categoriaId: reparto[0].categoriaId,
+        // Una devolución de «Comida › Café» resta también del café.
+        subcategoriaId: reparto.length === 1 && !original.reparto?.length ? original.subcategoriaId : undefined,
         nota: `Devolución · ${original.nota || 'Gasto'}`,
       },
       d,

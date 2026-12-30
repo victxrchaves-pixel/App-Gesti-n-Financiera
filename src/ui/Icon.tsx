@@ -99,6 +99,21 @@ import {
   Zap,
   type LucideIcon,
   GripVertical,
+  Building,
+  Motorbike,
+  Croissant,
+  Wrench,
+  CarFront,
+  MicVocal,
+  Brush,
+  Smile,
+  Glasses,
+  Brain,
+  ShieldPlus,
+  Footprints,
+  Watch,
+  Bot,
+  Newspaper,
 } from 'lucide-react';
 /** Trazos propios que se usan solo si un nombre no tiene icono de Lucide. */
 const paths: Record<string, string> = {
@@ -269,6 +284,23 @@ const LUCIDE: Record<string, LucideIcon> = {
   coworking: Building2,
   cuota: IdCard,
   diseno: Palette,
+  // Subcategorías
+  comunidad: Building,
+  domicilio: Motorbike,
+  panaderia: Croissant,
+  taller: Wrench,
+  'seguro-coche': CarFront,
+  conciertos: MicVocal,
+  aficiones: Brush,
+  dentista: Smile,
+  optica: Glasses,
+  psicologo: Brain,
+  'seguro-medico': ShieldPlus,
+  calzado: Footprints,
+  complementos: Watch,
+  ia: Bot,
+  prensa: Newspaper,
+  nube: Cloud,
 };
 
 export type IconName = string;

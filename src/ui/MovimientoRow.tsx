@@ -7,6 +7,7 @@ import { CategoryIcon } from './CategoryIcon';
 import { iconoCategoria, reconocerIcono } from '../lib/iconos';
 import { reconocerMarca } from '../lib/marcas';
 import { MarcaIcon } from './MarcaIcon';
+import { iconoSubcategoria, subcategoriaDe } from '../lib/subcategorias';
 
 export function MovimientoRow({
   m,
@@ -27,11 +28,20 @@ export function MovimientoRow({
       ? `${cuentas.get(c.cuentaPadreId)?.nombre ?? 'Ahorro'} · ${c.nombre.replace(/^(Ahorro|Meta) · /, '')}`
       : c?.nombre;
   const esTransfer = m.tipo === 'transferencia';
-  const titulo = m.nota || (esTransfer ? 'Transferencia' : (cat?.nombre ?? 'Sin categoría'));
+  const subcat = m.reparto?.length ? undefined : subcategoriaDe(cat, m.subcategoriaId);
+  const titulo = m.nota || (esTransfer ? 'Transferencia' : (subcat?.nombre ?? cat?.nombre ?? 'Sin categoría'));
   const sub = esTransfer
     ? `${nombreCuenta(cuenta) ?? '—'} → ${nombreCuenta(destino) ?? '—'}`
     : [
-        m.devolucionDe ? 'Devolución' : m.reparto?.length ? 'Varias categorías' : m.nota ? cat?.nombre : null,
+        m.devolucionDe
+          ? 'Devolución'
+          : m.reparto?.length
+            ? 'Varias categorías'
+            : m.nota
+              ? (subcat?.nombre ?? cat?.nombre)
+              : subcat
+                ? cat?.nombre
+                : null,
         nombreCuenta(cuenta),
       ]
         .filter(Boolean)
@@ -44,7 +54,13 @@ export function MovimientoRow({
     : m.devolucionDe
       ? 'devolucion'
       : (reconocerIcono(m.nota) ??
-        (catIcono ? iconoCategoria(catIcono) : m.tipo === 'ingreso' ? 'ingreso-extra' : 'otros'));
+        (subcat
+          ? iconoSubcategoria(subcat)
+          : catIcono
+            ? iconoCategoria(catIcono)
+            : m.tipo === 'ingreso'
+              ? 'ingreso-extra'
+              : 'otros'));
 
   // Si el concepto nombra una marca («Netflix», «Mercadona», «Bizum a Ana»), va su logotipo.
   const marca = esTransfer || m.devolucionDe ? null : reconocerMarca(m.nota);

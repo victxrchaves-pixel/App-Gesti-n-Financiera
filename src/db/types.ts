@@ -43,6 +43,8 @@ export interface Movimiento {
   cuentaDestinoId?: string;
   /** Ingresos y gastos; las transferencias no llevan categoría. */
   categoriaId?: string;
+  /** Opcional: una subcategoría de su categoría («Comida › Café»). Los repartos no la llevan. */
+  subcategoriaId?: string;
   nota: string;
   origen: 'manual' | 'recurrente' | 'importado' | 'ejemplo' | 'factura' | 'gasto-negocio';
   /** Cobro de una factura registrada en Negocio. */
@@ -55,6 +57,13 @@ export interface Movimiento {
 
 export type TipoCategoria = 'gasto' | 'ingreso';
 
+/** Detalle opcional dentro de una categoría de gasto, con su propio icono. */
+export interface Subcategoria {
+  id: string;
+  nombre: string;
+  icono: string;
+}
+
 export interface Categoria {
   id: string;
   nombre: string;
@@ -62,6 +71,8 @@ export interface Categoria {
   color: string;
   /** Icono elegido en Ajustes (catálogo de src/lib/iconos.ts). Sin él, se deduce del nombre. */
   icono?: string | null;
+  /** Sus subcategorías. Sin guardar (undefined), valen las de serie según el nombre (src/lib/subcategorias.ts). */
+  subcategorias?: Subcategoria[];
   orden: number;
   /** Categoría del espacio Negocio (cobros de facturas, pagos de gastos): no se muestra en Personal. */
   negocio?: boolean;

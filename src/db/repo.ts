@@ -1,4 +1,5 @@
 import { validarReparto } from '../lib/movements';
+import { subcategoriaDe } from '../lib/subcategorias';
 import { perfilNegocio, validarPerfilNegocio } from '../lib/facturas';
 import { isISODate, todayISO } from '../lib/dates';
 import { CAMPOS_COLOR, esColor } from '../lib/colors';
@@ -157,7 +158,7 @@ export async function borrarCuenta(id: string, d: NetoDB = db): Promise<void> {
 
 export type DatosMovimiento = Pick<
   Movimiento,
-  'tipo' | 'fecha' | 'importe' | 'cuentaId' | 'cuentaDestinoId' | 'categoriaId' | 'nota'
+  'tipo' | 'fecha' | 'importe' | 'cuentaId' | 'cuentaDestinoId' | 'categoriaId' | 'subcategoriaId' | 'nota'
 > & {
   origen?: Movimiento['origen'];
   ticket?: string;
@@ -180,9 +181,22 @@ export function validarMovimiento(m: DatosMovimiento): string | null {
 }
 
 function normalizar(m: DatosMovimiento): DatosMovimiento {
+  // La subcategoría se escribe siempre (también vacía) para que al editar no quede la anterior.
   return m.tipo === 'transferencia'
-    ? { ...m, categoriaId: undefined, reparto: undefined }
-    : { ...m, cuentaDestinoId: undefined, reparto: m.reparto };
+    ? { ...m, categoriaId: undefined, subcategoriaId: undefined, reparto: undefined }
+    : {
+        ...m,
+        cuentaDestinoId: undefined,
+        reparto: m.reparto,
+        subcategoriaId: m.reparto?.length ? undefined : m.subcategoriaId || undefined,
+      };
+}
+
+/** La subcategoría tiene que ser de la categoría del movimiento. */
+async function comprobarSubcategoria(datos: DatosMovimiento, d: NetoDB) {
+  if (!datos.subcategoriaId || datos.tipo === 'transferencia' || datos.reparto?.length) return;
+  const cat = datos.categoriaId ? await d.categorias.get(datos.categoriaId) : undefined;
+  if (!subcategoriaDe(cat, datos.subcategoriaId)) throw new Error('Esa subcategoría no es de la categoría elegida.');
 }
 
 export async function crearMovimiento(datos: DatosMovimiento, d: NetoDB = db): Promise<string> {
@@ -192,6 +206,7 @@ export async function crearMovimiento(datos: DatosMovimiento, d: NetoDB = db): P
     for (const parte of datos.reparto)
       if ((await d.categorias.get(parte.categoriaId))?.tipo !== datos.tipo)
         throw new Error('El reparto usa una categoría del tipo incorrecto.');
+  await comprobarSubcategoria(datos, d);
   const id = newId();
   const t = ahora();
   await d.movimientos.add({
@@ -219,6 +234,7 @@ export async function actualizarMovimiento(id: string, datos: DatosMovimiento, d
       for (const parte of datos.reparto)
         if ((await d.categorias.get(parte.categoriaId))?.tipo !== datos.tipo)
           throw new Error('El reparto usa una categoría del tipo incorrecto.');
+    await comprobarSubcategoria(datos, d);
     await d.movimientos.put({ ...actual, ...normalizar(datos), nota: datos.nota.trim(), actualizadoEn: ahora() });
   });
 }
@@ -299,7 +315,10 @@ export async function borrarCategoria(id: string, destinoId?: string, d: NetoDB 
       } else await d.presupuestos.update(p.id, { categoriaId: destino });
     }
     await d.movimientos.toCollection().modify((m) => {
-      if (m.categoriaId === id) m.categoriaId = destino;
+      if (m.categoriaId === id) {
+        m.categoriaId = destino;
+        delete m.subcategoriaId;
+      }
       if (m.reparto) {
         const partes = new Map<string, number>();
         for (const p of m.reparto) {

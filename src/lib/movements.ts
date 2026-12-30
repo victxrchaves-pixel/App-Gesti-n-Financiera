@@ -12,6 +12,7 @@ export function desglosarGastos(movimientos: Movimiento[]) {
       partesMovimiento(m).map((p) => ({
         ...m,
         categoriaId: p.categoriaId,
+        subcategoriaId: m.reparto?.length ? undefined : m.subcategoriaId,
         importe: p.importe * (m.devolucionDe ? -1 : 1),
       })),
     );
