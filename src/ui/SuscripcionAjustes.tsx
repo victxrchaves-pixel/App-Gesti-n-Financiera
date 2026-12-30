@@ -91,7 +91,13 @@ export function SuscripcionAjustes() {
   const s = useSuscripcion();
   const toast = useToast();
   const [planes, setPlanes] = useState(false);
-  const { alCerrar, oferta } = useOfertaAlCerrar({ onListo: () => toast('Suscripción activa') });
+  const { alCerrar, oferta } = useOfertaAlCerrar({
+    onListo: () => {
+      setPlanes(false);
+      toast('Suscripción activa');
+    },
+    activo: planes,
+  });
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const { titulo, texto } = resumen(s);

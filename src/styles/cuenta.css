@@ -2310,77 +2310,92 @@
   margin-top: -8px;
 }
 
-/* La oferta al cerrar los planes: un cupón gris con su muesca y su línea de corte. */
-.oferta-entradilla {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 15px;
-  line-height: 1.4;
+/* La oferta: la misma banda de los planes, con el descuento en grande y el precio en una tarjeta que asoma. */
+.oferta-portada {
+  --portada: #171717;
+  --portada-texto: #fff;
+  --portada-suave: rgba(255, 255, 255, 0.7);
+  --portada-delante: #fff;
+  --portada-delante-texto: #171717;
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-bottom: 64px;
+  padding: 22px 22px 84px;
+  border-radius: 30px;
+  background: var(--portada);
+  color: var(--portada-texto);
 }
-.oferta-cupon {
-  --muesca: 11px;
-  border-radius: 24px;
-  background: var(--card-sunken);
-  color: var(--text);
-  -webkit-mask:
-    radial-gradient(circle var(--muesca) at 0 62%, transparent 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle var(--muesca) at 100% 62%, transparent 98%, #000) right / 51% 100% no-repeat;
-  mask:
-    radial-gradient(circle var(--muesca) at 0 62%, transparent 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle var(--muesca) at 100% 62%, transparent 98%, #000) right / 51% 100% no-repeat;
-  animation: oferta-entra 360ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+:root[data-tema='oscuro'] .oferta-portada {
+  --portada: #f4f4f5;
+  --portada-texto: #171717;
+  --portada-suave: rgba(23, 23, 23, 0.65);
+  --portada-delante: #232326;
+  --portada-delante-texto: #fff;
 }
-@keyframes oferta-entra {
-  from {
-    opacity: 0;
-    transform: scale(0.96) rotate(-1.5deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .oferta-cupon {
-    animation-name: planes-aparece;
-  }
-}
-.oferta-cupon-arriba {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 92px;
-  padding: 18px 20px 14px;
-  border-bottom: 2px dashed var(--line-strong);
-}
-.oferta-cupon-titulo {
-  font-size: 13px;
+.oferta-portada-eti {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #3ddc84;
+  color: #171717;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.oferta-cupon-pct {
-  color: var(--positive);
+.oferta-portada-pct {
+  margin-top: 6px;
   font-family: var(--font-display, inherit);
-  font-size: 56px;
+  font-size: 72px;
   font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 0.9;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
   font-variant-numeric: tabular-nums;
 }
-.oferta-cupon-abajo {
+.oferta-portada-pct-texto {
+  font-size: 40px;
+}
+.oferta-portada-texto {
+  max-width: 26ch;
+  color: var(--portada-suave);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.oferta-tarjeta {
+  position: absolute;
+  right: 16px;
+  bottom: -52px;
+  left: 16px;
   display: grid;
   gap: 4px;
-  padding: 14px 20px 18px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--portada-delante);
+  color: var(--portada-delante-texto);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  animation: planes-pila 420ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 80ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .oferta-tarjeta {
+    animation-name: planes-aparece;
+  }
 }
 .oferta-cifra {
   font-family: var(--font-display, inherit);
   font-size: 40px;
   font-weight: 750;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+.oferta-cifra small {
+  color: inherit;
+  opacity: 0.6;
 }
 .oferta-detalle {
   font-size: 14px;
   font-weight: 600;
-  opacity: 0.8;
+  opacity: 0.75;
   font-variant-numeric: tabular-nums;
 }

@@ -36,6 +36,9 @@ export function Planes({ onListo }: { onListo: () => void }) {
   return puedeComprar() ? <PlanesApple onListo={onListo} /> : <DesdeElIPhone onListo={onListo} />;
 }
 
+/** Compras o restauraciones en curso: mientras Apple pregunta, la oferta no sale por tiempo. */
+let comprasEnCurso = 0;
+
 /** Comprar o restaurar, con sus avisos. Lo usan los planes y la oferta de salida. */
 function useCompra(onListo: () => void) {
   const cuenta = useCuenta();
@@ -50,6 +53,7 @@ function useCompra(onListo: () => void) {
 
   const suscribirme = async (plan: Plan | null) => {
     if (!plan || !cuenta.userId) return;
+    comprasEnCurso++;
     setOcupado('comprar');
     setError(null);
     setAviso(null);
@@ -73,11 +77,13 @@ function useCompra(onListo: () => void) {
     } catch (e) {
       setError((e as Error).message || 'No se ha podido completar la compra.');
     } finally {
+      comprasEnCurso--;
       setOcupado(null);
     }
   };
 
   const recuperar = async () => {
+    comprasEnCurso++;
     setOcupado('restaurar');
     setError(null);
     setAviso(null);
@@ -88,6 +94,7 @@ function useCompra(onListo: () => void) {
     } catch (e) {
       if ((e as Error).message !== 'cancelado') setError((e as Error).message);
     } finally {
+      comprasEnCurso--;
       setOcupado(null);
     }
   };
@@ -295,42 +302,72 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
   );
 }
 
-/** La oferta sale una sola vez por sesión, la primera vez que alguien cierra los planes. */
+/** La oferta sale una sola vez por sesión: al cerrar los planes o tras un rato en ellos. */
 let ofertaVista = false;
 
 /** Si cerrar los planes ahora debe abrir la oferta (solo en la app del iPhone, donde se compra). */
 export const hayOfertaAlCerrar = () => puedeComprar() && !ofertaVista;
 
+const ESPERA_OFERTA = config.suscripcion.ofertaTrasSegundos * 1000;
+
 /**
- * Cerrar los planes con oferta: `alCerrar` abre la oferta la primera vez y, si no, cierra
- * (`cerrar`). Quien acepta la oferta queda suscrito (`onListo`); quien dice que no, `cerrar`.
- * `oferta` es la hoja, que hay que pintar donde se use.
+ * La oferta de los planes. `alCerrar` la abre la primera vez que se cierran los planes y, si no,
+ * cierra (`cerrar`). Con `activo` (los planes están a la vista), sale sola tras
+ * `ofertaTrasSegundos`; decir que no entonces vuelve a los planes. Quien acepta queda suscrito
+ * (`onListo`). `oferta` es la hoja, que hay que pintar donde se use.
  */
-export function useOfertaAlCerrar({ cerrar, onListo }: { cerrar?: () => void; onListo: () => void }) {
-  const [abierta, setAbierta] = useState(false);
+export function useOfertaAlCerrar({
+  cerrar,
+  onListo,
+  activo = false,
+}: {
+  cerrar?: () => void;
+  onListo: () => void;
+  activo?: boolean;
+}) {
+  const [abierta, setAbierta] = useState<MotivoOferta | null>(null);
   const alCerrar = () => {
     if (hayOfertaAlCerrar()) {
       ofertaVista = true;
-      setAbierta(true);
+      setAbierta('cerrar');
     } else cerrar?.();
   };
+  useEffect(() => {
+    if (!activo || !hayOfertaAlCerrar()) return;
+    let t: ReturnType<typeof setTimeout>;
+    const mirar = () => {
+      if (!hayOfertaAlCerrar()) return;
+      // Con Apple preguntando por una compra, se espera a que acabe.
+      if (comprasEnCurso > 0) {
+        t = setTimeout(mirar, 5000);
+        return;
+      }
+      ofertaVista = true;
+      setAbierta('tiempo');
+    };
+    t = setTimeout(mirar, ESPERA_OFERTA);
+    return () => clearTimeout(t);
+  }, [activo]);
   const oferta: ReactNode = abierta ? (
     <OfertaSalida
+      motivo={abierta}
       onListo={() => {
-        setAbierta(false);
+        setAbierta(null);
         onListo();
       }}
       onNo={() => {
-        setAbierta(false);
-        cerrar?.();
+        setAbierta(null);
+        if (abierta === 'cerrar') cerrar?.();
       }}
     />
   ) : null;
   return { alCerrar, oferta };
 }
 
+type MotivoOferta = 'cerrar' | 'tiempo';
+
 /** La hoja de la oferta: el anual rebajado, con su precio y su descuento frente al mensual. */
-function OfertaSalida({ onListo, onNo }: { onListo: () => void; onNo: () => void }) {
+function OfertaSalida({ motivo, onListo, onNo }: { motivo: MotivoOferta; onListo: () => void; onNo: () => void }) {
   const [datos, setDatos] = useState<Awaited<ReturnType<typeof traerOferta>> | undefined>(undefined);
   const { ocupado, suscribirme, avisos } = useCompra(onListo);
   useEffect(() => {
@@ -342,7 +379,7 @@ function OfertaSalida({ onListo, onNo }: { onListo: () => void; onNo: () => void
       vivo = false;
     };
   }, []);
-  // Si Apple no la tiene (o no responde), no hay nada que ofrecer: se cierra como sin oferta.
+  // Si Apple no la tiene (o no responde), no hay nada que ofrecer: se sigue como sin oferta.
   useEffect(() => {
     if (datos === null) onNo();
   }, [datos, onNo]);
@@ -350,22 +387,25 @@ function OfertaSalida({ onListo, onNo }: { onListo: () => void; onNo: () => void
   const { oferta: plan, mensual } = datos;
   const pct = ahorro(plan, mensual);
   const mes = alMes(plan);
+  const tachado = anioAlMes(plan, mensual);
   return (
     <Modal titulo="Una oferta para ti" pequeno onClose={onNo}>
       <div className="planes oferta">
-        <p className="oferta-entradilla">Antes de irte: Neto anual a un precio que no verás en los planes.</p>
-        <div className="oferta-cupon">
-          <div className="oferta-cupon-arriba">
-            <span className="oferta-cupon-titulo">Neto anual</span>
-            {pct && <span className="oferta-cupon-pct">−{pct} %</span>}
-          </div>
-          <div className="oferta-cupon-abajo">
+        <div className="oferta-portada">
+          <span className="oferta-portada-eti">{motivo === 'cerrar' ? 'Antes de irte' : 'Solo ahora'}</span>
+          {pct ? (
+            <span className="oferta-portada-pct">−{pct} %</span>
+          ) : (
+            <span className="oferta-portada-pct oferta-portada-pct-texto">Precio especial</span>
+          )}
+          <span className="oferta-portada-texto">Neto anual a un precio que no verás en los planes.</span>
+          <div className="oferta-tarjeta">
             <span className="oferta-cifra">
               {mes ?? plan.precio}
               <small>{mes ? '/mes' : '/año'}</small>
             </span>
             <span className="oferta-detalle">
-              {anioAlMes(plan, mensual) && <s>{anioAlMes(plan, mensual)}</s>} {plan.precio} al año
+              {tachado && <s>{tachado}</s>} {plan.precio} al año
             </span>
           </div>
         </div>
@@ -373,17 +413,17 @@ function OfertaSalida({ onListo, onNo }: { onListo: () => void; onNo: () => void
         <div className="planes-acciones">
           <button
             type="button"
-            className="btn btn-primary btn-lg"
+            className="btn btn-primary btn-lg planes-boton"
             disabled={!!ocupado}
             onClick={() => void suscribirme(plan)}
           >
             {ocupado ? 'Un momento…' : textoBoton(plan)}
           </button>
           <p className="planes-letra">{letra(plan)}</p>
-          <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={onNo}>
-            No, gracias
-          </button>
         </div>
+        <button type="button" className="planes-vida" disabled={!!ocupado} onClick={onNo}>
+          {motivo === 'cerrar' ? 'No, gracias' : 'Ahora no, ver los planes'}
+        </button>
         <Legal />
       </div>
     </Modal>

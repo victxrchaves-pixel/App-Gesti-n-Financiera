@@ -212,7 +212,10 @@ export function Onboarding() {
   // Sin suscripción no se puede guardar nada: los planes van justo antes de empezar.
   const suscripcion = useSuscripcion();
   // Cerrar los planes abre la oferta una vez; quien dice que no se queda en los planes.
-  const { alCerrar: cerrarPlanes, oferta: ofertaPlanes } = useOfertaAlCerrar({ onListo: () => void terminar() });
+  const { alCerrar: cerrarPlanes, oferta: ofertaPlanes } = useOfertaAlCerrar({
+    onListo: () => void terminar(),
+    activo: paso === 'suscripcion',
+  });
   const sinSuscripcion = suscripcion.cargada && !suscripcion.acceso;
   // La cuenta es obligatoria: los datos solo se guardan en ella.
   const [entrando, setEntrando] = useState(false);

@@ -43,6 +43,8 @@ export const config = {
      * producto del mismo grupo de Apple, así que comparte la prueba gratis con los otros dos.
      */
     oferta: 'neto.anual.oferta',
+    /** Segundos en los planes sin decidirse tras los que sale la oferta (si no ha salido ya al cerrar). */
+    ofertaTrasSegundos: 30,
     /** Días gratis de la oferta de bienvenida (la configura Apple; esto es solo el texto de reserva). */
     diasGratis: 7,
     /** Condiciones de uso: las estándar de Apple. */

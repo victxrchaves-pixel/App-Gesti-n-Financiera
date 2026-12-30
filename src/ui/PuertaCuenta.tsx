@@ -136,7 +136,7 @@ export function AvisoSuscripcion() {
   const suscripcion = useSuscripcion();
   const ajustes = useAjustes();
   const [abierto, setAbierto] = useState(false);
-  const { alCerrar, oferta } = useOfertaAlCerrar({ onListo: () => {} });
+  const { alCerrar, oferta } = useOfertaAlCerrar({ onListo: () => setAbierto(false), activo: abierto });
   // En el alta los planes ya salen como último paso.
   if (!nubeDisponible || !cuenta.userId || !sync.lista || sync.sinConexion || !ajustes?.inicioCompletado) return null;
   if (suscripcion.acceso || !suscripcion.cargada) return null;
