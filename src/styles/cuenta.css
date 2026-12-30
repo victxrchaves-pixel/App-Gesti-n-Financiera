@@ -1393,37 +1393,43 @@
   left: 3%;
 }
 
+/* Arriba, bajo el logotipo, como las historias: tres barras finas a todo lo ancho. */
 .bv-puntos {
   display: flex;
-  gap: 6px;
-  margin-top: 18px;
+  gap: 4px;
+  margin: 10px 0 4px;
 }
 .bv-puntos button {
   display: grid;
+  flex: 1;
   align-items: center;
-  width: 28px;
-  height: 24px;
+  min-width: 0;
+  height: 20px;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
+  touch-action: manipulation;
 }
 .bv-puntos button span {
   display: block;
-  height: 6px;
+  height: 3px;
   border-radius: 999px;
   background: var(--line);
   overflow: hidden;
 }
-.bv-puntos button[aria-current='true'] {
-  width: 44px;
-}
-.bv-puntos button[aria-current='true'] span::after {
+.bv-puntos button span::after {
   content: '';
   display: block;
+  width: 0;
   height: 100%;
   border-radius: inherit;
   background: var(--text);
+}
+.bv-puntos button[data-vista='true'] span::after {
+  width: 100%;
+}
+.bv-puntos button[aria-current='true'] span::after {
   animation: bv-llenar 5s linear forwards;
 }
 .bv-puntos button span.quieto::after {
@@ -1467,7 +1473,7 @@
     margin-bottom: 8px;
   }
   .bv-puntos {
-    margin-top: 10px;
+    margin-top: 6px;
   }
   .bv-acciones {
     gap: 8px;

@@ -229,6 +229,21 @@ export function Bienvenida({
         onFocus={() => setParado(true)}
         onBlur={() => setParado(false)}
       >
+        <div className="bv-puntos">
+          {PANTALLAS.map((p, i) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-label={`Ver pantalla ${i + 1}`}
+              aria-current={i === actual}
+              data-vista={i < actual}
+              onClick={() => ir(i)}
+            >
+              {/* Como las historias: las vistas, llenas; la actual se llena mientras espera a pasar. */}
+              <span key={i === actual ? `${actual}-lleno` : undefined} className={parado ? 'quieto' : undefined} />
+            </button>
+          ))}
+        </div>
         <div className="bv-pantallas">
           {PANTALLAS.map((p, i) => (
             <div
@@ -246,20 +261,6 @@ export function Bienvenida({
                 <p className="bv-texto">{p.texto}</p>
               </div>
             </div>
-          ))}
-        </div>
-        <div className="bv-puntos">
-          {PANTALLAS.map((p, i) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-label={`Ver pantalla ${i + 1}`}
-              aria-current={i === actual}
-              onClick={() => ir(i)}
-            >
-              {/* La pastilla de la pantalla actual se llena mientras espera a pasar a la siguiente. */}
-              <span key={i === actual ? `${actual}-lleno` : undefined} className={parado ? 'quieto' : undefined} />
-            </button>
           ))}
         </div>
       </section>
