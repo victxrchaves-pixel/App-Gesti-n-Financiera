@@ -117,3 +117,9 @@ No tienen licencia abierta: son marcas registradas de sus dueños y se usan solo
 - seur.svg: WorldVectorLogo (seur)
 - mrw.svg: WorldVectorLogo (mrw-1)
 - gls.svg: WorldVectorLogo (gls-3)
+
+Estos vienen de proyectos públicos de GitHub que los usan con el mismo fin:
+
+- bizum.svg: AgoraDesk-LocalMonero/agoradesk-app-foss (assets/banks/BIZUM.svg)
+- repsol.svg: kuleyu/site-logotypus (files/repsol.svg), solo la llama
+- vueling.svg: johanohly/AirTrail (data/icons/airlines/vueling.svg)

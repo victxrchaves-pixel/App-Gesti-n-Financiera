@@ -268,7 +268,7 @@ iryo|Iryo||#E4002B|iryo||i
 ouigo|Ouigo||#E5006D|ouigo||O
 alsa|Alsa||#E30613|alsa||A
 ryanair|Ryanair|ryanair||ryanair||
-vueling|Vueling||#FFCC00|vueling||V
+vueling|Vueling||#504F4E|vueling||V
 iberia|Iberia|iberia||iberia,iberia express||
 aireuropa|Air Europa||#0E2B5C|air europa||AE
 easyjet|easyJet|easyjet||easyjet,easy jet||
@@ -450,7 +450,7 @@ def norm(s):
 
 # Logotipos de varios colores con el texto en azul marino: tal cual no se leen sobre el gris del modo
 # oscuro, así que se pintan como silueta en el color de la marca, que cada tema ajusta para que se lea.
-SILUETA = {'blablacar', 'volotea', 'plus500', 'mrw', 'gls', 'sabadell', 'unicaja', 'dkv', 'euskaltel', 'adeslas'}
+SILUETA = {'blablacar', 'volotea', 'plus500', 'mrw', 'gls', 'sabadell', 'unicaja', 'dkv', 'euskaltel', 'adeslas', 'vueling'}
 
 
 def monocromo(svg):
