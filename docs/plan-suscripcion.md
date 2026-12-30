@@ -157,3 +157,31 @@ política de privacidad en [`public/privacidad.html`](../public/privacidad.html)
 - «Restaurar compras» en un segundo iPhone.
 - La suscripción comprada en el iPhone abre Neto en el Mac y en la web.
 - Las 3 cuentas que ya existen siguen entrando sin pagar.
+
+## Invitaciones: Neto gratis para quien tú elijas
+
+No hay códigos dentro de la app: Apple no deja desbloquear funciones con códigos propios (norma
+3.1.1) y rechazaría la app en la revisión. En su lugar hay una lista de emails en el servidor.
+
+**Añadir a alguien:** Supabase → Table Editor → `invitaciones` → Insert row.
+
+- `email`: en minúsculas, el mismo con el que creará la cuenta.
+- `hasta`: vacío para siempre, o una fecha para que se acabe ese día.
+- `nota`: opcional, para acordarte de quién es.
+
+Si esa persona ya tiene cuenta, entra gratis al momento (la app lo ve al volver a ella). Si aún no
+la tiene, entra gratis en cuanto la cree y confirme el email, sin pasar por los planes.
+
+**Quitar a alguien:** borra su fila. Vuelve a necesitar suscripción. Las cuentas de antes de la
+suscripción no pierden su acceso aunque se las invite y desinvite.
+
+**Cambiar la fecha:** edita `hasta`.
+
+Ojo con «Iniciar sesión con Apple»: si la persona elige «Ocultar mi correo», Apple da un email
+inventado (`…@privaterelay.appleid.com`) y no coincidirá con el de la lista. Que entre con Google,
+con su email, o añade ese email inventado.
+
+En Ajustes › Suscripción sale «Gratis» y, si tiene fecha, hasta cuándo.
+
+Las ofertas de Apple (códigos que se canjean en la App Store, p. ej. meses gratis) se pueden añadir
+más adelante desde App Store Connect, cuando la app esté publicada.

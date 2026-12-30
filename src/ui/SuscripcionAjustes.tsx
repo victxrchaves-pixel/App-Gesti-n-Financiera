@@ -55,7 +55,12 @@ function resumen(s: EstadoSuscripcion): { titulo: string; texto: string } {
   const p = plan(f?.producto ?? null);
   switch (s.situacion) {
     case 'cortesia':
-      return { titulo: 'Neto gratis', texto: 'Tu cuenta es de antes de la suscripción: no pagas nada.' };
+      return {
+        titulo: 'Neto gratis',
+        texto: f?.cortesia_hasta
+          ? `Tienes Neto gratis hasta el ${fecha(Date.parse(f.cortesia_hasta))}. No pagas nada.`
+          : 'Tienes Neto gratis: no pagas nada.',
+      };
     case 'prueba':
       return {
         titulo: p ? `Prueba gratis del plan ${p}` : 'Prueba gratis',

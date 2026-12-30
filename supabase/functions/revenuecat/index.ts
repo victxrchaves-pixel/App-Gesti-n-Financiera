@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
   if (desdeLaApp) {
     const { data } = await admin
       .from('suscripciones')
-      .select('activa_hasta, producto, en_prueba, renovacion_cancelada, problema_pago, cortesia')
+      .select('activa_hasta, producto, en_prueba, renovacion_cancelada, problema_pago, cortesia, cortesia_hasta')
       .eq('user_id', ids[0])
       .maybeSingle();
     return respuesta(200, { ok: true, suscripcion: data, ajenas });

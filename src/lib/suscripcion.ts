@@ -19,6 +19,8 @@ export interface FilaSuscripcion {
   renovacion_cancelada: boolean;
   problema_pago: boolean;
   cortesia: boolean;
+  /** Hasta cuándo dura la cortesía (las invitaciones pueden tener fecha). null: para siempre. */
+  cortesia_hasta?: string | null;
 }
 
 /** Los mismos márgenes que `public.tiene_acceso()`: un día de cortesía tras la fecha de fin. */
@@ -42,17 +44,25 @@ export function fin(fila: FilaSuscripcion | null): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
+/** La cortesía sigue en pie: para siempre, o hasta una fecha que no ha pasado. */
+export function cortesiaVigente(fila: FilaSuscripcion | null, ahora = Date.now()): boolean {
+  if (!fila?.cortesia) return false;
+  if (!fila.cortesia_hasta) return true;
+  const t = Date.parse(fila.cortesia_hasta);
+  return !Number.isFinite(t) || t > ahora;
+}
+
 /** Como `public.tiene_acceso()`: la cortesía, o una fecha de fin (más un día) que no ha pasado. */
 export function tieneAcceso(fila: FilaSuscripcion | null, ahora = Date.now()): boolean {
   if (!fila) return false;
-  if (fila.cortesia) return true;
+  if (cortesiaVigente(fila, ahora)) return true;
   const f = fin(fila);
   return f !== null && f + MARGEN > ahora;
 }
 
 export function situacion(fila: FilaSuscripcion | null, cargada: boolean, ahora = Date.now()): Situacion {
   if (!cargada) return 'desconocida';
-  if (fila?.cortesia) return 'cortesia';
+  if (cortesiaVigente(fila, ahora)) return 'cortesia';
   if (tieneAcceso(fila, ahora)) return fila?.en_prueba ? 'prueba' : 'activa';
   return fin(fila) === null ? 'nunca' : 'caducada';
 }
@@ -95,7 +105,7 @@ export const suscribirSuscripcion = (f: () => void) => {
 };
 export const leerSuscripcion = () => estado;
 
-const COLUMNAS = 'activa_hasta, producto, en_prueba, renovacion_cancelada, problema_pago, cortesia';
+const COLUMNAS = 'activa_hasta, producto, en_prueba, renovacion_cancelada, problema_pago, cortesia, cortesia_hasta';
 
 let enCurso: Promise<boolean> | null = null;
 let enCursoDe: string | null = null;
@@ -189,10 +199,17 @@ let temporizador: ReturnType<typeof setTimeout> | null = null;
 function programarCaducidad() {
   if (temporizador) clearTimeout(temporizador);
   temporizador = null;
-  const f = fin(estado.fila);
-  if (!estado.acceso || estado.fila?.cortesia || f === null || !Number.isFinite(f)) return;
+  if (!estado.acceso) return;
+  const fila = estado.fila;
+  // Una cortesía con fecha (una invitación) se acaba ese día; la de siempre, nunca.
+  const hasta = cortesiaVigente(fila)
+    ? fila?.cortesia_hasta
+      ? Date.parse(fila.cortesia_hasta)
+      : null
+    : (fin(fila) ?? NaN) + MARGEN;
+  if (hasta === null || !Number.isFinite(hasta)) return;
   // setTimeout no aguanta más de ~24 días; si queda más, ya se mirará al volver a la app.
-  const espera = f + MARGEN - Date.now() + 1000;
+  const espera = hasta - Date.now() + 1000;
   if (espera < 2 ** 31 - 1) temporizador = setTimeout(() => void comprobarSuscripcion(), Math.max(espera, 1000));
 }
 

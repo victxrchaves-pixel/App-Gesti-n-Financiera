@@ -63,6 +63,17 @@ describe('suscripción: quién puede guardar', () => {
     expect(m.tieneAcceso(fila({ activa_hasta: 'no es una fecha' }), AHORA)).toBe(false);
   });
 
+  it('una invitación con fecha da acceso hasta ese día, y después no', async () => {
+    const { m } = await modulo();
+    const invitada = fila({ cortesia: true, cortesia_hasta: new Date(AHORA + DIA).toISOString() });
+    expect(m.tieneAcceso(invitada, AHORA)).toBe(true);
+    expect(m.situacion(invitada, true, AHORA)).toBe('cortesia');
+    expect(m.tieneAcceso(invitada, AHORA + 2 * DIA)).toBe(false);
+    expect(m.situacion(invitada, true, AHORA + 2 * DIA)).toBe('nunca');
+    // Sin fecha, para siempre.
+    expect(m.tieneAcceso(fila({ cortesia: true, cortesia_hasta: null }), AHORA + 9999 * DIA)).toBe(true);
+  });
+
   it('la situación que se enseña en Ajustes', async () => {
     const { m } = await modulo();
     const futuro = new Date(AHORA + 10 * DIA).toISOString();
