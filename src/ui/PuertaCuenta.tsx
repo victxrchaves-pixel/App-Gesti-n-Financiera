@@ -22,46 +22,29 @@ export function PuertaCuenta({ children }: { children: ReactNode }) {
   const sync = useSync();
   const flujoAbierto = useFlujoAbierto();
   if (!nubeDisponible) return children;
-  if (!cuenta.listo) return <Espera titulo="Abriendo Neto" />;
+  if (!cuenta.listo) return <Espera />;
   if (cuenta.userId && !cuenta.desbloqueada)
     return flujoAbierto ? children : <CuentaFlujo enLaPuerta onClose={() => void cerrarSesion()} />;
   if (cuenta.userId && !sync.lista) {
     if (sync.fase === 'elegir') return <ElegirDatos error={sync.error} />;
     if (sync.sinConexion)
-      return (
-        <Espera
-          titulo="Sin conexión"
-          texto="Tus datos están en tu cuenta y hace falta internet para traerlos. Lo intentamos otra vez en cuanto vuelva."
-          esperando="Esperando a que vuelva la conexión"
-          reintentar
-        />
-      );
+      return <Espera titulo="Sin conexión" texto="Lo intentamos otra vez en cuanto vuelva" reintentar />;
     if (sync.fase === 'error')
       return <Espera titulo="No hemos podido traer tus datos" texto={sync.error ?? undefined} reintentar />;
-    return <Espera titulo="Trayendo tus datos" texto="Se descifran aquí, en tu dispositivo, y no se guardan en él." />;
+    return <Espera titulo="Trayendo tus datos" texto="Se descifran solo en este dispositivo" />;
   }
   return children;
 }
 
-function Espera({
-  titulo,
-  texto,
-  reintentar = false,
-  esperando,
-}: {
-  titulo: string;
-  texto?: string;
-  reintentar?: boolean;
-  esperando?: string;
-}) {
+function Espera({ titulo, texto, reintentar = false }: { titulo?: string; texto?: string; reintentar?: boolean }) {
   return (
-    <PantallaCarga titulo={titulo} texto={texto} boceto={!reintentar} esperando={esperando}>
+    <PantallaCarga titulo={titulo} texto={texto} quieto={reintentar}>
       {reintentar && (
-        <div className="puerta-acciones">
-          <button type="button" className="btn btn-primary" onClick={() => void sincronizarAhora()}>
+        <div className="carga-acciones">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => void sincronizarAhora()}>
             Reintentar
           </button>
-          <button type="button" className="btn btn-ghost" onClick={() => void cerrarSesion()}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void cerrarSesion()}>
             Cerrar sesión
           </button>
         </div>

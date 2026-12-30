@@ -15,6 +15,11 @@ export function Theme() {
           ? 'oscuro'
           : 'claro';
       document.documentElement.dataset.tema = tema;
+      try {
+        localStorage.setItem('neto-tema', tema); // para la pantalla de arranque (public/tema-inicial.js)
+      } catch {
+        // sin almacenamiento, no pasa nada
+      }
       // La barra de estado del móvil toma el color de la parte de arriba de la app, no el del sistema.
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BARRA[tema]);
       document

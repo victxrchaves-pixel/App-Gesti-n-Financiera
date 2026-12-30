@@ -457,8 +457,7 @@ export function CuentaFlujo({
         />
       </Pantalla>
     );
-  else if (paso === 'comprobando')
-    contenido = <PantallaCarga dentro titulo="Comprobando tu cuenta" texto="Un momento, abrimos tu espacio en Neto." />;
+  else if (paso === 'comprobando') contenido = <PantallaCarga dentro titulo="Comprobando tu cuenta" />;
   else if (paso === 'recuperacion' && preparadas)
     contenido = (
       <Pantalla

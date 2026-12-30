@@ -1974,6 +1974,9 @@
   --carga-hueco: rgba(255, 255, 255, 0.08);
 }
 .planes-cargando .carga-linea {
+  display: block;
+  border-radius: 999px;
+  background: var(--carga-hueco);
   animation: carga-pulso 1.4s ease-in-out infinite;
 }
 .planes-cargando .planes-hueco-switch {
@@ -2477,218 +2480,107 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Pantalla de carga: la «n», el título y un boceto de Inicio que brilla ───────── */
+/* ── Pantalla de carga: el logotipo entero y una línea de lo que pasa ─────────────── */
+/* Lo usa también index.html antes de que cargue la app: mismas clases, misma posición. */
 .carga {
-  --carga-hueco: rgba(23, 23, 23, 0.07);
-  --carga-hueco-banda: rgba(255, 255, 255, 0.14);
-  --carga-brillo: rgba(255, 255, 255, 0.7);
-  --carga-brillo-banda: rgba(255, 255, 255, 0.07);
   display: grid;
-  justify-items: start;
+  justify-items: center;
   align-content: start;
-  gap: 6px;
+  gap: 18px;
   width: 100%;
-  max-width: 560px;
   min-height: 100dvh;
-  margin: 0 auto;
-  padding: calc(var(--titlebar-h, 0px) + env(safe-area-inset-top, 0px) + 28px) 20px
+  padding: calc(var(--titlebar-h, 0px) + env(safe-area-inset-top, 0px) + clamp(72px, 24vh, 220px)) 24px
     calc(env(safe-area-inset-bottom, 0px) + 28px);
   background: var(--bg-app);
-}
-:root[data-tema='oscuro'] .carga {
-  --carga-hueco: rgba(255, 255, 255, 0.08);
-  --carga-hueco-banda: rgba(23, 23, 23, 0.1);
-  --carga-brillo: rgba(255, 255, 255, 0.06);
-  --carga-brillo-banda: rgba(255, 255, 255, 0.5);
-}
-.carga-marca {
-  display: inline-grid;
-  margin-bottom: 18px;
   color: var(--text);
-}
-.carga-esperando .carga-marca {
-  animation: carga-latido 1.6s ease-in-out infinite;
-}
-.carga-titulo {
-  margin: 0;
-  font-family: var(--font-display, inherit);
-  font-size: 30px;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-.carga-texto {
-  max-width: 36ch;
-  margin: 2px 0 0;
-  color: var(--text-2);
-  font-size: 16px;
-  line-height: 1.4;
+  text-align: center;
 }
 .carga-dentro {
   min-height: 0;
-  max-width: none;
-  padding: 8px 0 0;
+  padding: clamp(48px, 16vh, 140px) 0 0;
   background: none;
 }
-.carga-latiendo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 16px 0 0;
+.carga-logo {
+  display: block;
+  width: auto;
+  height: 44px;
+  overflow: hidden;
+}
+
+/* Las letras suben desde la línea de base una tras otra (el SVG las recorta) y luego laten en ola. */
+.carga-logo path {
+  transform-box: fill-box;
+  animation:
+    carga-letra 640ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) calc(var(--desfase, 0ms) + var(--i) * 70ms) both,
+    carga-ola 1.8s ease-in-out calc(var(--desfase, 0ms) + 1000ms + var(--i) * 140ms) infinite;
+}
+.carga-quieto path {
+  animation: none;
+}
+@keyframes carga-letra {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+}
+@keyframes carga-ola {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.28;
+  }
+}
+
+/* Lo que pasa, muy discreto: una línea y, si hace falta, otra más pequeña. */
+.carga-estado {
+  display: grid;
+  gap: 4px;
+  animation: carga-aparece 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 250ms both;
+}
+.carga-titulo {
+  margin: 0;
   color: var(--text-2);
   font-size: 14px;
   font-weight: 600;
 }
-.carga-latiendo span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--positive);
-  animation: carga-latido 1.6s ease-in-out infinite;
+.carga-texto {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--text-3, var(--text-2));
+  font-size: 13px;
+  line-height: 1.4;
 }
-.carga .puerta-acciones {
-  margin-top: 18px;
-}
-
-/* El boceto: los mismos bloques que Inicio, con un brillo que lo cruza. */
-.carga-boceto {
-  position: relative;
-  display: grid;
-  gap: 14px;
-  width: 100%;
-  margin-top: 26px;
-  border-radius: 30px;
-  /* Tras un instante: si los datos llegan enseguida, no llega a verse y no parpadea. */
-  animation: carga-entra 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 200ms both;
-}
-/* Un brillo cruza cada bloque a la vez; sobre la banda, más tenue para que no deslumbre. */
-.carga-banda,
-.carga-hoja {
-  position: relative;
-  overflow: hidden;
-}
-.carga-banda::after,
-.carga-hoja::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, var(--carga-brillo) 50%, transparent 70%);
-  transform: translateX(-100%);
-  animation: carga-brillo 1.6s linear infinite;
-  pointer-events: none;
-}
-.carga-banda::after {
-  background: linear-gradient(100deg, transparent 30%, var(--carga-brillo-banda) 50%, transparent 70%);
-}
-.carga-banda {
-  display: grid;
-  gap: 12px;
-  padding: 22px;
-  border-radius: 30px;
-  background: #171717;
-  --carga-hueco: var(--carga-hueco-banda);
-}
-:root[data-tema='oscuro'] .carga-banda {
-  background: #f4f4f5;
-}
-.carga-hoja {
-  display: grid;
-  gap: 4px;
-  padding: 10px 18px;
-  border-radius: 26px;
-  background: var(--card, #fff);
-}
-:root[data-tema='oscuro'] .carga-hoja {
-  background: rgba(255, 255, 255, 0.05);
-}
-.carga-linea,
-.carga-barra,
-.carga-circulo,
-.carga-pastillas i {
-  display: block;
-  border-radius: 999px;
-  background: var(--carga-hueco);
-}
-.carga-linea {
-  width: 70%;
-  height: 12px;
-}
-.carga-corta {
-  width: 38%;
-}
-.carga-cifra {
-  width: 58%;
-  height: 34px;
-  border-radius: 12px;
-}
-.carga-barra {
-  width: 100%;
-  height: 8px;
+.carga-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   margin-top: 4px;
 }
-.carga-pastillas {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-}
-.carga-pastillas i {
-  width: 72px;
-  height: 30px;
-}
-.carga-fila {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  animation: carga-entra 360ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
-}
-.carga-circulo {
-  width: 38px;
-  height: 38px;
-  flex: none;
-}
-.carga-lineas {
-  display: grid;
-  flex: 1;
-  gap: 8px;
-}
-.carga-importe {
-  width: 64px;
-  flex: none;
-}
-
-@keyframes carga-latido {
-  50% {
-    opacity: 0.45;
-    transform: scale(0.94);
-  }
-}
-@keyframes carga-brillo {
-  to {
-    transform: translateX(100%);
-  }
-}
-@keyframes carga-entra {
+@keyframes carga-aparece {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(4px);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .carga-esperando .carga-marca {
-    animation-name: carga-latido-suave;
+  .carga-logo path {
+    animation:
+      carga-aparece-suave 300ms ease both,
+      carga-ola 2.4s ease-in-out 600ms infinite;
   }
-  .carga-banda::after,
-  .carga-hoja::after {
-    display: none;
+  .carga-quieto path {
+    animation: none;
   }
-  .carga-boceto,
-  .carga-fila {
-    animation-name: planes-aparece;
+  .carga-estado {
+    animation-name: carga-aparece-suave;
   }
-  @keyframes carga-latido-suave {
-    50% {
-      opacity: 0.5;
+  @keyframes carga-aparece-suave {
+    from {
+      opacity: 0;
     }
   }
 }
