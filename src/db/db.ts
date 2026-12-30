@@ -1,5 +1,5 @@
 import { agruparAhorro } from './savings';
-import { neutralizarInicial, colorSemanticoInicial } from '../lib/colors';
+import { neutralizarInicial, colorSemanticoInicial, colorDePaleta } from '../lib/colors';
 import Dexie, { type DBCore, type DexieOptions, type EntityTable, type Middleware } from 'dexie';
 import { IDBFactory, IDBKeyRange as IDBKeyRangeMemoria } from 'fake-indexeddb';
 import type {
@@ -122,6 +122,13 @@ export class NetoDB extends Dexie {
     // Una categoría puede tener su límite y otros de sus subcategorías en el mismo mes: la unicidad
     // (mes, categoría, subcategoría) la comprueba guardarPresupuesto.
     this.version(13).stores({ presupuestos: 'id, mes, categoriaId, [mes+categoriaId]' });
+    // El servidor guarda el color tal cual; las categorías iniciales con un color por defecto de antes se ven
+    // con el de la paleta actual, sin tocar los que se eligieron a mano.
+    this.table('categorias').hook('reading', (c: Categoria | undefined) => {
+      if (!c) return c;
+      const color = colorDePaleta(c);
+      return color === c.color ? c : { ...c, color };
+    });
   }
 }
 

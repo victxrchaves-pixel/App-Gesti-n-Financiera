@@ -5,7 +5,7 @@ import { NetoDB } from './db';
 import { completarInicio, guardarAjustes, actualizarCategoria } from './repo';
 import { guardarPresupuesto, copiarPresupuestos } from './budgets';
 import { crearCopia, restaurarCopia, validarCopia } from '../lib/backup';
-import { luminancia, tinta, variablesTema } from '../lib/colors';
+import { COLORES_CATEGORIAS, colorDePaleta, luminancia, tinta, variablesTema } from '../lib/colors';
 let d: NetoDB;
 let n = 0;
 beforeEach(async () => {
@@ -17,8 +17,8 @@ afterEach(async () => {
 });
 it('mantiene el tema neutro y da significado a los colores de categorías y gráficos', async () => {
   const cats = await d.categorias.toArray();
-  expect(cats.find((c) => c.nombre === 'Comida')?.color).toBe('#3DDC84');
-  expect(cats.find((c) => c.nombre === 'Transporte')?.color).toBe('#3D9BFF');
+  expect(cats.find((c) => c.nombre === 'Comida')?.color).toBe('#EAD793');
+  expect(cats.find((c) => c.nombre === 'Transporte')?.color).toBe('#8FC9EF');
   expect(variablesTema()['--chart-income']).toBe('#00873E');
   expect(variablesTema()['--chart-expense']).toBe('#DC2626');
   expect(variablesTema()['--chart-income']).not.toBe(variablesTema()['--chart-expense']);
@@ -80,7 +80,7 @@ it('migra solo los colores iniciales heredados y conserva elecciones diferentes'
   vieja.close();
   const nueva = new NetoDB('old-colors');
   await nueva.open();
-  expect((await nueva.categorias.get('a'))?.color).toBe('#9F7AFF');
+  expect((await nueva.categorias.get('a'))?.color).toBe(COLORES_CATEGORIAS['Casa']);
   expect((await nueva.categorias.get('b'))?.color).toBe('#123456');
   await nueva.delete();
 });
@@ -107,8 +107,8 @@ it('actualiza los valores iniciales grises de bases existentes conservando color
   vieja.close();
   const nueva = new NetoDB('semantic-colors');
   await nueva.open();
-  expect((await nueva.categorias.get('a'))?.color).toBe('#3DDC84');
-  expect((await nueva.categorias.get('b'))?.color).toBe('#3D9BFF');
+  expect((await nueva.categorias.get('a'))?.color).toBe(COLORES_CATEGORIAS['Comida']);
+  expect((await nueva.categorias.get('b'))?.color).toBe(COLORES_CATEGORIAS['Transporte']);
   expect((await nueva.categorias.get('c'))?.color).toBe('#123456');
   await nueva.delete();
 });
@@ -135,4 +135,20 @@ it('los colores apagados de antes se ven con su versión viva y los grises no ca
   const propio = vivo('#5a7a5a');
   expect(propio).not.toBe('#5A7A5A');
   expect(propio).toMatch(/^#[0-9A-F]{6}$/);
+});
+
+it('las categorías iniciales con un color por defecto de antes pasan a la paleta actual; las elegidas, no', async () => {
+  // La paleta anterior y otras más viejas, por categoría: el mismo verde era Comida y Nómina.
+  expect(colorDePaleta({ nombre: 'Comida', color: '#3DDC84' })).toBe(COLORES_CATEGORIAS['Comida']);
+  expect(colorDePaleta({ nombre: 'Nómina', color: '#3ddc84' })).toBe(COLORES_CATEGORIAS['Nómina']);
+  expect(colorDePaleta({ nombre: 'Casa', color: '#7C3AED' })).toBe(COLORES_CATEGORIAS['Casa']);
+  expect(colorDePaleta({ nombre: 'Otros', color: '#858585' })).toBe(COLORES_CATEGORIAS['Otros']);
+  // Un color de otra categoría o uno a mano se respeta, igual que las categorías que no son iniciales.
+  expect(colorDePaleta({ nombre: 'Casa', color: '#3D9BFF' })).toBe('#3D9BFF');
+  expect(colorDePaleta({ nombre: 'Comida', color: '#f0a812' })).toBe('#f0a812');
+  expect(colorDePaleta({ nombre: 'Viajes', color: '#3DDC84' })).toBe('#3DDC84');
+  // Al leer de la base de datos ya se ven con el color nuevo.
+  const casa = (await d.categorias.toArray()).find((c) => c.nombre === 'Casa')!;
+  await d.categorias.update(casa.id, { color: '#9F7AFF' });
+  expect((await d.categorias.get(casa.id))?.color).toBe(COLORES_CATEGORIAS['Casa']);
 });

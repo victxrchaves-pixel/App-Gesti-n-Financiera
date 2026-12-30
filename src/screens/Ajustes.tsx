@@ -9,7 +9,7 @@ import { iniciarGuia } from '../ui/Guia';
 import { useEspacio } from '../ui/Espacio';
 const revision = db.name + '.revision';
 import { COLORES_UX, colorCategoriaSugerido } from '../lib/colors';
-import { ColorPicker } from '../ui/ColorPicker';
+import { ColorPicker, COLORES_TEMA } from '../ui/ColorPicker';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { abrirPagina } from '../lib/compras';
@@ -39,7 +39,7 @@ import { PerfilInicioCard } from '../ui/PerfilInicioCard';
 import { FotoPerfil, IdentidadNegocio } from '../ui/IdentidadAjustes';
 import { Avatar, useIdentidad } from '../ui/Identidad';
 
-const COLORES = [...config.paleta, config.colorOtros];
+const COLORES = config.paleta;
 
 function FilaCategoria({
   c,
@@ -99,19 +99,6 @@ function FilaCategoria({
             }}
             textoRestablecer="Color sugerido"
           />
-          {COLORES.map((col) => (
-            <button
-              key={col}
-              className="swatch"
-              style={{ background: col }}
-              aria-pressed={col === colorCategoria(c.color)}
-              aria-label={`Color ${col}`}
-              onClick={() => {
-                void actualizarCategoria(c.id, { color: col });
-                setAbierta(false);
-              }}
-            />
-          ))}
         </div>
       )}
       {abierta && (
@@ -546,6 +533,7 @@ export function Ajustes() {
                 <div className="stack">
                   <ColorPicker
                     etiqueta="Color de destaque"
+                    colores={COLORES_TEMA}
                     valor={ajustes.colorAcento ?? '#444444'}
                     onChange={(colorAcento) => {
                       void guardarAjustes({ colorAcento });
@@ -557,6 +545,7 @@ export function Ajustes() {
                   />
                   <ColorPicker
                     etiqueta="Gráfico de ingresos"
+                    colores={COLORES_TEMA}
                     valor={ajustes.colorIngresos ?? COLORES_UX.ingreso}
                     onChange={(colorIngresos) => {
                       void guardarAjustes({ colorIngresos });
@@ -567,6 +556,7 @@ export function Ajustes() {
                   />
                   <ColorPicker
                     etiqueta="Gráfico de gastos"
+                    colores={COLORES_TEMA}
                     valor={ajustes.colorGastos ?? COLORES_UX.gasto}
                     onChange={(colorGastos) => {
                       void guardarAjustes({ colorGastos });
@@ -577,6 +567,7 @@ export function Ajustes() {
                   />
                   <ColorPicker
                     etiqueta="Gráfico de inversiones"
+                    colores={COLORES_TEMA}
                     valor={ajustes.colorInversiones ?? COLORES_UX.inversion}
                     onChange={(colorInversiones) => {
                       void guardarAjustes({ colorInversiones });

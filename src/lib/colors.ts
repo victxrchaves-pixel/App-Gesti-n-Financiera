@@ -1,9 +1,43 @@
 import type { Ajustes } from '../db/types';
 // Saturados pero legibles como texto sobre blanco (contraste 4,5:1 o más).
 export const COLORES_UX = { ingreso: '#00873E', gasto: '#DC2626', inversion: '#2563EB', aviso: '#B45309' } as const;
-// Colores digitales: claros, vivos y saturados. Llevan texto oscuro encima; para texto o trazos sobre blanco se
-// usa su versión oscurecida con `tinta`.
+// Paleta «Atardecer»: tonos cálidos y suaves, todos con el mismo brillo, que llevan texto oscuro encima. El verde
+// es solo para ingresos y ningún color de gasto se acerca al rojo (pasarse del límite). Sin morado. Para texto o
+// trazos sobre blanco se usa su versión oscurecida con `tinta`.
 export const COLORES_CATEGORIAS: Record<string, string> = {
+  Casa: '#D2B9A0',
+  Comida: '#EAD793',
+  Transporte: '#8FC9EF',
+  Ocio: '#FAB689',
+  Salud: '#9DE2CB',
+  Ropa: '#F3B3C1',
+  Suscripciones: '#B2C3D3',
+  Otros: '#C9C7C3',
+  Nómina: '#9FD8A6',
+  'Otros ingresos': '#C1D89D',
+};
+/** Los colores que se pueden elegir a mano para categorías, cuentas, metas y presupuestos. */
+export const PALETA: readonly { color: string; nombre: string }[] = [
+  { color: COLORES_CATEGORIAS['Casa'], nombre: 'Madera' },
+  { color: COLORES_CATEGORIAS['Comida'], nombre: 'Maíz' },
+  { color: COLORES_CATEGORIAS['Transporte'], nombre: 'Cielo' },
+  { color: COLORES_CATEGORIAS['Ocio'], nombre: 'Albaricoque' },
+  { color: COLORES_CATEGORIAS['Salud'], nombre: 'Menta' },
+  { color: COLORES_CATEGORIAS['Ropa'], nombre: 'Rosa' },
+  { color: COLORES_CATEGORIAS['Suscripciones'], nombre: 'Pizarra' },
+  { color: COLORES_CATEGORIAS['Nómina'], nombre: 'Verde' },
+  { color: COLORES_CATEGORIAS['Otros ingresos'], nombre: 'Lima' },
+  { color: COLORES_CATEGORIAS['Otros'], nombre: 'Piedra' },
+];
+export const COLORES_INVERSION: Record<string, string> = {
+  cripto: COLORES_CATEGORIAS['Ocio'],
+  divisa: COLORES_CATEGORIAS['Salud'],
+  accion: COLORES_CATEGORIAS['Transporte'],
+  fondo: COLORES_CATEGORIAS['Comida'],
+  otra: COLORES_CATEGORIAS['Otros'],
+};
+/** Los colores por defecto de la paleta anterior («digital»), por categoría inicial. */
+const DIGITALES: Record<string, string> = {
   Casa: '#9F7AFF',
   Comida: '#3DDC84',
   Transporte: '#3D9BFF',
@@ -14,13 +48,6 @@ export const COLORES_CATEGORIAS: Record<string, string> = {
   Otros: '#94A3B8',
   Nómina: '#3DDC84',
   'Otros ingresos': '#1FD1C1',
-};
-export const COLORES_INVERSION: Record<string, string> = {
-  cripto: '#FF8A3D',
-  divisa: '#1FD1C1',
-  accion: '#3D9BFF',
-  fondo: '#9F7AFF',
-  otra: '#94A3B8',
 };
 /** Paletas anteriores, ya guardadas en categorías y cuentas: se ven con su color digital equivalente. */
 const ANTERIORES: Record<string, string> = {
@@ -51,6 +78,17 @@ const ANTERIORES: Record<string, string> = {
   '#3F3F46': '#52525B',
 };
 const VIVOS = new Set([...Object.values(ANTERIORES), ...Object.values(COLORES_CATEGORIAS)]);
+/**
+ * Una categoría inicial que aún lleva un color por defecto de antes (de cualquier paleta anterior) se ve con el de
+ * la paleta actual. Los colores que la persona eligió a mano se respetan.
+ */
+export function colorDePaleta(c: { nombre: string; color: string }): string {
+  const actual = COLORES_CATEGORIAS[c.nombre];
+  const color = colorSemanticoInicial(c);
+  if (!actual || !esColor(color)) return color;
+  const mayus = color.toUpperCase();
+  return (ANTERIORES[mayus] ?? mayus) === DIGITALES[c.nombre] ? actual : color;
+}
 /**
  * El color con el que se ve una categoría, cuenta o meta: los de la paleta, tal cual; los de paletas anteriores,
  * con su equivalente digital; y uno elegido a mano, más saturado y algo más claro (los grises se quedan grises).
