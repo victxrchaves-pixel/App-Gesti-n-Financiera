@@ -232,9 +232,12 @@ function PlanesApple({ onListo }: { onListo: () => void }) {
           </button>
         </div>
       ) : !lista ? (
-        <p className="muted planes-cargando" aria-live="polite">
-          Trayendo los precios del App Store…
-        </p>
+        <div className="planes-cargando" role="status">
+          <span className="carga-linea planes-hueco-switch" aria-hidden="true" />
+          <span className="carga-linea planes-hueco-precio" aria-hidden="true" />
+          <span className="carga-linea planes-hueco-boton" aria-hidden="true" />
+          <p className="muted">Trayendo los precios del App Store…</p>
+        </div>
       ) : (
         <>
           {suscripciones.length > 1 && (

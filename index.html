@@ -6,16 +6,41 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#eef0f2" />
+    <meta name="theme-color" content="#fafafa" />
     <meta name="color-scheme" content="light" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <title>Neto</title>
+    <style>
+      html {
+        background: #fafafa;
+        color: #171717;
+      }
+      .arranque {
+        padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px 0;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      .arranque svg {
+        display: block;
+        width: 26px;
+        height: 28px;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Lo primero que se ve, antes de que cargue la app: la «n» arriba, como la pantalla de carga. React lo sustituye. -->
+    <div id="root">
+      <div class="arranque" aria-hidden="true">
+        <svg viewBox="0 0 467 502" fill="currentColor">
+          <path
+            d="M262.831 490.767C294.272 430.554 323.811 364.057 344.38 299.6C359.766 251.378 379.004 175.02 361.365 128.406C356.59 115.795 347.563 107.013 335.32 102.058C322.44 96.8426 309.152 97.0957 296.402 103.25C244.695 128.202 206.316 209.187 187.168 262.446C159.547 339.276 144.74 419.797 142.504 501.794L45.7247 501.868L5.70538 501.696C3.37099 501.206 0.040811 499.215 0.040811 495.966L0 8.39698C0 4.60156 1.49368 0.218451 5.73803 0.210289L91.2779 0.0225585C95.408 0.406182 98.126 3.14052 97.8404 7.53179L97.9791 220.182C120.858 161.463 149.45 104.613 193.534 59.0108C241.299 9.69477 304.728 -15.8448 371.25 10.6253C428.402 33.3733 458.471 83.2526 464.691 143.384C469.604 190.945 461.769 240.489 449.966 286.851C431.944 357.641 401.572 430.75 369.936 496.423C368.042 500.366 365.953 501.859 361.414 501.859L269.369 501.843C266.227 501.843 263.949 500.733 262.611 498.513C261.125 496.056 261.109 494.065 262.831 490.767Z"
+          />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

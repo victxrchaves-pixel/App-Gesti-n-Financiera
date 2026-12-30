@@ -28,6 +28,7 @@ import {
   type ClavesPreparadas,
 } from '../lib/nube';
 import { codigoValido } from '../lib/claves';
+import { PantallaCarga } from './Carga';
 import { Icon } from './Icon';
 
 type Paso =
@@ -457,12 +458,7 @@ export function CuentaFlujo({
       </Pantalla>
     );
   else if (paso === 'comprobando')
-    contenido = (
-      <div className="auth-centro" role="status">
-        <span className="auth-spinner" aria-hidden="true" />
-        <span className="sr-only">Comprobando tu cuenta…</span>
-      </div>
-    );
+    contenido = <PantallaCarga dentro titulo="Comprobando tu cuenta" texto="Un momento, abrimos tu espacio en Neto." />;
   else if (paso === 'recuperacion' && preparadas)
     contenido = (
       <Pantalla

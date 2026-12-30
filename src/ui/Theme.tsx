@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { useAjustes } from '../db/hooks';
 import { variablesTema } from '../lib/colors';
-const BARRA = { claro: '#eef0f2', oscuro: '#000000' } as const;
+const BARRA = { claro: '#fafafa', oscuro: '#000000' } as const;
 
 export function Theme() {
   const ajustes = useAjustes();

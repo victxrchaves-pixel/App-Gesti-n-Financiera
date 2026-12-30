@@ -1,3 +1,4 @@
+import { Arranque } from './ui/Carga';
 import { esAppIOS } from './lib/platform';
 import { Contactos } from './screens/Contactos';
 import { Agenda } from './screens/Agenda';
@@ -59,7 +60,7 @@ function Pantalla() {
     if (autonomo && !window.location.hash.replace(/^#\/?/, '') && alAbrir === 'negocio') ir('negocio');
   }, [autonomo, alAbrir]);
 
-  if (!ajustes) return null; // cargando la base de datos (milisegundos)
+  if (!ajustes) return <Arranque />; // abriendo la base de datos (milisegundos)
   // Antes de pintar nada: todos los importes salen en la moneda elegida.
   establecerMoneda(ajustes.moneda);
   if (!ajustes.inicioCompletado) {

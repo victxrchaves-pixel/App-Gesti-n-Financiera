@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useAjustes } from '../db/hooks';
 import { mensajeSinAcceso } from '../lib/suscripcion';
+import { PantallaCarga } from './Carga';
 import { Modal } from './Modal';
 import { Planes, useOfertaAlCerrar } from './Planes';
 import { useSuscripcion } from './useSuscripcion';
@@ -21,7 +22,7 @@ export function PuertaCuenta({ children }: { children: ReactNode }) {
   const sync = useSync();
   const flujoAbierto = useFlujoAbierto();
   if (!nubeDisponible) return children;
-  if (!cuenta.listo) return <Espera titulo="Abriendo Neto…" />;
+  if (!cuenta.listo) return <Espera titulo="Abriendo Neto" />;
   if (cuenta.userId && !cuenta.desbloqueada)
     return flujoAbierto ? children : <CuentaFlujo enLaPuerta onClose={() => void cerrarSesion()} />;
   if (cuenta.userId && !sync.lista) {
@@ -31,35 +32,41 @@ export function PuertaCuenta({ children }: { children: ReactNode }) {
         <Espera
           titulo="Sin conexión"
           texto="Tus datos están en tu cuenta y hace falta internet para traerlos. Lo intentamos otra vez en cuanto vuelva."
+          esperando="Esperando a que vuelva la conexión"
           reintentar
         />
       );
     if (sync.fase === 'error')
       return <Espera titulo="No hemos podido traer tus datos" texto={sync.error ?? undefined} reintentar />;
-    return <Espera titulo="Trayendo tus datos…" texto="Se descifran aquí, solo en memoria." />;
+    return <Espera titulo="Trayendo tus datos" texto="Se descifran aquí, en tu dispositivo, y no se guardan en él." />;
   }
   return children;
 }
 
-function Espera({ titulo, texto, reintentar = false }: { titulo: string; texto?: string; reintentar?: boolean }) {
+function Espera({
+  titulo,
+  texto,
+  reintentar = false,
+  esperando,
+}: {
+  titulo: string;
+  texto?: string;
+  reintentar?: boolean;
+  esperando?: string;
+}) {
   return (
-    <div className="onboarding">
-      <div className="card onboarding-card onboarding-cargando" aria-live="polite">
-        {!reintentar && <span className="auth-spinner" aria-hidden="true" />}
-        <h1 className="onboarding-title">{titulo}</h1>
-        {texto && <p className="onboarding-text">{texto}</p>}
-        {reintentar && (
-          <div className="puerta-acciones">
-            <button type="button" className="btn btn-primary" onClick={() => void sincronizarAhora()}>
-              Reintentar
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => void cerrarSesion()}>
-              Cerrar sesión
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+    <PantallaCarga titulo={titulo} texto={texto} boceto={!reintentar} esperando={esperando}>
+      {reintentar && (
+        <div className="puerta-acciones">
+          <button type="button" className="btn btn-primary" onClick={() => void sincronizarAhora()}>
+            Reintentar
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => void cerrarSesion()}>
+            Cerrar sesión
+          </button>
+        </div>
+      )}
+    </PantallaCarga>
   );
 }
 
