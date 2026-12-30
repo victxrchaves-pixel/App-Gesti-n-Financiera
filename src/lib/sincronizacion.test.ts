@@ -23,6 +23,8 @@ function servidor() {
     sinAcceso: false,
     /** La fila propia de «suscripciones» que lee la app. */
     suscripcion: null as Record<string, unknown> | null,
+    /** Se llama en cada lectura, antes de responder (para cambiar filas a mitad de una bajada). */
+    alLeer: null as (() => void) | null,
     cliente: {
       from(tabla: string) {
         if (tabla === 'suscripciones')
@@ -42,6 +44,10 @@ function servidor() {
           },
           gt(col: keyof Fila, v: string) {
             filtros.push((f) => String(f[col]) > v);
+            return q;
+          },
+          gte(col: keyof Fila, v: string) {
+            filtros.push((f) => String(f[col]) >= v);
             return q;
           },
           order(col: string, o: { ascending: boolean }) {
@@ -69,6 +75,7 @@ function servidor() {
           },
           then(ok: (r: { data: unknown; error: null }) => void) {
             if (s.espera) return void s.espera.then(() => q.then(ok));
+            s.alLeer?.();
             let r = [...filas.values()].filter((f) => filtros.every((p) => p(f)));
             r.sort((x, y) => {
               for (const [c, asc] of orden) {
@@ -295,6 +302,23 @@ describe('datos solo en la cuenta', () => {
     expect(srv.filas.get('cuentas/c3')?.borrado).toBe(false);
   });
 
+  it('al vaciar una tabla, una fila demasiado grande no frena la subida de las demás', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    await a.sync.ciclo();
+    await a.db.cuentas.clear();
+    await a.db.cuentas.bulkPut([
+      { id: 'c2', nombre: 'Normal', tipo: 'banco', ambito: 'personal', orden: 0 },
+      { id: 'c3', nombre: 'x'.repeat(3_000_000), tipo: 'banco', ambito: 'personal', orden: 1 },
+    ] as never);
+    await esperar();
+    await a.sync.ciclo();
+    expect(srv.filas.get('cuentas/c2')?.borrado).toBe(false);
+    expect(srv.filas.has('cuentas/c3')).toBe(false);
+    expect(srv.filas.get('cuentas/c1')?.borrado).toBe(true);
+  });
+
   it('dos presupuestos iguales creados a la vez acaban en uno', async () => {
     const a = await dispositivo();
     await abrir(a);
@@ -312,6 +336,60 @@ describe('datos solo en la cuenta', () => {
     expect((await a.db.presupuestos.toArray()).map((p) => p.id)).toEqual(['p-a']);
     expect((await b.db.presupuestos.toArray()).map((p) => p.id)).toEqual(['p-a']);
     expect(srv.filas.get('presupuestos/p-b')?.borrado).toBe(true);
+  });
+
+  it('el presupuesto de una subcategoría no choca con el de su categoría', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    await a.sync.ciclo();
+    const b = await dispositivo();
+    await abrir(b);
+
+    await a.db.presupuestos.put({ id: 'p-z', mes: '2026-05', categoriaId: 'comida', importe: 300 } as never);
+    await a.db.presupuestos.put({
+      id: 'p-a',
+      mes: '2026-05',
+      categoriaId: 'comida',
+      subcategoriaId: 'cafe',
+      importe: 30,
+    } as never);
+    await esperar();
+    await a.sync.ciclo();
+    await b.sync.ciclo();
+    await a.sync.ciclo();
+    for (const d of [a, b]) expect((await d.db.presupuestos.toArray()).map((p) => p.id).sort()).toEqual(['p-a', 'p-z']);
+    expect(srv.filas.get('presupuestos/p-z')?.borrado).toBe(false);
+  });
+
+  it('con más de una página, un cambio a mitad de la bajada no deja filas sin bajar', async () => {
+    const a = await dispositivo();
+    await abrir(a);
+    await conDatos(a);
+    await a.db.cuentas.bulkPut(
+      Array.from({ length: 1500 }, (_, i) => ({
+        id: `m${String(i).padStart(4, '0')}`,
+        nombre: `Cuenta ${i}`,
+        tipo: 'banco',
+        ambito: 'personal',
+        orden: i,
+      })) as never,
+    );
+    await esperar();
+    await a.sync.ciclo();
+    expect(a.sync.leerSync().pendientes).toBe(0);
+
+    // Mientras B baja la primera página, A cambia una fila de esa página: pasa al final.
+    let lecturas = 0;
+    srv.alLeer = () => {
+      if (++lecturas !== 2) return;
+      const f = srv.filas.get('cuentas/m0005')!;
+      srv.filas.set('cuentas/m0005', { ...f, actualizado: '2099-01-01T00:00:00.000Z' });
+    };
+    const b = await dispositivo();
+    await abrir(b);
+    srv.alLeer = null;
+    expect(await b.db.cuentas.count()).toBe(1501);
   });
 
   it('si se sale de la cuenta mientras bajan los datos, no se quedan en memoria', async () => {

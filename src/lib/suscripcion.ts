@@ -200,7 +200,11 @@ const RELEER_CADA = 5 * 60 * 1000;
 function alVolver() {
   if (document.visibilityState === 'hidden') return;
   // Sin acceso se mira siempre (puede haberse suscrito en otro dispositivo); con acceso, de vez en cuando.
-  if (!estado.acceso || Date.now() - leidaEn > RELEER_CADA) void comprobarSuscripcion();
+  if (estado.acceso && Date.now() - leidaEn <= RELEER_CADA) return;
+  const userId = leerEstado().userId;
+  void comprobarSuscripcion().then((acceso) => {
+    if (!acceso && estado.cargada && userId) void recuperarCompras(userId);
+  });
 }
 
 /** Compras que Apple tiene y el servidor no (p. ej., se cortó la red justo al comprar): se mandan. */
@@ -211,8 +215,9 @@ async function recuperarCompras(userId: string) {
   try {
     const jws = await vigentes();
     if (jws.length && leerEstado().userId === userId && !estado.acceso) await registrarCompras(jws);
-  } catch {
-    // Sin conexión o sin configurar: ya se podrá con «Restaurar compras».
+  } catch (e) {
+    // Sin conexión: se vuelve a intentar al volver a la app. Si son de otra cuenta, no hay más que hacer.
+    if (!(e instanceof CompraDeOtraCuenta) && recuperadas === userId) recuperadas = null;
   }
 }
 
@@ -247,6 +252,7 @@ export function iniciarSuscripcion() {
 /** Solo para tests. */
 export const _pruebas = {
   poner,
+  alVolver,
   reiniciar() {
     iniciada = false;
     de = null;

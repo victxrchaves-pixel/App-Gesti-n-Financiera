@@ -27,26 +27,45 @@ export const LETRAS_NETO: readonly (readonly [string, string])[] = [
  */
 let origen: number | null = null;
 let ultimoFin = -Infinity;
+/** Logotipos en pantalla. React monta el nuevo antes de desmontar el anterior, así que cuenta. */
+let montados = 0;
 
-function desfaseInicial(): number {
-  const ahora = performance.now();
+function desfaseInicial(ahora = performance.now()): number {
   if (origen === null) {
     // La primera: la de `index.html` empezó al pintarse la página.
     const pintado = performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
     origen = pintado !== undefined && pintado < ahora ? pintado : ahora;
-  } else if (ahora - ultimoFin > 150) origen = ahora;
+  } else if (montados === 0 && ahora - ultimoFin > 150) origen = ahora;
   return Math.round(origen - ahora);
 }
+
+function montar() {
+  montados++;
+}
+function desmontar(ahora = performance.now()) {
+  montados = Math.max(0, montados - 1);
+  ultimoFin = ahora;
+}
+
+/** Solo para tests. */
+export const _pruebas = {
+  desfaseInicial,
+  montar,
+  desmontar,
+  reiniciar() {
+    origen = null;
+    ultimoFin = -Infinity;
+    montados = 0;
+  },
+};
 
 /** El logotipo entero: las letras suben una a una y luego laten en ola mientras se espera. */
 export function LogoCarga({ quieto = false }: { quieto?: boolean }) {
   const [desfase] = useState(desfaseInicial);
-  useEffect(
-    () => () => {
-      ultimoFin = performance.now();
-    },
-    [],
-  );
+  useEffect(() => {
+    montar();
+    return () => desmontar();
+  }, []);
   return (
     <svg
       className={'carga-logo' + (quieto ? ' carga-quieto' : '')}

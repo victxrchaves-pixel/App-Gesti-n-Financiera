@@ -172,21 +172,36 @@ async function comprobar<T>(p: PromiseLike<{ data: T; error: { message: string; 
   return data;
 }
 
-/** Todas las filas del servidor (o las cambiadas desde `desde`), en orden de «actualizado». */
+/**
+ * Todas las filas del servidor (o las cambiadas desde `desde`), en orden de «actualizado».
+ *
+ * Cada página sigue desde el «actualizado» de la última fila leída, no desde una posición: si otro
+ * dispositivo cambia una fila mientras se baja, esa fila pasa al final y las demás no se corren (con
+ * posiciones, la primera de la página siguiente se saltaría y el cursor ya no volvería a por ella).
+ * Las filas con el mismo «actualizado» que la última se saltan por cuántas ya se han leído.
+ */
 async function bajar(c: SupabaseClient, desde: string | null): Promise<FilaServidor[]> {
   const todas: FilaServidor[] = [];
-  for (let pagina = 0; ; pagina++) {
+  let desdeIncluido: string | null = null;
+  let saltar = 0;
+  for (;;) {
     let q = c.from('registros').select('tabla,id,datos,borrado,actualizado');
-    if (desde) q = q.gt('actualizado', desde);
+    if (desdeIncluido) q = q.gte('actualizado', desdeIncluido);
+    else if (desde) q = q.gt('actualizado', desde);
     const filas = await comprobar<FilaServidor[] | null>(
       q
         .order('actualizado', { ascending: true })
         .order('tabla', { ascending: true })
         .order('id', { ascending: true })
-        .range(pagina * PAGINA, pagina * PAGINA + PAGINA - 1),
+        .range(saltar, saltar + PAGINA - 1),
     );
     todas.push(...(filas ?? []));
     if (!filas || filas.length < PAGINA) return todas;
+    const ultimo = filas[filas.length - 1].actualizado;
+    const conElMismo = filas.filter((f) => f.actualizado === ultimo).length;
+    // Si la página entera tiene el mismo «actualizado» que la anterior, se sigue sumando.
+    saltar = (ultimo === desdeIncluido ? saltar : 0) + conElMismo;
+    desdeIncluido = ultimo;
   }
 }
 
@@ -249,7 +264,11 @@ async function filasDePendientes(c: SupabaseClient, clave: CryptoKey, pendientes
       for (const id of locales) enServidor.delete(`${p.tabla}/${id}`);
       for (const k of enServidor)
         filas.push({ tabla: p.tabla, id: k.slice(p.tabla.length + 1), datos: '', borrado: true });
-      for (const id of locales) filas.push(await cifrarFila(clave, p.tabla, id, fuente));
+      for (const id of locales) {
+        const f = await cifrarFila(clave, p.tabla, id, fuente);
+        if (f.datos.length > MAX_DATOS) grandes.push(`${p.tabla}/${id}`);
+        else filas.push(f);
+      }
     } else {
       const f = await cifrarFila(clave, p.tabla, p.id, fuente);
       if (f.datos.length > MAX_DATOS) grandes.push(p.k);
@@ -284,9 +303,18 @@ async function empujar(c: SupabaseClient, clave: CryptoKey) {
 
 // ── Bajar y aplicar ──────────────────────────────────────────────────────────
 
-/** Índices únicos de cada tabla: dos dispositivos pueden crear a la vez filas que chocan. */
-const UNICOS: Partial<Record<NombreTabla, (f: Record<string, unknown>) => [string, unknown] | null>> = {
-  presupuestos: (f) => ['[mes+categoriaId]', [f.mes, f.categoriaId]],
+/**
+ * Filas que no pueden repetirse: dos dispositivos pueden crear a la vez dos que chocan. El índice
+ * para buscarla y, si el índice no basta, qué más tiene que coincidir.
+ */
+type Unico = [indice: string, valor: unknown, igual?: (otra: Record<string, unknown>) => boolean];
+const UNICOS: Partial<Record<NombreTabla, (f: Record<string, unknown>) => Unico | null>> = {
+  // Un presupuesto por mes y categoría, y otro por cada subcategoría (el índice no la incluye).
+  presupuestos: (f) => [
+    '[mes+categoriaId]',
+    [f.mes, f.categoriaId],
+    (otra) => (otra.subcategoriaId ?? null) === (f.subcategoriaId ?? null),
+  ],
   movimientos: (f) => (f.operacionId != null ? ['operacionId', f.operacionId] : null),
   pagosRegistrados: (f) => ['[origen+recurrenteId+periodoFecha]', [f.origen, f.recurrenteId, f.periodoFecha]],
   facturas: (f) => ['numero', f.numero],
@@ -336,9 +364,11 @@ async function aplicar(cambios: Descifrada[], omitir: Set<string>): Promise<stri
         }
         const unico = UNICOS[tabla]?.(fila);
         if (unico) {
+          const [indice, valor, igual] = unico;
           const otra = (await t
-            .where(unico[0])
-            .equals(unico[1] as never)
+            .where(indice)
+            .equals(valor as never)
+            .filter((o: Record<string, unknown>) => o.id !== id && (!igual || igual(o)))
             .first()) as { id: string } | undefined;
           if (otra && otra.id !== id) {
             if (tabla === 'facturas') {

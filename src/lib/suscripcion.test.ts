@@ -129,4 +129,34 @@ describe('suscripción: seguir a la cuenta abierta', () => {
     };
     await expect(m.registrarCompras(['a.b.c'])).rejects.toThrow('La suscripción aún no está configurada.');
   });
+
+  it('si recuperar las compras de Apple falla sin conexión, se vuelve a intentar al volver a la app', async () => {
+    vi.resetModules();
+    const apple = { falla: true };
+    vi.doMock('./compras', () => ({
+      puedeComprar: () => true,
+      restaurar: async () => [],
+      vigentes: async () => {
+        if (apple.falla) throw new Error('Failed to fetch');
+        return ['a.b.c'];
+      },
+    }));
+    const { m, srv } = await modulo();
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    try {
+      m.iniciarSuscripcion();
+      await vi.waitFor(() => expect(m.leerSuscripcion().cargada).toBe(true));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(srv.enviadas).toEqual([]);
+
+      apple.falla = false;
+      srv.funcion = { data: { suscripcion: fila({ activa_hasta: '2999-01-01T00:00:00Z' }) }, error: null };
+      m._pruebas.alVolver();
+      await vi.waitFor(() => expect(m.leerSuscripcion().acceso).toBe(true));
+      expect(srv.enviadas).toEqual([{ transacciones: ['a.b.c'] }]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doUnmock('./compras');
+    }
+  });
 });
