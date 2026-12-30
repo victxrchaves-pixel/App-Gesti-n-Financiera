@@ -1,3 +1,4 @@
+import { subcategoriaDe } from '../lib/subcategorias';
 import { guardarMeta } from '../db/goals';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
@@ -410,6 +411,7 @@ export function Onboarding() {
               diaCobro: dia,
               cuentaId: personalId,
               categoriaId: categoria.id,
+              subcategoriaId: subcategoriaDe(categoria, p.subcategoria)?.id,
               activo: true,
               nota: '',
             });

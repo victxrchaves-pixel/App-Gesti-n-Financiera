@@ -323,7 +323,7 @@ export async function guardarSubcategorias(
     const error = validarSubcategorias(limpia);
     if (error) throw new Error(error);
   }
-  return d.transaction('rw', d.categorias, d.movimientos, d.presupuestos, async () => {
+  return d.transaction('rw', d.categorias, d.movimientos, d.presupuestos, d.pagosFijos, async () => {
     const cat = await d.categorias.get(categoriaId);
     if (!cat) throw new Error('La categoría ya no existe.');
     const quedan = new Set((limpia ?? subcategoriasDeSerie(cat.nombre)).map((x) => x.id));
@@ -345,6 +345,11 @@ export async function guardarSubcategorias(
         .equals(categoriaId)
         .filter((p) => !!p.subcategoriaId && fuera.has(p.subcategoriaId))
         .delete();
+      await d.pagosFijos
+        .filter((p) => p.categoriaId === categoriaId && !!p.subcategoriaId && fuera.has(p.subcategoriaId))
+        .modify((p) => {
+          delete p.subcategoriaId;
+        });
     }
     return sueltos;
   });
@@ -396,7 +401,12 @@ export async function borrarCategoria(id: string, destinoId?: string, d: NetoDB 
         if (partes.size === 1) m.categoriaId = [...partes.keys()][0];
       }
     });
-    await d.pagosFijos.filter((p) => p.categoriaId === id).modify({ categoriaId: destino });
+    await d.pagosFijos
+      .filter((p) => p.categoriaId === id)
+      .modify((p) => {
+        p.categoriaId = destino;
+        delete p.subcategoriaId;
+      });
     await d.categorias.delete(id);
   });
 }

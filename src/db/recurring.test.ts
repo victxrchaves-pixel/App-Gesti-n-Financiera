@@ -9,7 +9,9 @@ import {
   borrarMovimiento,
   borrarCategoria,
   borrarCuenta,
+  guardarSubcategorias,
 } from './repo';
+import { subcategoriasDe } from '../lib/subcategorias';
 import { guardarPagoFijo, registrarAutomaticos, registrarPago } from './recurring';
 import { guardarSuscripcion } from './finance';
 import { crearCopia, validarCopia, restaurarCopia } from '../lib/backup';
@@ -258,5 +260,69 @@ describe('apuntar automáticamente', () => {
     const m = (await d.movimientos.toArray()).find((x) => x.nota === 'Netflix')!;
     const cat = await d.categorias.get(m.categoriaId!);
     expect([m.cuentaId, m.importe, cat?.nombre]).toEqual([cuenta, 1399, 'Suscripciones']);
+  });
+});
+
+describe('recurrentes con subcategoría', () => {
+  const porNombre = async (nombre: string) => (await d.categorias.filter((c) => c.nombre === nombre).first())!.id;
+  it('el pago fijo se apunta con su subcategoría y la elegida al confirmar queda para la próxima', async () => {
+    const casa = await porNombre('Casa');
+    await guardarPagoFijo({ ...fijo, nombre: 'Luz', categoriaId: casa, subcategoriaId: 'luz' }, undefined, d);
+    await expect(guardarPagoFijo({ ...fijo, categoriaId: casa, subcategoriaId: 'cafe' }, undefined, d)).rejects.toThrow(
+      /subcategoría/,
+    );
+    const id = (await d.pagosFijos.toArray())[0].id;
+    await registrarPago({ ...datos(id), categoriaId: casa }, d);
+    expect((await d.movimientos.toArray())[0]).toMatchObject({ categoriaId: casa, subcategoriaId: 'luz' });
+    const ficha = (await d.pagosFijos.get(id))!;
+    await registrarPago(
+      { ...datos(id), periodoFecha: ficha.proximaFecha, categoriaId: casa, subcategoriaId: 'gas' },
+      d,
+    );
+    expect((await d.pagosFijos.get(id))?.subcategoriaId).toBe('gas');
+  });
+  it('si al confirmar cambia la categoría, la subcategoría de la ficha no se arrastra', async () => {
+    const casa = await porNombre('Casa');
+    const ocio = await porNombre('Ocio');
+    await guardarPagoFijo({ ...fijo, categoriaId: casa, subcategoriaId: 'luz' }, undefined, d);
+    const id = (await d.pagosFijos.toArray())[0].id;
+    await registrarPago({ ...datos(id), categoriaId: ocio }, d);
+    expect((await d.movimientos.toArray())[0].subcategoriaId).toBeUndefined();
+    expect((await d.pagosFijos.get(id))?.subcategoriaId).toBeUndefined();
+  });
+  it('una suscripción se apunta en la subcategoría que encaja con su nombre', async () => {
+    const suscripciones = await porNombre('Suscripciones');
+    const sub = await guardarSuscripcion(
+      {
+        nombre: 'ChatGPT Plus',
+        servicioId: null,
+        categoria: 'Software',
+        ambito: 'personal',
+        importe: 2000,
+        periodo: 'mensual',
+        proximaFecha: todayISO(),
+        diaCobro: Number(todayISO().slice(-2)),
+        estado: 'activa',
+        nota: '',
+      },
+      undefined,
+      d,
+    );
+    await registrarPago(
+      { ...datos(sub), origen: 'suscripcion', periodoFecha: todayISO(), importe: 2000, categoriaId: suscripciones },
+      d,
+    );
+    expect((await d.movimientos.toArray())[0].subcategoriaId).toBe('ia');
+  });
+  it('borrar la subcategoría o la categoría la quita de la ficha', async () => {
+    const casa = await porNombre('Casa');
+    await guardarPagoFijo({ ...fijo, categoriaId: casa, subcategoriaId: 'luz' }, undefined, d);
+    const id = (await d.pagosFijos.toArray())[0].id;
+    const lista = subcategoriasDe(await d.categorias.get(casa)).filter((s) => s.id !== 'luz');
+    await guardarSubcategorias(casa, lista, d);
+    expect((await d.pagosFijos.get(id))?.subcategoriaId).toBeUndefined();
+    await d.pagosFijos.update(id, { subcategoriaId: 'agua' });
+    await borrarCategoria(casa, undefined, d);
+    expect((await d.pagosFijos.get(id))?.subcategoriaId).toBeUndefined();
   });
 });

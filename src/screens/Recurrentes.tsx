@@ -19,6 +19,8 @@ import type { Movimiento } from '../db/types';
 import { fichasRecurrentes, type Ficha } from '../lib/recurring';
 import { useEsMovil } from '../ui/hoja';
 import { Cifra } from '../ui/Panel';
+import { CampoSubcategoria } from '../ui/CampoSubcategoria';
+import { proponerSubcategoria } from '../lib/subcategorias';
 function FormFijo({ actual, tipo, cerrar }: { actual?: PagoFijo; tipo: 'gasto' | 'ingreso'; cerrar: () => void }) {
   const cuentas = useCuentas().filter(
     (c) => !c.eliminada && !c.archivada && !c.cuentaPadreId && !c.ahorroGeneral && c.ambito === 'personal',
@@ -29,6 +31,11 @@ function FormFijo({ actual, tipo, cerrar }: { actual?: PagoFijo; tipo: 'gasto' |
   const importe = useAmountField(actual?.importe);
   const [cuenta, setCuenta] = useState(actual?.cuentaId ?? '');
   const [categoria, setCategoria] = useState(actual?.categoriaId ?? '');
+  // undefined: sin tocar (se propone por el nombre); '' : ninguna a propósito.
+  const [sub, setSub] = useState<string | undefined>(actual ? (actual.subcategoriaId ?? '') : undefined);
+  const movimientos = useMovimientos();
+  const categoriaElegida = categorias.find((c) => c.id === categoria) ?? categorias[0];
+  const subcategoriaId = sub ?? proponerSubcategoria(categoriaElegida, nombre, movimientos) ?? '';
   const [periodo, setPeriodo] = useState<Suscripcion['periodo']>(actual?.periodo ?? 'mensual');
   const [fecha, setFecha] = useState(actual?.proximaFecha ?? todayISO());
   const [activo, setActivo] = useState(actual?.activo ?? true);
@@ -56,6 +63,7 @@ function FormFijo({ actual, tipo, cerrar }: { actual?: PagoFijo; tipo: 'gasto' |
                 importe: importe.cents ?? 0,
                 cuentaId: (cuentas.some((c) => c.id === cuenta) ? cuenta : cuentas[0]?.id) || '',
                 categoriaId: (categorias.some((c) => c.id === categoria) ? categoria : categorias[0]?.id) || '',
+                subcategoriaId: subcategoriaId || undefined,
                 periodo,
                 proximaFecha: fecha,
                 diaCobro: actual && fecha === actual.proximaFecha ? actual.diaCobro : Number(fecha.slice(-2)),
@@ -139,7 +147,10 @@ function FormFijo({ actual, tipo, cerrar }: { actual?: PagoFijo; tipo: 'gasto' |
               id="fixed-category"
               className="select"
               value={(categorias.some((c) => c.id === categoria) ? categoria : categorias[0]?.id) || ''}
-              onChange={(e) => setCategoria(e.target.value)}
+              onChange={(e) => {
+                setCategoria(e.target.value);
+                setSub(undefined);
+              }}
             >
               {categorias.map((c) => (
                 <option value={c.id} key={c.id}>
@@ -149,6 +160,12 @@ function FormFijo({ actual, tipo, cerrar }: { actual?: PagoFijo; tipo: 'gasto' |
             </select>
           </div>
         </div>
+        <CampoSubcategoria
+          id="fixed-subcategory"
+          categoria={categoriaElegida}
+          valor={subcategoriaId}
+          onChange={setSub}
+        />
         <div className="field">
           <label className="field-label" htmlFor="fixed-date">
             Fecha de referencia del periodo
@@ -240,6 +257,22 @@ export function FormPago({ item, cerrar }: { item: Ficha; cerrar: () => void }) 
   const [fecha, setFecha] = useState(todayISO());
   const [cuenta, setCuenta] = useState(item.cuentaId ?? '');
   const [categoria, setCategoria] = useState(item.categoriaId ?? '');
+  const categoriaId =
+    (categorias.some((c) => c.id === categoria)
+      ? categoria
+      : categorias.find((c) => c.nombre === (item.origen === 'suscripcion' ? 'Suscripciones' : item.categoria))?.id) ||
+    categorias[0]?.id ||
+    '';
+  const categoriaElegida = categorias.find((c) => c.id === categoriaId);
+  // La de la ficha si sigue en su categoría; en una suscripción, la que encaje con su nombre.
+  const [sub, setSub] = useState<string | undefined>(undefined);
+  const subcategoriaId =
+    sub ??
+    (item.origen === 'fijo'
+      ? categoriaId === item.categoriaId
+        ? (item.subcategoriaId ?? '')
+        : ''
+      : (proponerSubcategoria(categoriaElegida, item.nombre) ?? ''));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
@@ -258,14 +291,8 @@ export function FormPago({ item, cerrar }: { item: Ficha; cerrar: () => void }) 
               fecha,
               importe: importe.cents ?? 0,
               cuentaId: (cuentas.some((c) => c.id === cuenta) ? cuenta : cuentas[0]?.id) || '',
-              categoriaId:
-                (categorias.some((c) => c.id === categoria)
-                  ? categoria
-                  : categorias.find(
-                      (c) => c.nombre === (item.origen === 'suscripcion' ? 'Suscripciones' : item.categoria),
-                    )?.id) ||
-                categorias[0]?.id ||
-                '',
+              categoriaId,
+              subcategoriaId: subcategoriaId || null,
             });
             avisar(item.tipo === 'gasto' ? 'Pago registrado' : 'Ingreso registrado');
             cerrar();
@@ -325,16 +352,11 @@ export function FormPago({ item, cerrar }: { item: Ficha; cerrar: () => void }) 
             <select
               id="paid-category"
               className="select"
-              value={
-                (categorias.some((c) => c.id === categoria)
-                  ? categoria
-                  : categorias.find(
-                      (c) => c.nombre === (item.origen === 'suscripcion' ? 'Suscripciones' : item.categoria),
-                    )?.id) ||
-                categorias[0]?.id ||
-                ''
-              }
-              onChange={(e) => setCategoria(e.target.value)}
+              value={categoriaId}
+              onChange={(e) => {
+                setCategoria(e.target.value);
+                setSub('');
+              }}
             >
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -344,6 +366,12 @@ export function FormPago({ item, cerrar }: { item: Ficha; cerrar: () => void }) 
             </select>
           </div>
         </div>
+        <CampoSubcategoria
+          id="paid-subcategory"
+          categoria={categoriaElegida}
+          valor={subcategoriaId}
+          onChange={setSub}
+        />
         <p className="field-hint">
           Se creará un movimiento real y se avanzará el periodo de la ficha en la misma operación.
         </p>
@@ -492,7 +520,7 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
           </span>
           <span className="presu-ficha-etiqueta">
             {f.origen === 'suscripcion' ? 'Suscripción' : f.tipo === 'ingreso' ? 'Ingreso' : 'Pago fijo'} ·{' '}
-            {f.categoria}
+            {f.subcategoria ?? f.categoria}
           </span>
           <span className="cuenta-ficha-mes recur-ficha-cuando">
             {vencido

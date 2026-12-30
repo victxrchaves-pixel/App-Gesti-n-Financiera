@@ -379,6 +379,8 @@ export interface PagoFijo {
   diaCobro: number;
   cuentaId: string;
   categoriaId: string;
+  /** Subcategoría con la que se apunta cada pago («Casa › Luz»). */
+  subcategoriaId?: string;
   activo: boolean;
   nota: string;
 }

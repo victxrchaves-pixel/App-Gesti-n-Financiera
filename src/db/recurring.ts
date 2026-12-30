@@ -4,6 +4,7 @@ import { newId } from '../lib/id';
 import { isISODate, todayISO } from '../lib/dates';
 import { siguienteRenovacion } from '../lib/subscriptions';
 import { crearMovimiento } from './repo';
+import { proponerSubcategoria, subcategoriaDe } from '../lib/subcategorias';
 export function validarPagoFijo(p: Omit<PagoFijo, 'id'>) {
   if (typeof p.nombre !== 'string' || !p.nombre.trim() || p.nombre.length > 80)
     return 'Escribe un nombre de hasta 80 caracteres.';
@@ -26,6 +27,8 @@ export function validarPagoFijo(p: Omit<PagoFijo, 'id'>) {
     typeof p.nota !== 'string'
   )
     return 'Elige cuenta y categoría.';
+  if (p.subcategoriaId != null && (typeof p.subcategoriaId !== 'string' || !p.subcategoriaId))
+    return 'La subcategoría no es válida.';
   return null;
 }
 export async function guardarPagoFijo(datos: Omit<PagoFijo, 'id'>, id?: string, d: NetoDB = db) {
@@ -36,10 +39,13 @@ export async function guardarPagoFijo(datos: Omit<PagoFijo, 'id'>, id?: string, 
     const cat = await d.categorias.get(datos.categoriaId);
     if (!cuenta || cuenta.eliminada || cuenta.archivada || cuenta.ambito !== 'personal' || cat?.tipo !== datos.tipo)
       throw new Error('Elige una cuenta personal disponible y una categoría del tipo correcto.');
+    if (datos.subcategoriaId && !subcategoriaDe(cat, datos.subcategoriaId))
+      throw new Error('Esa subcategoría no es de la categoría elegida.');
     if (id && !(await d.pagosFijos.get(id))) throw new Error('El recurrente ya no existe.');
     await d.pagosFijos.put({
       ...(id ? await d.pagosFijos.get(id) : {}),
       ...datos,
+      subcategoriaId: datos.subcategoriaId || undefined,
       nombre: datos.nombre.trim(),
       id: id ?? newId(),
     });
@@ -54,6 +60,8 @@ export async function registrarPago(
     importe: number;
     cuentaId: string;
     categoriaId: string;
+    /** `undefined`: la de la ficha (o, en una suscripción, la que encaje con su nombre); `null`: ninguna. */
+    subcategoriaId?: string | null;
   },
   d: NetoDB = db,
 ) {
@@ -86,6 +94,16 @@ export async function registrarPago(
         cat?.tipo !== tipo
       )
         throw new Error('Revisa la cuenta y la categoría.');
+      const pedida =
+        datos.subcategoriaId === undefined
+          ? fijo
+            ? fijo.categoriaId === datos.categoriaId
+              ? fijo.subcategoriaId
+              : undefined
+            : proponerSubcategoria(cat, item.nombre)
+          : datos.subcategoriaId;
+      // Si la categoría cambió y la subcategoría ya no es suya, el pago se apunta sin ella.
+      const subcategoriaId = pedida && subcategoriaDe(cat, pedida) ? pedida : undefined;
       const movimientoId = await crearMovimiento(
         {
           tipo,
@@ -93,6 +111,7 @@ export async function registrarPago(
           importe: datos.importe,
           cuentaId: datos.cuentaId,
           categoriaId: datos.categoriaId,
+          subcategoriaId,
           nota: item.nombre,
           origen: 'recurrente',
         },
@@ -119,7 +138,13 @@ export async function registrarPago(
         proximaFecha = siguienteRenovacion({ ...item, proximaFecha });
       }
       if (fijo)
-        await d.pagosFijos.update(fijo.id, { proximaFecha, cuentaId: datos.cuentaId, categoriaId: datos.categoriaId });
+        await d.pagosFijos.update(fijo.id, {
+          proximaFecha,
+          cuentaId: datos.cuentaId,
+          categoriaId: datos.categoriaId,
+          // Lo que se elige al confirmar queda para los siguientes periodos.
+          subcategoriaId,
+        });
       else await d.suscripciones.update(sub!.id, { proximaFecha });
       return movimientoId;
     },
