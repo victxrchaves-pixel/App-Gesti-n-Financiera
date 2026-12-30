@@ -144,6 +144,7 @@ it('las categorías iniciales con un color por defecto de antes pasan a la palet
   expect(colorDePaleta({ nombre: 'Casa', color: '#7C3AED' })).toBe(COLORES_CATEGORIAS['Casa']);
   // Y la «Atardecer», que duró poco.
   expect(colorDePaleta({ nombre: 'Comida', color: '#EAD793' })).toBe(COLORES_CATEGORIAS['Comida']);
+  expect(colorDePaleta({ nombre: 'Casa', color: '#E1B891' })).toBe('#F5F0E0');
   expect(colorDePaleta({ nombre: 'Otros', color: '#858585' })).toBe(COLORES_CATEGORIAS['Otros']);
   // Un color de otra categoría o uno a mano se respeta, igual que las categorías que no son iniciales.
   expect(colorDePaleta({ nombre: 'Casa', color: '#3D9BFF' })).toBe('#3D9BFF');

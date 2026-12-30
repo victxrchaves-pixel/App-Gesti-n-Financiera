@@ -5,7 +5,7 @@ export const COLORES_UX = { ingreso: '#00873E', gasto: '#DC2626', inversion: '#2
 // es solo para ingresos y ningún color de gasto se acerca al rojo (pasarse del límite). Sin morado. Para texto o
 // trazos sobre blanco se usa su versión oscurecida con `tinta`.
 export const COLORES_CATEGORIAS: Record<string, string> = {
-  Casa: '#E1B891',
+  Casa: '#F5F0E0',
   Comida: '#F8DA64',
   Transporte: '#82CEFF',
   Ocio: '#FEB98B',
@@ -18,7 +18,7 @@ export const COLORES_CATEGORIAS: Record<string, string> = {
 };
 /** Los colores que se pueden elegir a mano para categorías, cuentas, metas y presupuestos. */
 export const PALETA: readonly { color: string; nombre: string }[] = [
-  { color: COLORES_CATEGORIAS['Casa'], nombre: 'Madera' },
+  { color: COLORES_CATEGORIAS['Casa'], nombre: 'Marfil' },
   { color: COLORES_CATEGORIAS['Comida'], nombre: 'Maíz' },
   { color: COLORES_CATEGORIAS['Transporte'], nombre: 'Cielo' },
   { color: COLORES_CATEGORIAS['Ocio'], nombre: 'Albaricoque' },
@@ -90,7 +90,9 @@ const ANTERIORES: Record<string, string> = {
   '#3F3F46': '#52525B',
 };
 const VIVOS = new Set([...Object.values(ANTERIORES), ...Object.values(COLORES_CATEGORIAS)]);
-const PALETAS_ANTERIORES = [DIGITALES, ATARDECER];
+/** Casa fue madera unos días antes de pasar a marfil. */
+const MADERA: Record<string, string> = { Casa: '#E1B891' };
+const PALETAS_ANTERIORES = [DIGITALES, ATARDECER, MADERA];
 /**
  * Una categoría inicial que aún lleva un color por defecto de antes (de cualquier paleta anterior) se ve con el de
  * la paleta actual. Los colores que la persona eligió a mano se respetan.
