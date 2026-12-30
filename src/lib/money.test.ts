@@ -113,17 +113,17 @@ describe('símbolo delante o detrás según la moneda', () => {
   it('el euro va detrás y el dólar o la libra, delante y pegados', () => {
     expect(formatMoney(123456)).toBe(`1.234,56${esp}€`);
     establecerMoneda('USD');
-    expect(formatMoney(123456)).toBe('$1.234,56');
-    expect(formatMoney(-1200)).toBe('−$12,00');
-    expect(formatMoney(500, { signo: 'siempre' })).toBe('+$5,00');
-    expect(formatMoney(500, { simbolo: false })).toBe('5,00');
+    expect(formatMoney(123456)).toBe('$1,234.56');
+    expect(formatMoney(-1200)).toBe('−$12.00');
+    expect(formatMoney(500, { signo: 'siempre' })).toBe('+$5.00');
+    expect(formatMoney(500, { simbolo: false })).toBe('5.00');
     establecerMoneda('GBP');
-    expect(formatMoney(2000)).toBe('£20,00');
+    expect(formatMoney(2000)).toBe('£20.00');
   });
 
   it('los símbolos con letras van delante con un espacio', () => {
     establecerMoneda('CHF');
-    expect(formatMoney(123456)).toBe(`CHF${esp}1.234,56`);
+    expect(formatMoney(123456)).toMatch(new RegExp(`^CHF${esp}1[’']234\\.56$`));
     establecerMoneda('BRL');
     expect(formatMoney(500)).toBe(`R$${esp}5,00`);
     expect(monedaDelante()).toBe(true);
@@ -131,8 +131,8 @@ describe('símbolo delante o detrás según la moneda', () => {
 
   it('los precios del App Store siguen la misma regla', () => {
     expect(formatImporteEn(83.88, 'EUR')).toBe(`83,88${esp}€`);
-    expect(formatImporteEn(83.88, 'USD')).toBe('$83,88');
-    expect(formatImporteEn(1200, 'JPY')).toBe('¥1.200');
+    expect(formatImporteEn(83.88, 'USD')).toBe('$83.88');
+    expect(formatImporteEn(1200, 'JPY')).toBe('¥1,200');
     expect(formatImporteEn(1, 'NOPE')).toBeNull();
   });
 });
@@ -149,5 +149,39 @@ describe('moneda de la región del dispositivo', () => {
     expect(monedaDeRegion('Asia/Tokyo', ['es-AR'])).toBe('ARS');
     expect(paisDeRegion('', ['es', 'en'])).toBeNull();
     expect(monedaDeRegion('Asia/Tokyo', ['ja-JP'])).toBeNull();
+  });
+});
+
+describe('separadores según la moneda', () => {
+  afterEach(() => establecerMoneda('EUR'));
+
+  it('dólares y pesos mexicanos con coma de miles y punto decimal; pesos argentinos como el euro', () => {
+    establecerMoneda('USD');
+    expect(formatMoney(123456)).toBe('$1,234.56');
+    expect(centsToInput(123456)).toBe('1234.56');
+    establecerMoneda('MXN');
+    expect(formatMoney(-500000)).toBe('−$5,000.00');
+    establecerMoneda('ARS');
+    expect(formatMoney(123456)).toBe('$1.234,56');
+    establecerMoneda('CHF');
+    expect(formatMoney(123456)).toMatch(/^CHF.1[’']234\.56$/);
+  });
+
+  it('en dólares se lee el punto como decimal y la coma como miles', () => {
+    establecerMoneda('USD');
+    expect(parseMoney('1,234.56')).toBe(123456);
+    expect(parseMoney('12.50')).toBe(1250);
+    expect(parseMoney('12.5')).toBe(1250);
+    expect(parseMoney('1,234')).toBe(123400);
+    expect(parseMoney('$1,234.56')).toBe(123456);
+    // Lo escrito a la española también se entiende cuando no hay duda.
+    expect(parseMoney('1.234,56')).toBe(123456);
+    expect(parseMoney('12,50')).toBe(1250);
+  });
+
+  it('en euros sigue todo igual', () => {
+    expect(parseMoney('1.234,56 €')).toBe(123456);
+    expect(parseMoney('12.500')).toBe(1250000);
+    expect(parseMoney('12.5')).toBe(1250);
   });
 });

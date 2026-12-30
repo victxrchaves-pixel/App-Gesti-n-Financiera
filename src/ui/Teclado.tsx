@@ -1,5 +1,5 @@
 import { vibrar } from '../lib/haptica';
-import { monedaDelante, simboloMoneda } from '../lib/money';
+import { monedaDelante, separadorDecimal, simboloMoneda } from '../lib/money';
 import { importeVisible, teclear, type Tecla } from '../lib/teclado';
 import { Icon } from './Icon';
 
@@ -47,10 +47,18 @@ export function TecladoNumerico({ texto, onCambio }: { texto: string; onCambio: 
           key={t}
           type="button"
           className="rapido-tecla"
-          aria-label={t === 'borrar' ? 'Borrar' : t === ',' ? 'Coma decimal' : undefined}
+          aria-label={
+            t === 'borrar'
+              ? 'Borrar'
+              : t === ','
+                ? separadorDecimal() === ','
+                  ? 'Coma decimal'
+                  : 'Punto decimal'
+                : undefined
+          }
           onClick={() => pulsar(t)}
         >
-          {t === 'borrar' ? <Icon name="tecla-borrar" size={24} stroke={1.75} /> : t}
+          {t === 'borrar' ? <Icon name="tecla-borrar" size={24} stroke={1.75} /> : t === ',' ? separadorDecimal() : t}
         </button>
       ))}
     </div>

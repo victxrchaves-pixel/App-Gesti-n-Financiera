@@ -9,10 +9,20 @@ const MENOS = '−'; // signo menos tipográfico
 const ESPACIO_FINO = ' '; // espacio que no parte la línea antes de "€"
 
 /** Moneda en la que se muestran los importes (Ajustes › Moneda). Por defecto, euros. */
-let monedaActual: { codigo: string; simbolo: string; delante: boolean } = {
+interface Moneda {
+  codigo: string;
+  simbolo: string;
+  delante: boolean;
+  /** Separadores de miles y decimales donde se usa: «1.234,56» en euros, «1,234.56» en dólares. */
+  miles: string;
+  decimal: string;
+}
+let monedaActual: Moneda = {
   codigo: config.moneda.codigo,
   simbolo: config.moneda.simbolo,
   delante: false,
+  miles: config.moneda.separadorMiles,
+  decimal: config.moneda.separadorDecimales,
 };
 
 /** Dónde se usa cada moneda, para saber si su símbolo va delante o detrás de la cifra. */
@@ -65,6 +75,27 @@ export function simboloDelante(codigo: string): boolean {
   }
 }
 
+/**
+ * Los separadores de miles y decimales de una moneda donde se usa: «.» y «,» en euros, pesos
+ * argentinos o reales; «,» y «.» en dólares, libras o pesos mexicanos; «’» y «.» en francos suizos.
+ */
+export function separadoresDe(codigo: string): { miles: string; decimal: string } {
+  const espanol = { miles: config.moneda.separadorMiles, decimal: config.moneda.separadorDecimales };
+  if (codigo === 'EUR') return espanol;
+  try {
+    const partes = new Intl.NumberFormat(PAIS_DE_MONEDA[codigo] ?? 'en', { useGrouping: true }).formatToParts(
+      1234567.5,
+    );
+    const decimal = partes.find((p) => p.type === 'decimal')?.value;
+    const miles = partes.find((p) => p.type === 'group')?.value;
+    if (decimal !== ',' && decimal !== '.') return espanol;
+    // Un espacio como separador de miles no se distingue bien en una cifra: se usa el punto o la coma.
+    return { decimal, miles: miles && !/\s/.test(miles) ? miles : decimal === ',' ? '.' : ',' };
+  } catch {
+    return espanol;
+  }
+}
+
 /** Pone el símbolo en su sitio. Delante va pegado («$12»), salvo si lleva letras («CHF 12», «R$ 12»). */
 function conSimbolo(numero: string, simbolo: string, delante: boolean): string {
   if (!delante) return numero + ESPACIO_FINO + simbolo;
@@ -74,12 +105,17 @@ function conSimbolo(numero: string, simbolo: string, delante: boolean): string {
 /** Cambia la moneda de toda la app; se llama al cargar los ajustes. */
 export function establecerMoneda(codigo?: string | null): void {
   const c = codigo && /^[A-Z]{3}$/.test(codigo) ? codigo : config.moneda.codigo;
-  if (c !== monedaActual.codigo) monedaActual = { codigo: c, simbolo: simboloDe(c), delante: simboloDelante(c) };
+  if (c !== monedaActual.codigo)
+    monedaActual = { codigo: c, simbolo: simboloDe(c), delante: simboloDelante(c), ...separadoresDe(c) };
 }
 export const simboloMoneda = () => monedaActual.simbolo;
 export const codigoMoneda = () => monedaActual.codigo;
 /** Si el símbolo de la moneda elegida va delante de la cifra (también en los campos de importe). */
 export const monedaDelante = () => monedaActual.delante;
+/** La coma o el punto decimal de la moneda elegida, como se escribe en los campos de importe. */
+export const separadorDecimal = () => monedaActual.decimal;
+/** El separador de miles de la moneda elegida. */
+export const separadorMiles = () => monedaActual.miles;
 
 /**
  * Zonas horarias de los países que Neto conoce. La zona dice dónde vive alguien mejor que el idioma:
@@ -179,8 +215,7 @@ function assertCents(cents: number): void {
   }
 }
 
-function agruparMiles(digitos: string): string {
-  const sep = config.moneda.separadorMiles;
+function agruparMiles(digitos: string, sep = monedaActual.miles): string {
   let out = '';
   for (let i = 0; i < digitos.length; i++) {
     if (i > 0 && (digitos.length - i) % 3 === 0) out += sep;
@@ -205,7 +240,7 @@ export function formatMoney(cents: number, opts: FormatOptions = {}): string {
   const abs = Math.abs(cents);
   const euros = agruparMiles(String(Math.floor(abs / 100)));
   const cent = String(abs % 100).padStart(2, '0');
-  const numero = sinCentimosSiCero && cent === '00' ? euros : `${euros}${config.moneda.separadorDecimales}${cent}`;
+  const numero = sinCentimosSiCero && cent === '00' ? euros : `${euros}${monedaActual.decimal}${cent}`;
   let prefijo = '';
   if (signo !== 'nunca') {
     if (cents < 0) prefijo = MENOS;
@@ -214,11 +249,11 @@ export function formatMoney(cents: number, opts: FormatOptions = {}): string {
   return prefijo + (simbolo ? conSimbolo(numero, monedaActual.simbolo, monedaActual.delante) : numero);
 }
 
-/** Texto para un campo de formulario: 123456 → "1234,56" (sin miles ni símbolo). */
+/** Texto para un campo de formulario: 123456 → «1234,56», o «1234.56» en dólares (sin miles ni símbolo). */
 export function centsToInput(cents: number): string {
   assertCents(cents);
   const abs = Math.abs(cents);
-  const s = `${Math.floor(abs / 100)},${String(abs % 100).padStart(2, '0')}`;
+  const s = `${Math.floor(abs / 100)}${monedaActual.decimal}${String(abs % 100).padStart(2, '0')}`;
   return cents < 0 ? `-${s}` : s;
 }
 
@@ -233,9 +268,18 @@ function agrupacionValida(parte: string, sep: string): boolean {
  * Acepta "1.234,56", "1234,56", "1234.56", "12,5", "-12,50 €", "12,50-"...
  * Devuelve null si el texto no es un importe.
  * Regla para el punto suelto: "12.500" son 12.500 € (miles); "12.5" son 12,50 €.
+ * En las monedas con punto decimal (dólares, libras…) es al revés: "1,234" son 1.234 y "12.500", 12,50.
  */
-export function parseMoney(texto: string): number | null {
-  let s = texto.trim().replace(/[\s ]/g, '').replace(/€|eur/gi, '');
+export function parseMoney(texto: string, decimal = monedaActual.decimal): number | null {
+  let s = texto
+    .trim()
+    .replace(/[\s\u00a0\u202f’']/g, '')
+    .replace(/\p{Sc}/gu, '')
+    // Códigos o restos de símbolo pegados a la cifra: «EUR», «R» de «R$», «S/» de «S/».
+    .replace(/^(?:[a-z]{3}|r|s\/)(?=[\d.,+\-−])/i, '')
+    .replace(/(?<=[\d.,+\-−])[a-z]{3}$/i, '');
+  // Con punto decimal se cambian punto y coma, y el resto de reglas sirven igual.
+  if (decimal === '.') s = s.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'));
   if (s === '') return null;
   let negativo = false;
   if (/^[-−]/.test(s)) {
@@ -328,8 +372,8 @@ export function formatPrecio(valor: number): string {
 }
 
 /**
- * Un importe en una moneda cualquiera (p. ej. la del App Store), con la coma y los puntos de Neto
- * y el símbolo en su sitio: «83,88 €», «$83,88». null si la moneda no se reconoce.
+ * Un importe en una moneda cualquiera (p. ej. la del App Store), con sus separadores y el símbolo
+ * en su sitio: «83,88 €», «$83.88». null si la moneda no se reconoce.
  */
 export function formatImporteEn(importe: number, codigo: string): string | null {
   try {
@@ -339,7 +383,8 @@ export function formatImporteEn(importe: number, codigo: string): string | null 
     }).resolvedOptions();
     const negativo = importe < 0;
     const [entera, decimales] = Math.abs(importe).toFixed(maximumFractionDigits).split('.');
-    const numero = agruparMiles(entera) + (decimales ? config.moneda.separadorDecimales + decimales : '');
+    const sep = separadoresDe(codigo);
+    const numero = agruparMiles(entera, sep.miles) + (decimales ? sep.decimal + decimales : '');
     return (negativo ? MENOS : '') + conSimbolo(numero, simboloDe(codigo), simboloDelante(codigo));
   } catch {
     return null;

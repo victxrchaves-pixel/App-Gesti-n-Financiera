@@ -1,11 +1,11 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { formatMoney } from '../lib/money';
+import { formatMoney, separadorDecimal } from '../lib/money';
 import { Icon, type IconName } from './Icon';
 import { useCifraAnimada } from './entrada';
 
-/** Importe protagonista: los euros grandes y los céntimos más pequeños («9.864» «,74 €»). */
+/** Importe protagonista: la parte entera grande y los céntimos más pequeños («9.864» «,74 €»). */
 export function ImporteGrande({
   cents,
   className = '',
@@ -20,7 +20,7 @@ export function ImporteGrande({
   const animado = useCifraAnimada(cents, 'importe-grande');
   const final = oculto ? '••••••' : formatMoney(cents);
   const texto = oculto ? final : formatMoney(animado);
-  const coma = texto.lastIndexOf(',');
+  const coma = texto.lastIndexOf(separadorDecimal());
   return (
     <>
       <span key={final} className={`big-amount ${className}`.trim()} aria-label={final}>
@@ -49,7 +49,7 @@ export function Cifra({ cents, className, signo }: { cents: number; className?: 
   return <TextoCifra texto={formatMoney(cents, signo ? { signo } : undefined)} className={className} />;
 }
 export function TextoCifra({ texto, className }: { texto: string; className?: string }) {
-  const coma = texto.lastIndexOf(',');
+  const coma = texto.lastIndexOf(separadorDecimal());
   if (coma < 0) return <span className={className}>{texto}</span>;
   return (
     <span className={className}>

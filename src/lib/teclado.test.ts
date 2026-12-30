@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { etiquetaFecha, importeVisible, teclear, type Tecla } from './teclado';
 import { parseMoney } from './money';
 
-const escribir = (teclas: Tecla[], inicio = '') => teclas.reduce(teclear, inicio);
+const escribir = (teclas: Tecla[], inicio = '') => teclas.reduce((texto, tecla) => teclear(texto, tecla), inicio);
 
 describe('teclado del alta rápida', () => {
   it('escribe enteros y decimales con coma', () => {
@@ -36,5 +36,14 @@ describe('teclado del alta rápida', () => {
     expect(etiquetaFecha('2026-12-27', '2026-12-28')).toBe('Ayer');
     expect(etiquetaFecha('2026-12-01', '2026-12-28')).toBe('1 dic');
     expect(etiquetaFecha('2025-03-05', '2026-12-28')).toBe('5 mar 2025');
+  });
+});
+
+describe('teclado con punto decimal (dólares, libras…)', () => {
+  it('la tecla decimal escribe un punto y los miles van con coma', () => {
+    const texto = (['1', '2', '5', '0', ',', '5'] as Tecla[]).reduce((t, k) => teclear(t, k, '.'), '');
+    expect(texto).toBe('1250.5');
+    expect(importeVisible(texto, '.', ',')).toBe('1,250.5');
+    expect(parseMoney(texto, '.')).toBe(125050);
   });
 });

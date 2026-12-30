@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import { centsToInput, monedaDelante, parseMoney, simboloMoneda } from '../lib/money';
+import { centsToInput, monedaDelante, parseMoney, separadorDecimal, simboloMoneda } from '../lib/money';
 
 /**
  * Campo de importe: guarda el texto mientras se escribe y entrega céntimos (o null si no es válido).
@@ -41,7 +41,7 @@ export function AmountInput({
         aria-label={etiqueta}
         className={`input num${grande ? ' input-amount' : ''}`}
         inputMode="decimal"
-        placeholder="0,00"
+        placeholder={`0${separadorDecimal()}00`}
         value={texto}
         autoFocus={autoFocus}
         data-autofocus={autoFocus ? true : undefined}
