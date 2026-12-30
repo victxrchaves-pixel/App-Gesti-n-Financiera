@@ -4,7 +4,8 @@ import { BudgetReview } from '../ui/BudgetReview';
 import { HomeBudgets } from '../ui/HomeBudgets';
 import { useMemo, useRef, useState, type PointerEvent as EventoPuntero } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
-import { useAjustes, useCuentas, useMapaCategorias, useMovimientos, useHoy } from '../db/hooks';
+import { useAjustes, useCuentas, useInversiones, useMapaCategorias, useMovimientos, useHoy } from '../db/hooks';
+import { valorCartera } from '../lib/cartera';
 import { patrimonio, dineroDisponible, esRepartoInterno } from '../lib/balances';
 import { greeting, longDate, monthKey, monthLabel } from '../lib/dates';
 import { formatMoney } from '../lib/money';
@@ -78,7 +79,9 @@ export function Inicio() {
 
   const resumen = useMemo(() => resumenMes(movimientos, cuentas, mes), [movimientos, cuentas, mes]);
   const disponible = dineroDisponible(cuentas, movimientos);
-  const total = useMemo(() => patrimonio(cuentas, movimientos, 'personal'), [cuentas, movimientos]);
+  const inversiones = useInversiones();
+  const cartera = valorCartera(inversiones);
+  const total = useMemo(() => patrimonio(cuentas, movimientos, 'personal') + cartera, [cuentas, movimientos, cartera]);
   const mapaCuentas = useMemo(() => new Map(cuentas.map((c) => [c.id, c])), [cuentas]);
   const recientes = useMemo(
     () =>

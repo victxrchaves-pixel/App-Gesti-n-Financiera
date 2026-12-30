@@ -12,6 +12,7 @@ import { PageHeader } from '../layout/Shell';
 import { Icon } from '../ui/Icon';
 import { InversionDetalle } from '../ui/InversionDetalle';
 import { InversionIcon } from '../ui/InversionIcon';
+import { BuscadorActivos } from '../ui/BuscadorActivos';
 import { Sparkline } from '../ui/Sparkline';
 import { historialEnRango } from '../lib/mercado';
 
@@ -44,6 +45,8 @@ function Formulario({
   cerrar: () => void;
 }) {
   const [activo, setActivo] = useState(actual?.activoId ?? '');
+  // Al añadir se empieza buscando; al editar, se ve el activo elegido y se puede cambiar.
+  const [eligiendo, setEligiendo] = useState(!actual);
   const [nombre, setNombre] = useState(actual?.nombre ?? '');
   const [tipo, setTipo] = useState<Inversion['tipo']>(actual?.tipo ?? 'otra');
   const [cantidad, setCantidad] = useState(actual?.cantidad.toString() ?? '');
@@ -97,158 +100,184 @@ function Formulario({
   return (
     <Modal titulo={actual ? 'Editar posición' : 'Añadir inversión'} onClose={cerrar}>
       <form className="modal-body" onSubmit={guardar}>
-        <div className="field">
-          <label className="field-label" htmlFor="inv-asset">
-            Activo / fuente de precio
-          </label>
-          <select
-            id="inv-asset"
-            className="select"
-            value={activo}
-            onChange={(e) => {
-              const value = e.target.value;
-              setActivo(value);
-              const q = cotizaciones.find((x) => x.id === value);
-              if (q) {
+        {eligiendo ? (
+          <div className="field">
+            <label className="field-label" htmlFor="inv-asset">
+              Busca la inversión
+            </label>
+            <BuscadorActivos
+              cotizaciones={cotizaciones}
+              onElegir={(q) => {
+                setActivo(q.id);
                 setNombre(q.nombre);
                 setTipo(q.tipo);
-              }
-            }}
-            data-autofocus
-          >
-            <option value="">Otra inversión · valoración manual</option>
-            {actual?.activoId && !cotizaciones.some((q) => q.id === actual.activoId) && (
-              <option value={actual.activoId}>{actual.nombre} · cotización no disponible</option>
-            )}
-            {cotizaciones.map((q) => (
-              <option value={q.id} key={q.id}>
-                {q.nombre} ({q.simbolo})
-              </option>
-            ))}
-          </select>
-          <span className="field-hint">
-            Catálogo con cotizaciones periódicas. Para otros activos, introduce su precio manualmente.
-          </span>
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor="inv-name">
-            Nombre de la posición
-          </label>
-          <input
-            id="inv-name"
-            className="input"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            maxLength={80}
-            required
-            placeholder="Mi cartera de Bitcoin, fondo indexado…"
-          />
-        </div>
-        {!activo && (
-          <div className="field">
-            <label className="field-label" htmlFor="inv-type">
-              Tipo
-            </label>
-            <select
-              id="inv-type"
-              className="select"
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value as Inversion['tipo'])}
-            >
-              {config.inversiones.tipos.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="field-row">
-          <div className="field">
-            <label className="field-label" htmlFor="inv-quantity">
-              Cantidad / unidades
-            </label>
-            <input
-              id="inv-quantity"
-              className="input"
-              inputMode="decimal"
-              value={cantidad}
-              onChange={(e) => setCantidad(e.target.value)}
-              required
-              placeholder="0,25"
+                setEligiendo(false);
+              }}
+              onManual={() => {
+                setActivo('');
+                setEligiendo(false);
+              }}
             />
-            <span className="field-hint">Hasta 12 decimales, sin separadores de miles.</span>
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="inv-cost">
-              Coste total de compra (€)
-            </label>
-            <AmountInput id="inv-cost" texto={coste.texto} onChange={coste.setTexto} />
-            <span className="field-hint">Lo pagado por todas estas unidades, incluidas comisiones.</span>
-          </div>
-        </div>
-        {!activo ? (
-          <div className="field-row">
-            <div className="field">
-              <label className="field-label" htmlFor="inv-price">
-                Precio por unidad (€)
-              </label>
-              <input
-                id="inv-price"
-                className="input"
-                inputMode="decimal"
-                value={precio}
-                onChange={(e) => setPrecio(e.target.value)}
-                required
-                placeholder="123,45"
-              />
-            </div>
-            <div className="field">
-              <label className="field-label" htmlFor="inv-date">
-                Fecha de valoración
-              </label>
-              <input
-                id="inv-date"
-                className="input"
-                type="date"
-                value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
-                required
-              />
-            </div>
           </div>
         ) : (
-          quote && (
-            <div className="finance-notice">
-              {new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 6 }).format(
-                quote.precioEUR,
-              )}{' '}
-              por unidad · {fechaPrecio(quote.fecha)}
-              <br />
-              <span className="field-hint">
-                {quote.fuente}
-                {precioAntiguo(quote.fecha) ? ' · Precio anterior a 48 horas' : ''}
+          <div className="field">
+            <span className="field-label">Activo</span>
+            <div className="activos-elegido">
+              {quote || actual?.activoId ? (
+                <InversionIcon
+                  inversion={{ activoId: activo || null, nombre, tipo: quote?.tipo ?? tipo }}
+                  icono={ICONO_TIPO[quote?.tipo ?? tipo] ?? 'otros'}
+                  color="#71717a"
+                  size={34}
+                />
+              ) : (
+                <span className="activos-manual" aria-hidden="true">
+                  <Icon name="otros" size={18} />
+                </span>
+              )}
+              <span className="activos-texto">
+                <span className="activos-nombre">
+                  {quote ? quote.nombre : activo ? `${actual?.nombre ?? activo}` : 'Otra inversión'}
+                </span>
+                <span className="activos-sub">
+                  {quote
+                    ? `${quote.simbolo} · ${formatPrecio(quote.precioEUR)} · ${quote.fuente}`
+                    : activo
+                      ? 'Cotización no disponible ahora mismo'
+                      : 'Valoración manual: pones tú el precio'}
+                </span>
               </span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEligiendo(true)}>
+                Cambiar
+              </button>
             </div>
-          )
+          </div>
         )}
-        <div className="field">
-          <label className="field-label" htmlFor="inv-note">
-            Notas
-          </label>
-          <input
-            id="inv-note"
-            className="input"
-            value={nota}
-            onChange={(e) => setNota(e.target.value)}
-            maxLength={250}
-            placeholder="Plataforma o información de la posición"
-          />
-        </div>
-        <p className="field-hint">
-          Registrar una posición no realiza una compra ni modifica el saldo de tus cuentas. Las inversiones se resumen
-          por separado para evitar contarlas dos veces.
-        </p>
+        {!eligiendo && (
+          <>
+            <div className="field">
+              <label className="field-label" htmlFor="inv-name">
+                Nombre de la posición
+              </label>
+              <input
+                id="inv-name"
+                className="input"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                maxLength={80}
+                required
+                placeholder="Mi cartera de Bitcoin, fondo indexado…"
+              />
+            </div>
+            {!activo && (
+              <div className="field">
+                <label className="field-label" htmlFor="inv-type">
+                  Tipo
+                </label>
+                <select
+                  id="inv-type"
+                  className="select"
+                  value={tipo}
+                  onChange={(e) => setTipo(e.target.value as Inversion['tipo'])}
+                >
+                  {config.inversiones.tipos.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="field-row">
+              <div className="field">
+                <label className="field-label" htmlFor="inv-quantity">
+                  Cantidad / unidades
+                </label>
+                <input
+                  id="inv-quantity"
+                  className="input"
+                  inputMode="decimal"
+                  value={cantidad}
+                  onChange={(e) => setCantidad(e.target.value)}
+                  required
+                  placeholder="0,25"
+                />
+                <span className="field-hint">Hasta 12 decimales, sin separadores de miles.</span>
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="inv-cost">
+                  Coste total de compra (€)
+                </label>
+                <AmountInput id="inv-cost" texto={coste.texto} onChange={coste.setTexto} />
+                <span className="field-hint">Lo pagado por todas estas unidades, incluidas comisiones.</span>
+              </div>
+            </div>
+            {!activo ? (
+              <div className="field-row">
+                <div className="field">
+                  <label className="field-label" htmlFor="inv-price">
+                    Precio por unidad (€)
+                  </label>
+                  <input
+                    id="inv-price"
+                    className="input"
+                    inputMode="decimal"
+                    value={precio}
+                    onChange={(e) => setPrecio(e.target.value)}
+                    required
+                    placeholder="123,45"
+                  />
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="inv-date">
+                    Fecha de valoración
+                  </label>
+                  <input
+                    id="inv-date"
+                    className="input"
+                    type="date"
+                    value={fecha}
+                    onChange={(e) => setFecha(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            ) : (
+              quote && (
+                <div className="finance-notice">
+                  {new Intl.NumberFormat('es-ES', {
+                    style: 'currency',
+                    currency: 'EUR',
+                    maximumFractionDigits: 6,
+                  }).format(quote.precioEUR)}{' '}
+                  por unidad · {fechaPrecio(quote.fecha)}
+                  <br />
+                  <span className="field-hint">
+                    {quote.fuente}
+                    {precioAntiguo(quote.fecha) ? ' · Precio anterior a 48 horas' : ''}
+                  </span>
+                </div>
+              )
+            )}
+            <div className="field">
+              <label className="field-label" htmlFor="inv-note">
+                Notas
+              </label>
+              <input
+                id="inv-note"
+                className="input"
+                value={nota}
+                onChange={(e) => setNota(e.target.value)}
+                maxLength={250}
+                placeholder="Plataforma o información de la posición"
+              />
+            </div>
+            <p className="field-hint">
+              Registrar una posición no hace una compra ni mueve el saldo de tus cuentas. Su valor suma aparte en tu
+              patrimonio, en Cuentas.
+            </p>
+          </>
+        )}
         {error && (
           <div role="alert" className="form-error">
             {error}
@@ -284,9 +313,11 @@ function Formulario({
           <button type="button" className="btn btn-ghost" onClick={cerrar}>
             Cancelar
           </button>
-          <button className="btn btn-primary" disabled={busy}>
-            {busy ? 'Guardando…' : 'Guardar'}
-          </button>
+          {!eligiendo && (
+            <button className="btn btn-primary" disabled={busy}>
+              {busy ? 'Guardando…' : 'Guardar'}
+            </button>
+          )}
         </div>
       </form>
     </Modal>

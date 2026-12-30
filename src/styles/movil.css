@@ -3383,6 +3383,12 @@ form.rapido {
     background: var(--parte);
     transform-origin: left center;
   }
+  :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='inversion'] {
+    --parte: #52525b;
+  }
+  :root[data-tema='oscuro'] :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='inversion'] {
+    --parte: #d4d4d8;
+  }
   :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='uso'] {
     --parte: #111113;
   }
@@ -4103,6 +4109,12 @@ form.rapido {
     min-width: 6px;
     border-radius: 6px;
     background: var(--parte);
+  }
+  .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='inversion'] {
+    --parte: #52525b;
+  }
+  :root[data-tema='oscuro'] .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='inversion'] {
+    --parte: #d4d4d8;
   }
   .cuentas-escena :is(.cuentas-barra span, .cuentas-leyenda li)[data-parte='uso'] {
     --parte: #111113;
@@ -7446,4 +7458,11 @@ form.rapido {
       var(--ficha, #cccac6) 75%
     );
   }
+}
+
+/* La cartera en Cuentas es un enlace a Inversión con aspecto de ficha: sin subrayado. */
+.cuenta-ficha-cartera,
+.cuenta-ficha-cartera:hover {
+  color: inherit;
+  text-decoration: none;
 }

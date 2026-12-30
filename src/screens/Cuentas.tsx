@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react';
 import { config } from '../config/neto.config';
-import { useCuentas, useMapaCategorias, useMetas, useMovimientos, useSaldos } from '../db/hooks';
+import {
+  useCuentas,
+  useHistorialCartera,
+  useInversiones,
+  useMapaCategorias,
+  useMetas,
+  useMovimientos,
+  useSaldos,
+} from '../db/hooks';
+import { carteraAlCierre, costeCartera, serieCartera, valorCartera } from '../lib/cartera';
 import { useEspacio } from '../ui/Espacio';
 import type { Ambito, Cuenta, Movimiento } from '../db/types';
 import { patrimonio, saldoEnPrincipal } from '../lib/balances';
@@ -73,10 +82,24 @@ export function Cuentas() {
     }
     return out;
   }, [visibles, cuentas, movimientos, mes, hoy]);
-  const evolucion = useMemo(
-    () => patrimonioMensual(cuentas, movimientos, mes, MESES_EVOLUCION, hoy, espacio),
-    [cuentas, movimientos, mes, hoy, espacio],
-  );
+  const negocio = espacio === 'negocio';
+  // Las inversiones son personales: suman al patrimonio de Personal como una parte más.
+  const inversiones = useInversiones();
+  const historialCartera = useHistorialCartera();
+  const conCartera = !negocio && inversiones.length > 0;
+  const cartera = conCartera ? valorCartera(inversiones) : 0;
+  const evolucion = useMemo(() => {
+    const base = patrimonioMensual(cuentas, movimientos, mes, MESES_EVOLUCION, hoy, espacio);
+    if (!conCartera) return base;
+    const enCartera = carteraAlCierre(
+      historialCartera,
+      inversiones,
+      base.map((e) => e.mes),
+      mes,
+      cartera,
+    );
+    return base.map((e, i) => ({ ...e, valor: e.valor + enCartera[i] }));
+  }, [cuentas, movimientos, mes, hoy, espacio, conCartera, historialCartera, inversiones, cartera]);
   const cambioMes =
     evolucion.length > 1 ? evolucion[evolucion.length - 1].valor - evolucion[evolucion.length - 2].valor : 0;
   const reparto = useMemo(() => {
@@ -91,8 +114,10 @@ export function Cuentas() {
   }, [cuentas, saldos, espacio]);
   const cuentaDetalle = detalle ? cuentas.find((c) => c.id === detalle) : undefined;
 
-  const negocio = espacio === 'negocio';
-  const total = useMemo(() => patrimonio(cuentas, movimientos, espacio), [cuentas, movimientos, espacio]);
+  const total = useMemo(
+    () => patrimonio(cuentas, movimientos, espacio) + cartera,
+    [cuentas, movimientos, espacio, cartera],
+  );
   const esMovil = useEsMovil();
   const [vista, setVista] = useState<'cuentas' | 'evolucion'>('cuentas');
   const modales = (
@@ -117,13 +142,48 @@ export function Cuentas() {
     { id: 'uso', texto: 'Uso diario', cents: reparto.uso },
     { id: 'ahorro', texto: 'Ahorro', cents: reparto.ahorro },
     { id: 'efectivo', texto: 'Efectivo', cents: reparto.efectivo },
-  ].filter((p) => p.cents > 0 || (!negocio && p.id !== 'efectivo'));
+    { id: 'inversion', texto: 'Inversiones', cents: cartera },
+  ].filter((p) => p.cents > 0 || (!negocio && p.id !== 'efectivo' && p.id !== 'inversion'));
   const suma = partes.reduce((s, p) => s + Math.max(0, p.cents), 0);
   // Lo de cada cuenta va en su moneda: para sumarlo, todo a la principal al cambio de hoy.
   const enPrincipal = (c: Cuenta, cents: number) => aPrincipal(cents, monedaDeCuenta(c)) ?? 0;
   const mesEntra = lista.reduce((s, c) => s + enPrincipal(c, resumenes.get(c.id)?.entradas ?? 0), 0);
   const mesSale = lista.reduce((s, c) => s + enPrincipal(c, resumenes.get(c.id)?.salidas ?? 0), 0);
   const hayOtraMoneda = lista.some((c) => enOtraMoneda(c));
+  const coste = costeCartera(inversiones);
+  const ganancia = cartera - coste;
+  const fichaCartera = (
+    <a
+      className="presu-ficha cuenta-ficha cuenta-ficha-cartera"
+      href="#/inversion"
+      aria-label={`Inversiones: ${formatMoney(cartera)}. ${ganancia >= 0 ? 'Ganas' : 'Pierdes'} ${formatMoney(Math.abs(ganancia))} sobre lo que pagaste. Ver inversiones`}
+    >
+      <span className="cuenta-ficha-cima">
+        <span className="presu-ficha-icono" aria-hidden="true">
+          <Icon name="inversion" size={17} stroke={2} />
+        </span>
+        <span className="presu-ficha-etiqueta">
+          Cartera · {inversiones.length} {inversiones.length === 1 ? 'posición' : 'posiciones'}
+        </span>
+        <span className="cuenta-ficha-mes">{coste > 0 ? formatMoney(ganancia, { signo: 'siempre' }) : 'Ver'}</span>
+      </span>
+      <span className="presu-ficha-fila">
+        <span className="presu-ficha-nombre">Inversiones</span>
+        <Cifra className="presu-ficha-cifra" cents={cartera} />
+      </span>
+      <span className="cuenta-ficha-pie">
+        <span className="cuenta-ficha-ultimo">
+          {coste > 0 ? `Pagaste ${formatMoney(coste)}` : 'A precio de mercado'}
+        </span>
+        <Sparkline
+          puntos={serieCartera(historialCartera, addDays(hoy, -DIAS_MINI), cartera)}
+          dias={DIAS_MINI}
+          width={76}
+          height={26}
+        />
+      </span>
+    </a>
+  );
   const inicio = evolucion[0]?.valor ?? 0;
   const cambio6 = evolucion.length > 1 ? evolucion[evolucion.length - 1].valor - inicio : 0;
   const evolucionVista = (
@@ -146,7 +206,7 @@ export function Cuentas() {
     </div>
   );
   const contenido =
-    lista.length === 0 ? (
+    lista.length === 0 && !conCartera ? (
       <div className="cuentas-vacio">
         <strong>{negocio ? 'Aún no tienes cuentas del negocio' : 'Aún no tienes cuentas'}</strong>
         <span>
@@ -210,6 +270,7 @@ export function Cuentas() {
               </button>
             );
           })}
+          {conCartera && fichaCartera}
         </div>
         {lista.some((c) => c.ahorroGeneral) && (
           <a className="cuentas-metas" href="#/metas">

@@ -9304,3 +9304,106 @@ a.text-link {
 .renewal-timeline .marca-icon {
   --marca-size: 32px !important;
 }
+
+/* ── Buscador de activos al añadir una inversión ─────────────────────────── */
+.activos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.activos .input.input-search {
+  background-color: var(--card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23707070' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 14px center;
+  padding-left: 40px;
+}
+.activos-filtros {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -2px;
+  padding: 0 2px;
+}
+.activos-filtros::-webkit-scrollbar {
+  display: none;
+}
+.activos-filtros .chip {
+  flex: none;
+}
+.activos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(52vh, 440px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.activos-lista li + li {
+  border-top: 1px solid var(--line);
+}
+.activos-fila,
+.activos-elegido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.activos-fila {
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: 10px;
+}
+.activos-fila:active {
+  background: var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .activos-fila:hover {
+    background: var(--line);
+  }
+}
+.activos-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.activos-nombre {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activos-sub {
+  color: var(--text-2);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activos-precio {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.activos-manual {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.activos-vacio {
+  padding: 14px 2px;
+  color: var(--text-2);
+  font-size: 14px;
+}
