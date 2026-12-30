@@ -14,8 +14,10 @@ export interface Cuenta {
   nombre: string;
   tipo: TipoCuenta;
   ambito: Ambito;
-  /** Saldo con el que se dio de alta la cuenta (puede ser negativo). */
+  /** Saldo con el que se dio de alta la cuenta (puede ser negativo), en la moneda de la cuenta. */
   saldoInicial: number;
+  /** Moneda de la cuenta (ISO 4217) si no es la principal de la app: una cuenta en dólares, por ejemplo. */
+  moneda?: string;
   archivada: boolean;
   orden: number;
   creadaEn: string;
@@ -35,8 +37,16 @@ export interface Movimiento {
   tipo: TipoMovimiento;
   /** "AAAA-MM-DD" */
   fecha: string;
-  /** Siempre positivo: el signo lo da el tipo. */
+  /**
+   * Siempre positivo: el signo lo da el tipo. En la moneda principal de la app: si la cuenta va en
+   * otra moneda, es lo escrito convertido al cambio del día del movimiento. Así los totales, los
+   * presupuestos y los informes suman siempre en una sola moneda.
+   */
   importe: number;
+  /** Solo en cuentas en otra moneda: el importe en la moneda de la cuenta (`cuentaId`), tal y como se escribió. */
+  importeCuenta?: number;
+  /** Solo en transferencias a una cuenta en otra moneda: lo que llega, en la moneda de la cuenta de destino. */
+  importeDestino?: number;
   /** Cuenta de la que sale (gasto, transferencia) o a la que entra (ingreso). */
   cuentaId: string;
   /** Solo en transferencias: cuenta de destino. */

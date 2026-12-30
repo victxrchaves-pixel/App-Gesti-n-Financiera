@@ -16,6 +16,10 @@ CATALOG = [
     ('GBP', 'Libra esterlina', 'GBP', 'divisa', 'frankfurter'),
     ('CHF', 'Franco suizo', 'CHF', 'divisa', 'frankfurter'),
     ('JPY', 'Yen japonés', 'JPY', 'divisa', 'frankfurter'),
+    ('CAD', 'Dólar canadiense', 'CAD', 'divisa', 'frankfurter'),
+    ('AUD', 'Dólar australiano', 'AUD', 'divisa', 'frankfurter'),
+    ('MXN', 'Peso mexicano', 'MXN', 'divisa', 'frankfurter'),
+    ('BRL', 'Real brasileño', 'BRL', 'divisa', 'frankfurter'),
     ('AAPL', 'Apple', 'AAPL', 'accion', 'yahoo'),
     ('MSFT', 'Microsoft', 'MSFT', 'accion', 'yahoo'),
     ('NVDA', 'NVIDIA', 'NVDA', 'accion', 'yahoo'),
@@ -54,7 +58,7 @@ errors = []
 HISTORY_DAYS = 365
 start = (dt.date.today() - dt.timedelta(days=HISTORY_DAYS + 5)).isoformat()
 try:
-    fx_history = fetch('https://api.frankfurter.app/' + start + '..' + dt.date.today().isoformat() + '?from=EUR&to=USD,GBP,CHF,JPY')['rates']
+    fx_history = fetch('https://api.frankfurter.app/' + start + '..' + dt.date.today().isoformat() + '?from=EUR&to=' + ','.join(item[0] for item in CATALOG if item[4] == 'frankfurter'))['rates']
 except Exception as exc:
     fx_history = {}
     errors.append('Frankfurter (historial): ' + str(exc))

@@ -35,6 +35,8 @@ import { GastosNegocio } from './screens/GastosNegocio';
 import { Impuestos } from './screens/Impuestos';
 import { ConfirmProvider, ToastProvider } from './ui/Modal';
 import { establecerMoneda, monedaDeRegion } from './lib/money';
+import { cambiosActuales, cambiosDeCatalogo, establecerCambios } from './lib/cambio';
+import { cargarCotizaciones } from './lib/quotes';
 import { CuentaGlobal } from './ui/CuentaGlobal';
 import { AvisoConexion, AvisoSuscripcion, PuertaCuenta } from './ui/PuertaCuenta';
 
@@ -48,6 +50,22 @@ function Pantalla() {
   const [alAbrir] = useState<Espacio>(leerEspacioGuardado);
   const autonomo = ajustes?.autonomo ?? false;
   const espacio: Espacio = autonomo ? espacioDeRuta(ruta, anterior) : 'personal';
+
+  // Cambios de divisa para las cuentas en otra moneda: los guardados valen al momento y se renuevan
+  // con el catálogo de cotizaciones (BCE). Al llegar, se vuelve a pintar para que los totales cuadren.
+  const [, setCambiosAl] = useState('');
+  useEffect(() => {
+    const control = new AbortController();
+    cargarCotizaciones(control.signal)
+      .then((q) => {
+        const nuevos = cambiosDeCatalogo(q);
+        if (!Object.keys(nuevos.actual).length || nuevos.fecha < cambiosActuales().fecha) return;
+        establecerCambios(nuevos);
+        setCambiosAl(nuevos.fecha);
+      })
+      .catch(() => undefined); // sin conexión: siguen los últimos guardados
+    return () => control.abort();
+  }, []);
 
   useEffect(() => {
     if (!ajustes || espacio === anterior) return;

@@ -7,6 +7,8 @@ import { esEstiloFondo, sonTonosFondo } from '../lib/fondo';
 import { esOrdenWidgets } from '../lib/personalizar';
 import { config } from '../config/neto.config';
 import { newId } from '../lib/id';
+import { aPrincipal, convertir, enOtraMoneda, monedaDeCuenta } from '../lib/cambio';
+import { codigoMoneda } from '../lib/money';
 import { db, type NetoDB } from './db';
 import type {
   Ajustes,
@@ -89,7 +91,18 @@ export async function completarInicio(
 
 // ── Cuentas ────────────────────────────────────────────────────────────────
 
-export type DatosCuenta = Pick<Cuenta, 'nombre' | 'tipo' | 'ambito' | 'saldoInicial'>;
+export type DatosCuenta = Pick<Cuenta, 'nombre' | 'tipo' | 'ambito' | 'saldoInicial'> & { moneda?: string };
+
+/**
+ * La moneda que se guarda en una cuenta: ninguna si es la principal. La cuenta general de ahorro
+ * va siempre en la principal, porque guarda las metas.
+ */
+function monedaParaCuenta(moneda: string | undefined, ahorroGeneral: boolean): string | undefined {
+  if (!moneda || moneda === codigoMoneda()) return undefined;
+  if (!/^[A-Z]{3}$/.test(moneda)) throw new Error('La moneda no es válida.');
+  if (ahorroGeneral) throw new Error('La cuenta general de ahorro va en tu moneda principal, porque guarda tus metas.');
+  return moneda;
+}
 
 export async function crearCuenta(datos: DatosCuenta, d: NetoDB = db): Promise<string> {
   return d.transaction('rw', d.cuentas, async () => {
@@ -101,8 +114,10 @@ export async function crearCuenta(datos: DatosCuenta, d: NetoDB = db): Promise<s
       throw new Error('Ya tienes una cuenta general de ahorro. Edítala desde Cuentas o crea una meta dentro de ella.');
     const id = newId();
     const orden = await d.cuentas.count();
+    const moneda = monedaParaCuenta(datos.moneda, datos.tipo === 'ahorro' && datos.ambito === 'personal');
     await d.cuentas.add({
       ...datos,
+      moneda,
       id,
       archivada: false,
       orden,
@@ -119,8 +134,19 @@ export async function actualizarCuenta(
   d: NetoDB = db,
 ): Promise<void> {
   if (cambios.archivada) throw new Error('Las cuentas no se archivan. Puedes eliminarlas.');
-  await d.transaction('rw', d.cuentas, async () => {
+  await d.transaction('rw', d.cuentas, d.movimientos, async () => {
     const actual = await d.cuentas.get(id);
+    if (actual && 'moneda' in cambios) {
+      const nueva = monedaParaCuenta(cambios.moneda, !!actual.ahorroGeneral);
+      if ((nueva ?? '') !== (actual.moneda ?? '')) {
+        // Los importes ya guardados son de la moneda anterior: cambiarla los falsearía.
+        if (await d.movimientos.filter((m) => m.cuentaId === id || m.cuentaDestinoId === id).count())
+          throw new Error(
+            'Esta cuenta ya tiene movimientos: su moneda no se puede cambiar. Crea otra cuenta en la nueva moneda.',
+          );
+      }
+      cambios = { ...cambios, moneda: nueva };
+    }
     if (
       actual?.ahorroGeneral &&
       ((cambios.tipo && cambios.tipo !== 'ahorro') || (cambios.ambito && cambios.ambito !== 'personal'))
@@ -167,7 +193,16 @@ export async function borrarCuenta(id: string, d: NetoDB = db): Promise<void> {
 
 export type DatosMovimiento = Pick<
   Movimiento,
-  'tipo' | 'fecha' | 'importe' | 'cuentaId' | 'cuentaDestinoId' | 'categoriaId' | 'subcategoriaId' | 'nota'
+  | 'tipo'
+  | 'fecha'
+  | 'importe'
+  | 'cuentaId'
+  | 'cuentaDestinoId'
+  | 'categoriaId'
+  | 'subcategoriaId'
+  | 'nota'
+  | 'importeCuenta'
+  | 'importeDestino'
 > & {
   origen?: Movimiento['origen'];
   ticket?: string;
@@ -201,6 +236,43 @@ function normalizar(m: DatosMovimiento): DatosMovimiento {
       };
 }
 
+/**
+ * Las cuentas en otra moneda. Si sale de una, `importeCuenta` es lo escrito en su moneda y, si no
+ * llega `importe`, se calcula en la principal al cambio del día del movimiento. Si una transferencia
+ * llega a una, `importeDestino` es lo que llega y, si falta, se calcula igual. En las cuentas en la
+ * moneda principal estos campos sobran y se quitan.
+ */
+export async function completarDivisas(datos: DatosMovimiento, d: NetoDB = db): Promise<DatosMovimiento> {
+  const origen = await d.cuentas.get(datos.cuentaId);
+  const destino =
+    datos.tipo === 'transferencia' && datos.cuentaDestinoId ? await d.cuentas.get(datos.cuentaDestinoId) : undefined;
+  const r: DatosMovimiento = { ...datos, importeCuenta: undefined, importeDestino: undefined };
+  const sinCambio = (moneda: string) =>
+    new Error(`Todavía no tenemos el cambio de ${moneda}. Conéctate a internet y vuelve a intentarlo.`);
+  if (enOtraMoneda(origen)) {
+    const moneda = monedaDeCuenta(origen);
+    if (!Number.isSafeInteger(datos.importeCuenta) || datos.importeCuenta! <= 0)
+      throw new Error('El importe tiene que ser mayor que 0.');
+    r.importeCuenta = datos.importeCuenta;
+    if (!(datos.importe > 0)) {
+      const enPrincipal = aPrincipal(datos.importeCuenta!, moneda, datos.fecha);
+      if (enPrincipal === null) throw sinCambio(moneda);
+      r.importe = Math.max(1, enPrincipal);
+    }
+  }
+  if (enOtraMoneda(destino)) {
+    const moneda = monedaDeCuenta(destino);
+    if (Number.isSafeInteger(datos.importeDestino) && datos.importeDestino! > 0)
+      r.importeDestino = datos.importeDestino;
+    else {
+      const llega = convertir(r.importe, codigoMoneda(), moneda, datos.fecha);
+      if (llega === null) throw sinCambio(moneda);
+      r.importeDestino = Math.max(1, llega);
+    }
+  }
+  return r;
+}
+
 /** La subcategoría tiene que ser de la categoría del movimiento. */
 async function comprobarSubcategoria(datos: DatosMovimiento, d: NetoDB) {
   if (!datos.subcategoriaId || datos.tipo === 'transferencia' || datos.reparto?.length) return;
@@ -209,6 +281,7 @@ async function comprobarSubcategoria(datos: DatosMovimiento, d: NetoDB) {
 }
 
 export async function crearMovimiento(datos: DatosMovimiento, d: NetoDB = db): Promise<string> {
+  datos = await completarDivisas(datos, d);
   const error = validarMovimiento(datos);
   if (error) throw new Error(error);
   if (datos.reparto)
@@ -230,6 +303,7 @@ export async function crearMovimiento(datos: DatosMovimiento, d: NetoDB = db): P
 }
 
 export async function actualizarMovimiento(id: string, datos: DatosMovimiento, d: NetoDB = db): Promise<void> {
+  datos = await completarDivisas(datos, d);
   const error = validarMovimiento(datos);
   if (error) throw new Error(error);
   await d.transaction('rw', d.movimientos, d.categorias, async () => {

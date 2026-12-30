@@ -1,23 +1,37 @@
+import { aPrincipal, monedaDeCuenta } from './cambio';
 import { todayISO } from './dates';
 import type { Ambito, Cuenta, Movimiento } from '../db/types';
 
-/** Efecto de un movimiento sobre el saldo de una cuenta concreta. */
+/** Lo que mueve un movimiento en la cuenta de la que sale (o a la que entra un ingreso), en su moneda. */
+const enOrigen = (m: Movimiento) => m.importeCuenta ?? m.importe;
+/** Lo que llega a la cuenta de destino de una transferencia, en su moneda. */
+const enDestino = (m: Movimiento) => m.importeDestino ?? m.importe;
+
+/** Efecto de un movimiento sobre el saldo de una cuenta concreta, en la moneda de esa cuenta. */
 export function efectoEnCuenta(m: Movimiento, cuentaId: string): number {
   switch (m.tipo) {
     case 'ingreso':
-      return m.cuentaId === cuentaId ? m.importe : 0;
+      return m.cuentaId === cuentaId ? enOrigen(m) : 0;
     case 'gasto':
-      return m.cuentaId === cuentaId ? -m.importe : 0;
+      return m.cuentaId === cuentaId ? -enOrigen(m) : 0;
     case 'transferencia': {
       let e = 0;
-      if (m.cuentaId === cuentaId) e -= m.importe;
-      if (m.cuentaDestinoId === cuentaId) e += m.importe;
+      if (m.cuentaId === cuentaId) e -= enOrigen(m);
+      if (m.cuentaDestinoId === cuentaId) e += enDestino(m);
       return e;
     }
   }
 }
 
-/** Saldo de cada cuenta: saldo inicial + efecto de todos sus movimientos. */
+/**
+ * El saldo de una cuenta en la moneda principal, al cambio de hoy. Las cuentas en la moneda
+ * principal no cambian; sin cambio conocido para su moneda, la cuenta no suma (null).
+ */
+export function saldoEnPrincipal(saldo: number, cuenta: Cuenta): number | null {
+  return aPrincipal(saldo, monedaDeCuenta(cuenta));
+}
+
+/** Saldo de cada cuenta, en su moneda: saldo inicial + efecto de todos sus movimientos. */
 export function saldosDirectos(cuentas: Cuenta[], movimientos: Movimiento[]): Map<string, number> {
   const saldos = new Map<string, number>();
   for (const c of cuentas) saldos.set(c.id, c.saldoInicial);
@@ -25,11 +39,11 @@ export function saldosDirectos(cuentas: Cuenta[], movimientos: Movimiento[]): Ma
     if (id !== undefined && saldos.has(id)) saldos.set(id, saldos.get(id)! + v);
   };
   for (const m of movimientos.filter((m) => m.fecha <= todayISO())) {
-    if (m.tipo === 'ingreso') sumar(m.cuentaId, m.importe);
-    else if (m.tipo === 'gasto') sumar(m.cuentaId, -m.importe);
+    if (m.tipo === 'ingreso') sumar(m.cuentaId, enOrigen(m));
+    else if (m.tipo === 'gasto') sumar(m.cuentaId, -enOrigen(m));
     else {
-      sumar(m.cuentaId, -m.importe);
-      sumar(m.cuentaDestinoId, m.importe);
+      sumar(m.cuentaId, -enOrigen(m));
+      sumar(m.cuentaDestinoId, enDestino(m));
     }
   }
   return saldos;
@@ -59,8 +73,8 @@ export function saldoParaReservar(id: string, cuentas: Cuenta[], movimientos: Mo
 }
 
 /**
- * Patrimonio: suma de los saldos de todas las cuentas vigentes.
- * Si se indica un ámbito, solo cuenta las cuentas de ese ámbito.
+ * Patrimonio: suma de los saldos de todas las cuentas vigentes, en la moneda principal (las cuentas
+ * en otra moneda, al cambio de hoy). Si se indica un ámbito, solo cuenta las cuentas de ese ámbito.
  */
 export function patrimonio(cuentas: Cuenta[], movimientos: Movimiento[], ambito?: Ambito): number {
   const saldos = saldosPorCuenta(cuentas, movimientos);
@@ -68,7 +82,7 @@ export function patrimonio(cuentas: Cuenta[], movimientos: Movimiento[], ambito?
   for (const c of cuentas) {
     if (c.eliminada || c.archivada || c.cuentaPadreId) continue;
     if (ambito && c.ambito !== ambito) continue;
-    total += saldos.get(c.id) ?? 0;
+    total += saldoEnPrincipal(saldos.get(c.id) ?? 0, c) ?? 0;
   }
   return total;
 }
@@ -80,7 +94,7 @@ export function dineroDisponible(cuentas: Cuenta[], movimientos: Movimiento[]) {
     ahorro = 0;
   for (const c of cuentas) {
     if (c.ambito !== 'personal' || c.eliminada || c.archivada || c.cuentaPadreId) continue;
-    const saldo = saldos.get(c.id) ?? 0;
+    const saldo = saldoEnPrincipal(saldos.get(c.id) ?? 0, c) ?? 0;
     total += saldo;
     if (c.tipo === 'ahorro') ahorro += saldo;
   }
