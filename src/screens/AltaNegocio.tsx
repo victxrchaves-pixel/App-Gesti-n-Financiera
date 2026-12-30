@@ -15,7 +15,7 @@ import {
   territorioFiscal,
   tiposCliente,
 } from '../lib/fiscal';
-import { establecerMoneda, formatMoney, simboloDe } from '../lib/money';
+import { establecerMoneda, formatMoney, paisDeRegion, simboloDe } from '../lib/money';
 import { ir } from '../router';
 import { AmountInput, useAmountField } from '../ui/AmountInput';
 import { Icon } from '../ui/Icon';
@@ -82,7 +82,8 @@ export function AltaNegocio() {
   const [paso, setPaso] = useState<Paso>('explica');
 
   // Dónde
-  const [pais, setPais] = useState('ES');
+  // El país de la región del dispositivo como propuesta; se cambia en el primer paso.
+  const [pais, setPais] = useState(() => paisDeRegion() ?? 'ES');
   const [territorio, setTerritorio] = useState<TerritorioFiscal>('comun');
   const [moneda, setMoneda] = useState<string | null>(null);
   const monedaFinal = moneda ?? (ajustes?.moneda && pais === 'ES' ? ajustes.moneda : paisFiscal(pais).moneda);

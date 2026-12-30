@@ -5,11 +5,11 @@ import { colorCategoria, config } from '../config/neto.config';
 import { aplicarPlanPorcentajes } from '../db/budgets';
 import { db } from '../db/db';
 import { guardarPagoFijo } from '../db/recurring';
-import { completarInicio, crearCuenta, guardarAjustes } from '../db/repo';
+import { completarInicio, crearCuenta, guardarAjustes, obtenerAjustes } from '../db/repo';
 import type { Categoria, PerfilUso, PrioridadNeto, UsoNeto } from '../db/types';
 import { monthKey, todayISO } from '../lib/dates';
 import { iconoCategoria } from '../lib/iconos';
-import { centsToInput, formatMoney, parseMoney } from '../lib/money';
+import { centsToInput, formatMoney, monedaDeRegion, parseMoney } from '../lib/money';
 import { accesoRapido, ordenWidgets, proximaFechaDia, type Widget } from '../lib/personalizar';
 import { plantillaPorId, porcentajesIniciales } from '../lib/planPorcentajes';
 import { ir } from '../router';
@@ -382,8 +382,11 @@ export function Onboarding() {
       const hoy = todayISO();
       const presupuesto = conPasoPresupuesto && conPresupuesto;
       await db.transaction('rw', db.tables, async () => {
+        // La moneda de su región, si no eligió otra: la que ha visto durante el alta.
+        const moneda = (await obtenerAjustes()).moneda ?? monedaDeRegion() ?? undefined;
         await completarInicio({ nombre: nombre.trim(), autonomo: autonomo ?? false, perfil });
         await guardarAjustes({
+          ...(moneda ? { moneda } : {}),
           avisos: {
             ...avisos,
             facturas: avisos.facturas && !!autonomo,

@@ -127,9 +127,9 @@ describe('moneda', () => {
   it('cambia el símbolo de todos los importes', () => {
     establecerMoneda('USD');
     expect(simboloMoneda()).toBe('$');
-    expect(formatMoney(123456)).toBe('1.234,56\u00a0$');
+    expect(formatMoney(123456)).toBe('$1.234,56');
     establecerMoneda('GBP');
-    expect(formatMoney(100)).toBe('1,00\u00a0£');
+    expect(formatMoney(100)).toBe('£1,00');
     establecerMoneda(undefined);
     expect(formatMoney(123456)).toBe('1.234,56\u00a0€');
   });

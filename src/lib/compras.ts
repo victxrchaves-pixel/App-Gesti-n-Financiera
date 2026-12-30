@@ -1,5 +1,6 @@
 import { config } from '../config/neto.config';
 import { esAppIOS } from './platform';
+import { formatImporteEn } from './money';
 
 /**
  * Las compras de Apple (plugin «compras», ver src-tauri/plugins/tauri-plugin-compras). Solo en la
@@ -82,14 +83,10 @@ export function ahorro(plan: Plan, mensual: Plan | null | undefined): number | n
   return pct > 0 ? pct : null;
 }
 
-/** Un importe en la moneda del App Store («83,88 €»); null si la moneda no se reconoce. */
+/** Un importe en la moneda del App Store («83,88 €», «$83,88»); null si la moneda no se reconoce. */
 export function precio(importe: number, moneda: string): string | null {
   if (!(importe > 0) || !moneda) return null;
-  try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: moneda }).format(importe);
-  } catch {
-    return null;
-  }
+  return formatImporteEn(importe, moneda);
 }
 
 /** Lo que sale al mes un plan anual, con la moneda de Apple («4,67 €»). */

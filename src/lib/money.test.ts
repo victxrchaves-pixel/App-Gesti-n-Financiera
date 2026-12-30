@@ -1,5 +1,18 @@
-import { describe, expect, it } from 'vitest';
-import { centsToInput, formatEuros, formatMoney, formatPrecio, parseMoney, porcentaje, sumCents } from './money';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  centsToInput,
+  establecerMoneda,
+  formatEuros,
+  formatImporteEn,
+  formatMoney,
+  formatPrecio,
+  monedaDeRegion,
+  monedaDelante,
+  paisDeRegion,
+  parseMoney,
+  porcentaje,
+  sumCents,
+} from './money';
 
 const E = ' €';
 
@@ -90,5 +103,51 @@ describe('formatPrecio', () => {
     expect(formatPrecio(56298.95787)).toBe(`56.298,96${E}`);
     expect(formatPrecio(1.23456789)).toBe(`1,2346${E}`);
     expect(formatPrecio(0.887548)).toBe(`0,887548${E}`);
+  });
+});
+
+describe('símbolo delante o detrás según la moneda', () => {
+  const esp = formatMoney(100).slice(-2, -1); // el espacio que no parte la línea
+  afterEach(() => establecerMoneda('EUR'));
+
+  it('el euro va detrás y el dólar o la libra, delante y pegados', () => {
+    expect(formatMoney(123456)).toBe(`1.234,56${esp}€`);
+    establecerMoneda('USD');
+    expect(formatMoney(123456)).toBe('$1.234,56');
+    expect(formatMoney(-1200)).toBe('−$12,00');
+    expect(formatMoney(500, { signo: 'siempre' })).toBe('+$5,00');
+    expect(formatMoney(500, { simbolo: false })).toBe('5,00');
+    establecerMoneda('GBP');
+    expect(formatMoney(2000)).toBe('£20,00');
+  });
+
+  it('los símbolos con letras van delante con un espacio', () => {
+    establecerMoneda('CHF');
+    expect(formatMoney(123456)).toBe(`CHF${esp}1.234,56`);
+    establecerMoneda('BRL');
+    expect(formatMoney(500)).toBe(`R$${esp}5,00`);
+    expect(monedaDelante()).toBe(true);
+  });
+
+  it('los precios del App Store siguen la misma regla', () => {
+    expect(formatImporteEn(83.88, 'EUR')).toBe(`83,88${esp}€`);
+    expect(formatImporteEn(83.88, 'USD')).toBe('$83,88');
+    expect(formatImporteEn(1200, 'JPY')).toBe('¥1.200');
+    expect(formatImporteEn(1, 'NOPE')).toBeNull();
+  });
+});
+
+describe('moneda de la región del dispositivo', () => {
+  it('manda la zona horaria, aunque el iPhone esté en inglés de Estados Unidos', () => {
+    expect(paisDeRegion('Europe/Madrid', ['en-US'])).toBe('ES');
+    expect(monedaDeRegion('America/Bogota', [])).toBe('COP');
+    expect(monedaDeRegion('Atlantic/Canary', [])).toBe('EUR');
+  });
+
+  it('sin zona conocida, vale la región del idioma; «es» a secas no dice nada', () => {
+    expect(paisDeRegion('', ['es-MX'])).toBe('MX');
+    expect(monedaDeRegion('Asia/Tokyo', ['es-AR'])).toBe('ARS');
+    expect(paisDeRegion('', ['es', 'en'])).toBeNull();
+    expect(monedaDeRegion('Asia/Tokyo', ['ja-JP'])).toBeNull();
   });
 });

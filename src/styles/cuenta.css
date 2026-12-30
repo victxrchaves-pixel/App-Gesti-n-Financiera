@@ -1871,9 +1871,9 @@
   text-align: right;
   font-weight: 600;
 }
-.alta-limite .input-wrap .suffix {
-  right: 12px;
-  font-size: 16px;
+.alta-limite .input-wrap {
+  --simbolo-tam: 16px;
+  --simbolo-borde: 12px;
 }
 .alta-limites-resto {
   margin: 2px 4px 0;

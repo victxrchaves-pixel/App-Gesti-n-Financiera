@@ -434,14 +434,29 @@ a.btn {
 }
 .input-wrap {
   position: relative;
+  --simbolo-tam: 22px;
+  --simbolo-borde: 16px;
 }
-.input-wrap .suffix {
+/* Monedas con el símbolo delante («$», «£»): va a la izquierda y la cifra se aparta lo que ocupa. */
+.input-wrap .prefix {
   position: absolute;
-  right: 16px;
+  left: var(--simbolo-borde);
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-3);
-  font-size: 22px;
+  font-size: var(--simbolo-tam);
+  pointer-events: none;
+}
+.input-wrap.con-prefijo .input.input {
+  padding-left: calc(var(--simbolo-borde) + var(--prefijo-car, 1) * 0.62 * var(--simbolo-tam) + 6px);
+}
+.input-wrap .suffix {
+  position: absolute;
+  right: var(--simbolo-borde);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  font-size: var(--simbolo-tam);
   pointer-events: none;
 }
 .input-search {

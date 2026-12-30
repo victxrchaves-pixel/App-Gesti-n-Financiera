@@ -1,5 +1,5 @@
 import { vibrar } from '../lib/haptica';
-import { simboloMoneda } from '../lib/money';
+import { monedaDelante, simboloMoneda } from '../lib/money';
 import { importeVisible, teclear, type Tecla } from '../lib/teclado';
 import { Icon } from './Icon';
 
@@ -19,8 +19,17 @@ export function CifraTecleada({ texto, etiqueta = 'Importe' }: { texto: string; 
       data-largo={largo}
       data-pulso={texto ? '' : undefined}
     >
-      {visible}
-      <span className="rapido-moneda"> {simboloMoneda()}</span>
+      {monedaDelante() ? (
+        <>
+          <span className="rapido-moneda">{simboloMoneda()}</span>
+          {visible}
+        </>
+      ) : (
+        <>
+          {visible}
+          <span className="rapido-moneda"> {simboloMoneda()}</span>
+        </>
+      )}
     </output>
   );
 }

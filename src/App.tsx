@@ -34,7 +34,7 @@ import { Facturas } from './screens/Facturas';
 import { GastosNegocio } from './screens/GastosNegocio';
 import { Impuestos } from './screens/Impuestos';
 import { ConfirmProvider, ToastProvider } from './ui/Modal';
-import { establecerMoneda } from './lib/money';
+import { establecerMoneda, monedaDeRegion } from './lib/money';
 import { CuentaGlobal } from './ui/CuentaGlobal';
 import { AvisoConexion, AvisoSuscripcion, PuertaCuenta } from './ui/PuertaCuenta';
 
@@ -61,8 +61,9 @@ function Pantalla() {
   }, [autonomo, alAbrir]);
 
   if (!ajustes) return <Arranque />; // abriendo la base de datos (milisegundos)
-  // Antes de pintar nada: todos los importes salen en la moneda elegida.
-  establecerMoneda(ajustes.moneda);
+  // Antes de pintar nada: todos los importes salen en la moneda elegida. En el alta de una cuenta nueva,
+  // la de la región del dispositivo (se guarda al terminarla); quien ya usaba Neto sigue en euros.
+  establecerMoneda(ajustes.moneda ?? (ajustes.inicioCompletado ? null : monedaDeRegion()));
   if (!ajustes.inicioCompletado) {
     return (
       <>

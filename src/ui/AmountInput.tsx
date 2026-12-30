@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { centsToInput, parseMoney, simboloMoneda } from '../lib/money';
+import type { CSSProperties } from 'react';
+import { centsToInput, monedaDelante, parseMoney, simboloMoneda } from '../lib/money';
 
 /**
  * Campo de importe: guarda el texto mientras se escribe y entrega céntimos (o null si no es válido).
@@ -27,8 +28,14 @@ export function AmountInput({
   /** Nombre para lectores de pantalla cuando el campo no tiene una etiqueta visible. */
   etiqueta?: string;
 }) {
+  const simbolo = simboloMoneda();
+  const delante = monedaDelante();
   return (
-    <div className="input-wrap">
+    <div
+      className={`input-wrap${delante ? ' con-prefijo' : ''}`}
+      style={delante ? ({ '--prefijo-car': simbolo.length } as CSSProperties) : undefined}
+    >
+      {delante && <span className="prefix">{simbolo}</span>}
       <input
         id={id}
         aria-label={etiqueta}
@@ -44,7 +51,7 @@ export function AmountInput({
           if (permitido.test(v)) onChange(v);
         }}
       />
-      <span className="suffix">{simboloMoneda()}</span>
+      {!delante && <span className="suffix">{simbolo}</span>}
     </div>
   );
 }

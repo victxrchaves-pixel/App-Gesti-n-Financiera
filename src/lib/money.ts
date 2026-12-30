@@ -9,9 +9,27 @@ const MENOS = '−'; // signo menos tipográfico
 const ESPACIO_FINO = ' '; // espacio que no parte la línea antes de "€"
 
 /** Moneda en la que se muestran los importes (Ajustes › Moneda). Por defecto, euros. */
-let monedaActual: { codigo: string; simbolo: string } = {
+let monedaActual: { codigo: string; simbolo: string; delante: boolean } = {
   codigo: config.moneda.codigo,
   simbolo: config.moneda.simbolo,
+  delante: false,
+};
+
+/** Dónde se usa cada moneda, para saber si su símbolo va delante o detrás de la cifra. */
+const PAIS_DE_MONEDA: Record<string, string> = {
+  USD: 'en-US',
+  GBP: 'en-GB',
+  CHF: 'de-CH',
+  CAD: 'en-CA',
+  AUD: 'en-AU',
+  MXN: 'es-MX',
+  ARS: 'es-AR',
+  COP: 'es-CO',
+  CLP: 'es-CL',
+  PEN: 'es-PE',
+  UYU: 'es-UY',
+  DOP: 'es-DO',
+  BRL: 'pt-BR',
 };
 
 /** Símbolo corto de una moneda ISO 4217 («$», «£», «CHF»…), o el propio código si no se conoce. */
@@ -29,13 +47,131 @@ export function simboloDe(codigo: string): string {
   }
 }
 
+/**
+ * Si el símbolo de una moneda va delante de la cifra donde se usa: «$1.234,56», «£20,00», «R$ 5,00».
+ * El euro va detrás, como en España: «1.234,56 €».
+ */
+export function simboloDelante(codigo: string): boolean {
+  if (codigo === 'EUR') return false;
+  try {
+    const partes = new Intl.NumberFormat(PAIS_DE_MONEDA[codigo] ?? 'en', {
+      style: 'currency',
+      currency: codigo,
+    }).formatToParts(1);
+    const simbolo = partes.findIndex((p) => p.type === 'currency');
+    return simbolo >= 0 && simbolo < partes.findIndex((p) => p.type === 'integer');
+  } catch {
+    return false;
+  }
+}
+
+/** Pone el símbolo en su sitio. Delante va pegado («$12»), salvo si lleva letras («CHF 12», «R$ 12»). */
+function conSimbolo(numero: string, simbolo: string, delante: boolean): string {
+  if (!delante) return numero + ESPACIO_FINO + simbolo;
+  return /\p{L}/u.test(simbolo) ? simbolo + ESPACIO_FINO + numero : simbolo + numero;
+}
+
 /** Cambia la moneda de toda la app; se llama al cargar los ajustes. */
 export function establecerMoneda(codigo?: string | null): void {
   const c = codigo && /^[A-Z]{3}$/.test(codigo) ? codigo : config.moneda.codigo;
-  if (c !== monedaActual.codigo) monedaActual = { codigo: c, simbolo: simboloDe(c) };
+  if (c !== monedaActual.codigo) monedaActual = { codigo: c, simbolo: simboloDe(c), delante: simboloDelante(c) };
 }
 export const simboloMoneda = () => monedaActual.simbolo;
 export const codigoMoneda = () => monedaActual.codigo;
+/** Si el símbolo de la moneda elegida va delante de la cifra (también en los campos de importe). */
+export const monedaDelante = () => monedaActual.delante;
+
+/**
+ * Zonas horarias de los países que Neto conoce. La zona dice dónde vive alguien mejor que el idioma:
+ * mucha gente en España tiene el iPhone en inglés de Estados Unidos.
+ */
+const PAIS_DE_ZONA: [RegExp, string][] = [
+  [/^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/, 'ES'],
+  [/^(Europe\/Lisbon|Atlantic\/(Madeira|Azores))$/, 'PT'],
+  [/^Europe\/Paris$/, 'FR'],
+  [/^Europe\/(Berlin|Busingen)$/, 'DE'],
+  [/^Europe\/Rome$/, 'IT'],
+  [/^Europe\/Amsterdam$/, 'NL'],
+  [/^Europe\/Brussels$/, 'BE'],
+  [/^Europe\/Dublin$/, 'IE'],
+  [/^Europe\/Andorra$/, 'AD'],
+  [/^Europe\/London$/, 'GB'],
+  [/^Europe\/Zurich$/, 'CH'],
+  [
+    /^America\/(Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Ojinaga|Mazatlan|Bahia_Banderas|Hermosillo|Tijuana)$/,
+    'MX',
+  ],
+  [/^America\/(Argentina\/.+|Buenos_Aires|Cordoba|Mendoza)$/, 'AR'],
+  [/^America\/Bogota$/, 'CO'],
+  [/^(America\/(Santiago|Punta_Arenas)|Pacific\/Easter)$/, 'CL'],
+  [/^America\/Lima$/, 'PE'],
+  [/^America\/Montevideo$/, 'UY'],
+  [/^(America\/Guayaquil|Pacific\/Galapagos)$/, 'EC'],
+  [/^America\/Santo_Domingo$/, 'DO'],
+  [
+    /^America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Belem|Maceio|Araguaina|Santarem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Eirunepe|Noronha)$/,
+    'BR',
+  ],
+  [
+    /^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Moncton|Glace_Bay|Goose_Bay|Whitehorse|Dawson_Creek|Iqaluit)$/,
+    'CA',
+  ],
+  [
+    /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+|Juneau|Sitka|Nome|Adak|Menominee)|Pacific\/Honolulu)$/,
+    'US',
+  ],
+  [/^Australia\//, 'AU'],
+];
+
+function paisConocido(codigo: string | undefined): string | null {
+  return codigo && codigo !== 'XX' && config.fiscal.paises.some((p) => p.codigo === codigo) ? codigo : null;
+}
+
+/**
+ * El país del dispositivo, si Neto lo conoce: primero por la zona horaria («Europe/Madrid» → «ES») y,
+ * si no, por la región del idioma («es-MX» → «MX»). «es» a secas no dice dónde vive nadie.
+ */
+export function paisDeRegion(
+  zona: string | undefined = zonaDelDispositivo(),
+  idiomas: readonly string[] = idiomasDelDispositivo(),
+): string | null {
+  const porZona = zona ? PAIS_DE_ZONA.find(([patron]) => patron.test(zona))?.[1] : undefined;
+  if (paisConocido(porZona)) return porZona!;
+  for (const idioma of idiomas) {
+    try {
+      const pais = paisConocido(new Intl.Locale(idioma).region);
+      if (pais) return pais;
+    } catch {
+      /* etiqueta de idioma no válida */
+    }
+  }
+  return null;
+}
+
+/** La moneda de la región del dispositivo (p. ej. «es-MX» → «MXN»), o null si no se sabe. */
+export function monedaDeRegion(zona?: string, idiomas?: readonly string[]): string | null {
+  const pais = paisDeRegion(zona, idiomas);
+  return pais ? (config.fiscal.paises.find((p) => p.codigo === pais)?.moneda ?? null) : null;
+}
+
+function zonaDelDispositivo(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+function idiomasDelDispositivo(): string[] {
+  const lista: string[] = [];
+  if (typeof navigator !== 'undefined') lista.push(...(navigator.languages ?? []), navigator.language);
+  try {
+    lista.push(Intl.DateTimeFormat().resolvedOptions().locale);
+  } catch {
+    /* sin Intl */
+  }
+  return lista.filter(Boolean);
+}
 
 function assertCents(cents: number): void {
   if (!Number.isSafeInteger(cents)) {
@@ -56,13 +192,13 @@ function agruparMiles(digitos: string): string {
 export interface FormatOptions {
   /** 'auto': solo el menos; 'siempre': también + en positivos; 'nunca': valor absoluto. */
   signo?: 'auto' | 'siempre' | 'nunca';
-  /** Añadir " €" al final. Por defecto, sí. */
+  /** Añadir el símbolo de la moneda, delante o detrás según la moneda. Por defecto, sí. */
   simbolo?: boolean;
   /** Ocultar los céntimos cuando son ,00 (útil en ejes de gráficos). */
   sinCentimosSiCero?: boolean;
 }
 
-/** 123456 → "1.234,56 €" (con espacio de no separación antes del símbolo de la moneda elegida). */
+/** 123456 → «1.234,56 €», o «$1.234,56» en las monedas que llevan el símbolo delante. */
 export function formatMoney(cents: number, opts: FormatOptions = {}): string {
   assertCents(cents);
   const { signo = 'auto', simbolo = true, sinCentimosSiCero = false } = opts;
@@ -75,7 +211,7 @@ export function formatMoney(cents: number, opts: FormatOptions = {}): string {
     if (cents < 0) prefijo = MENOS;
     else if (signo === 'siempre' && cents > 0) prefijo = '+';
   }
-  return `${prefijo}${numero}${simbolo ? ESPACIO_FINO + monedaActual.simbolo : ''}`;
+  return prefijo + (simbolo ? conSimbolo(numero, monedaActual.simbolo, monedaActual.delante) : numero);
 }
 
 /** Texto para un campo de formulario: 123456 → "1234,56" (sin miles ni símbolo). */
@@ -189,4 +325,23 @@ export function formatEuros(valor: number, maxDecimales = 2): string {
 export function formatPrecio(valor: number): string {
   const abs = Math.abs(valor);
   return formatEuros(valor, abs >= 100 ? 2 : abs >= 1 ? 4 : 6);
+}
+
+/**
+ * Un importe en una moneda cualquiera (p. ej. la del App Store), con la coma y los puntos de Neto
+ * y el símbolo en su sitio: «83,88 €», «$83,88». null si la moneda no se reconoce.
+ */
+export function formatImporteEn(importe: number, codigo: string): string | null {
+  try {
+    const { maximumFractionDigits = 2 } = new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency: codigo,
+    }).resolvedOptions();
+    const negativo = importe < 0;
+    const [entera, decimales] = Math.abs(importe).toFixed(maximumFractionDigits).split('.');
+    const numero = agruparMiles(entera) + (decimales ? config.moneda.separadorDecimales + decimales : '');
+    return (negativo ? MENOS : '') + conSimbolo(numero, simboloDe(codigo), simboloDelante(codigo));
+  } catch {
+    return null;
+  }
 }
