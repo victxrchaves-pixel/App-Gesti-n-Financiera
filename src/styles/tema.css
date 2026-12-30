@@ -1154,3 +1154,142 @@ a:not([class]) {
 .chips.subcategorias {
   margin-top: 10px;
 }
+
+/* Detalle de una categoría en Presupuestos: los límites de sus subcategorías, antes de los gastos. */
+.presu-subs {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 14px;
+}
+.presu-sub {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.presu-sub:active {
+  background: var(--hoja-relleno, rgb(0 0 0 / 0.04));
+}
+.presu-sub-main {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+.presu-sub-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+.presu-sub-fila b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.presu-sub-fila span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.field-optional {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+/* Informes · En qué se va: categorías que se despliegan en subcategorías. */
+.informe-categorias .list-row:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.informe-flecha {
+  display: grid;
+  color: var(--text-2);
+  transition: transform 180ms var(--ease-out, ease-out);
+}
+.informe-flecha.abierta {
+  transform: rotate(180deg);
+}
+.informe-subcategorias {
+  display: grid;
+  gap: 10px;
+  padding: 2px 16px 14px 66px;
+}
+.informe-subcategoria {
+  display: grid;
+  grid-template-columns: 28px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.informe-sub-pct {
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.informe-sub-cifra {
+  min-width: 84px;
+  white-space: nowrap;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .informe-flecha {
+    transition: none;
+  }
+}
+
+/* Fichas de presupuesto: barra de lo gastado frente al límite, con lo que llevas y el porcentaje debajo. */
+.presu-ficha .presu-ficha-barra {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(17 17 19 / 0.12);
+}
+.presu-ficha .presu-ficha-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(17 17 19 / 0.72);
+  transform-origin: left center;
+  animation: presu-barra 520ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+/* Pasado del límite: la barra llena y en el tono de gasto, para que se vea sin leer la cifra. */
+.presu-ficha .presu-ficha-barra.superada > span {
+  background: #b42318;
+}
+.presu-ficha .presu-ficha-pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  color: rgb(17 17 19 / 0.6);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes presu-barra {
+  from {
+    transform: scaleX(0.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presu-ficha .presu-ficha-barra > span {
+    animation: none;
+  }
+}

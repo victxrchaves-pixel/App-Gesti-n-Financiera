@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { db } from '../db/db';
 import { usePlanMes, usePresupuestos, useMovimientos, useCuentas } from '../db/hooks';
 import { addMonths, monthKey, monthLabel, todayISO } from '../lib/dates';
-import { gastosPresupuesto, resumenPresupuestos } from '../lib/budgets';
+import { clavePresupuesto, gastosPresupuesto, resumenPresupuestos } from '../lib/budgets';
+import { aspectoPresupuesto } from '../lib/subcategorias';
 import { formatMoney } from '../lib/money';
 import { Modal, useToast } from './Modal';
 import { Icon } from './Icon';
@@ -57,16 +58,21 @@ export function BudgetReview({ mes = monthKey(todayISO()) }: { mes?: string }) {
               </div>
             </div>
             <dl className="finance-breakdown">
-              {resumen.filas.map((p) => (
+              {[...resumen.filas, ...resumen.subfilas].map((p) => (
                 <div key={p.id}>
                   <dt>
-                    {cats.find((c) => c.id === p.categoriaId)?.nombre ?? 'Categoría'}
+                    {
+                      aspectoPresupuesto(
+                        p,
+                        cats.find((c) => c.id === p.categoriaId),
+                      ).nombre
+                    }
                     <small>
                       Gastado {formatMoney(p.gastado)} · límite {formatMoney(p.limite)}
                     </small>
                   </dt>
                   <dd>
-                    {formatMoney(actuales.find((a) => a.categoriaId === p.categoriaId)?.limite ?? 0)}
+                    {formatMoney(actuales.find((a) => clavePresupuesto(a) === clavePresupuesto(p))?.limite ?? 0)}
                     <small>Límite actual</small>
                   </dd>
                 </div>

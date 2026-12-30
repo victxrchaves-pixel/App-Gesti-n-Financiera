@@ -1,6 +1,7 @@
 import { config } from '../config/neto.config';
 import type { Categoria, Cuenta, Factura, Movimiento, PagoFijo, PreferenciasAvisos, Presupuesto } from '../db/types';
-import { gastosPresupuesto, resumenPresupuestos } from './budgets';
+import { clavePresupuesto, gastosPresupuesto, resumenPresupuestos } from './budgets';
+import { aspectoPresupuesto } from './subcategorias';
 import { addDays, monthKey } from './dates';
 import { pendienteFactura } from './facturas';
 import { formatMoney } from './money';
@@ -120,20 +121,23 @@ export function calcularAvisos(d: DatosAvisos): Aviso[] {
     const delMes = d.presupuestos.filter((x) => x.mes === mes && x.limite > 0);
     if (delMes.length) {
       const gastos = gastosPresupuesto(d.movimientos, d.cuentas, mes, d.hoy);
-      const nombres = new Map(d.categorias.map((c) => [c.id, c.nombre]));
-      for (const f of resumenPresupuestos(delMes, gastos).filas) {
+      const cats = new Map(d.categorias.map((c) => [c.id, c]));
+      const r = resumenPresupuestos(delMes, gastos);
+      for (const f of [...r.filas, ...r.subfilas]) {
         const pct = (f.gastado / f.limite) * 100;
-        const nombre = nombres.get(f.categoriaId) ?? 'una categoría';
+        const nombre = cats.has(f.categoriaId)
+          ? aspectoPresupuesto(f, cats.get(f.categoriaId)).nombre
+          : 'una categoría';
         if (f.gastado > f.limite)
           avisos.push({
-            clave: `presupuesto:${f.categoriaId}:${mes}:superado`,
+            clave: `presupuesto:${clavePresupuesto(f)}:${mes}:superado`,
             fecha: d.ahora,
             titulo: `Te has pasado en ${nombre}`,
             cuerpo: `${formatMoney(f.gastado - f.limite)} por encima del límite de este mes.`,
           });
         else if (pct >= config.presupuestos.avisoPorcentaje)
           avisos.push({
-            clave: `presupuesto:${f.categoriaId}:${mes}:cerca`,
+            clave: `presupuesto:${clavePresupuesto(f)}:${mes}:cerca`,
             fecha: d.ahora,
             titulo: `${nombre}: llevas el ${Math.floor(pct)} % del presupuesto`,
             cuerpo: `Te quedan ${formatMoney(f.limite - f.gastado)} hasta fin de mes.`,

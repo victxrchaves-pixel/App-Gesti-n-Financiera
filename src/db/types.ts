@@ -319,6 +319,8 @@ export interface Presupuesto {
   id: string;
   mes: string;
   categoriaId: string;
+  /** Si lo lleva, el límite es solo de esa subcategoría («Comida › Café»). */
+  subcategoriaId?: string;
   limite: number;
 }
 

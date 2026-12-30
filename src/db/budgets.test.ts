@@ -183,3 +183,55 @@ describe('presupuestos mensuales', () => {
     await nueva.delete();
   });
 });
+
+describe('presupuestos por subcategoría', () => {
+  const cafe = (importe: number) => ({ ...gasto(personal, comida, importe), subcategoriaId: 'cafe' });
+  it('un límite de Café va dentro del de Comida y no se suma dos veces', async () => {
+    await guardarPresupuesto({ mes, categoriaId: comida, limite: 30000 }, undefined, d);
+    await guardarPresupuesto({ mes, categoriaId: comida, subcategoriaId: 'cafe', limite: 3000 }, undefined, d);
+    await crearMovimiento(cafe(450), d);
+    await crearMovimiento({ ...gasto(personal, comida, 5000), subcategoriaId: 'supermercado' }, d);
+    const r = await resumen();
+    expect(r.filas).toHaveLength(1);
+    expect(r.filas[0].gastado).toBe(5450);
+    expect(r.subfilas).toMatchObject([{ subcategoriaId: 'cafe', gastado: 450, limite: 3000 }]);
+    expect(r.limite).toBe(30000);
+    expect(r.sinPresupuesto).toBe(0);
+  });
+  it('sin límite de la categoría, el de la subcategoría cuenta solo y el resto queda sin presupuesto', async () => {
+    await guardarPresupuesto({ mes, categoriaId: comida, subcategoriaId: 'cafe', limite: 3000 }, undefined, d);
+    await crearMovimiento(cafe(450), d);
+    await crearMovimiento(gasto(personal, comida, 2000), d);
+    const r = await resumen();
+    expect(r.filas).toMatchObject([{ subcategoriaId: 'cafe', gastado: 450 }]);
+    expect(r.subfilas).toHaveLength(0);
+    expect(r.limite).toBe(3000);
+    expect(r.sinPresupuesto).toBe(2000);
+  });
+  it('evita duplicados por subcategoría, rechaza subcategorías ajenas y copia el mes completo', async () => {
+    await guardarPresupuesto({ mes, categoriaId: comida, limite: 30000 }, undefined, d);
+    await guardarPresupuesto({ mes, categoriaId: comida, subcategoriaId: 'cafe', limite: 3000 }, undefined, d);
+    await expect(
+      guardarPresupuesto({ mes, categoriaId: comida, subcategoriaId: 'cafe', limite: 2000 }, undefined, d),
+    ).rejects.toThrow(/subcategoría ya tiene/);
+    await expect(
+      guardarPresupuesto({ mes, categoriaId: comida, subcategoriaId: 'gasolina', limite: 2000 }, undefined, d),
+    ).rejects.toThrow(/ya no existe/);
+    expect(await copiarPresupuestos(mes, '2026-12', d)).toBe(2);
+    expect(await copiarPresupuestos(mes, '2026-12', d)).toBe(0);
+  });
+  it('al borrar la categoría, sus límites de subcategoría se van con ella', async () => {
+    await guardarPresupuesto({ mes, categoriaId: comida, subcategoriaId: 'cafe', limite: 3000 }, undefined, d);
+    await guardarPresupuesto({ mes, categoriaId: ocio, limite: 5000 }, undefined, d);
+    await borrarCategoria(comida, ocio, d);
+    const quedan = await d.presupuestos.toArray();
+    expect(quedan).toHaveLength(1);
+    expect(quedan[0]).toMatchObject({ categoriaId: ocio, limite: 5000 });
+  });
+  it('la copia de seguridad conserva los límites de subcategoría', async () => {
+    await guardarPresupuesto({ mes, categoriaId: comida, limite: 30000 }, undefined, d);
+    await guardarPresupuesto({ mes, categoriaId: comida, subcategoriaId: 'cafe', limite: 3000 }, undefined, d);
+    const copia = await crearCopia(d);
+    expect(validarCopia(copia).ok).toBe(true);
+  });
+});

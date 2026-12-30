@@ -306,7 +306,14 @@ export async function borrarCategoria(id: string, destinoId?: string, d: NetoDB 
     const destino = destinoId ?? porDefecto.id;
     if (!hermanas.some((c) => c.id === destino)) throw new Error('Elige otra categoría del mismo tipo.');
     for (const p of await d.presupuestos.where('categoriaId').equals(id).toArray()) {
-      const receptor = await d.presupuestos.where('[mes+categoriaId]').equals([p.mes, destino]).first();
+      // Las subcategorías son de la categoría que se borra: sus límites se van con ella.
+      if (p.subcategoriaId) {
+        await d.presupuestos.delete(p.id);
+        continue;
+      }
+      const receptor = (await d.presupuestos.where('[mes+categoriaId]').equals([p.mes, destino]).toArray()).find(
+        (r) => !r.subcategoriaId,
+      );
       if (receptor) {
         const limite = receptor.limite + p.limite;
         if (!Number.isSafeInteger(limite)) throw new Error('El presupuesto combinado supera el importe permitido.');

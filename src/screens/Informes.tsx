@@ -11,9 +11,12 @@ import { formatMoney } from '../lib/money';
 import { useEsMovil } from '../ui/hoja';
 import { Cifra } from '../ui/Panel';
 import { CapsulasMes } from '../ui/CapsulasMes';
+import { InformeCategorias } from '../ui/InformeCategorias';
+import { useCategoriasEspacio } from '../ui/Espacio';
 export function Informes({ negocio = false }: { negocio?: boolean }) {
   const [periodo, setPeriodo] = useState<string>(config.inicio.periodoInicial);
-  const [vista, setVista] = useState<'evolucion' | 'meses' | 'prevision'>('evolucion');
+  const [vista, setVista] = useState<'evolucion' | 'categorias' | 'meses' | 'prevision'>('evolucion');
+  const categorias = useCategoriasEspacio();
   const esMovil = useEsMovil();
   const meses = Number(periodo),
     mes = monthKey(useHoy()),
@@ -137,6 +140,14 @@ export function Informes({ negocio = false }: { negocio?: boolean }) {
       })}
     </div>
   );
+  const porCategoria = !negocio && (
+    <InformeCategorias
+      movimientos={movimientos}
+      cuentas={cuentas}
+      categorias={categorias}
+      meses={lastMonths(mes, meses)}
+    />
+  );
   if (esMovil)
     return (
       <>
@@ -147,6 +158,7 @@ export function Informes({ negocio = false }: { negocio?: boolean }) {
           <Segmented
             opciones={[
               { valor: 'evolucion', texto: 'Evolución' },
+              ...(negocio ? [] : [{ valor: 'categorias' as const, texto: 'Categorías' }]),
               { valor: 'meses', texto: 'Por mes' },
               { valor: 'prevision', texto: 'Previsión' },
             ]}
@@ -156,6 +168,7 @@ export function Informes({ negocio = false }: { negocio?: boolean }) {
             etiqueta="Ver"
           />
           {vista === 'evolucion' && evolucion}
+          {vista === 'categorias' && porCategoria}
           {vista === 'prevision' && <Prevision negocio={negocio} />}
           {vista === 'meses' && porMes}
         </section>
@@ -182,6 +195,14 @@ export function Informes({ negocio = false }: { negocio?: boolean }) {
             </h2>
             {evolucion}
           </section>
+          {porCategoria && (
+            <section className="cuentas-hoja" aria-labelledby="informes-categorias-titulo">
+              <h2 className="card-title informes-meses-titulo" id="informes-categorias-titulo">
+                En qué se va
+              </h2>
+              {porCategoria}
+            </section>
+          )}
           <section className="cuentas-hoja" aria-labelledby="informes-meses-titulo">
             <h2 className="card-title informes-meses-titulo" id="informes-meses-titulo">
               Por mes

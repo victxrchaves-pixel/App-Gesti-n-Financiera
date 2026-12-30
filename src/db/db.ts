@@ -119,6 +119,9 @@ export class NetoDB extends Dexie {
     this.version(10).stores({ clientes: 'id, nombre', facturas: 'id, fecha, clienteId, &numero' });
     this.version(11).stores({ gastosNegocio: 'id, fecha, categoria' });
     this.version(12).stores({ papelera: 'id,borrado' });
+    // Una categoría puede tener su límite y otros de sus subcategorías en el mismo mes: la unicidad
+    // (mes, categoría, subcategoría) la comprueba guardarPresupuesto.
+    this.version(13).stores({ presupuestos: 'id, mes, categoriaId, [mes+categoriaId]' });
   }
 }
 

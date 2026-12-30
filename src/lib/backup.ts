@@ -420,7 +420,7 @@ export function validarCopia(entrada: unknown): ResultadoValidacion {
   for (const p of datos.presupuestos as Presupuesto[]) {
     const error = validarPresupuesto(p);
     if (error) return { ok: false, error: `Presupuesto no válido: ${error}` };
-    const clave = JSON.stringify([p.mes, p.categoriaId]);
+    const clave = JSON.stringify([p.mes, p.categoriaId, p.subcategoriaId ?? '']);
     if (claves.has(clave)) return { ok: false, error: 'Hay presupuestos duplicados para la misma categoría y mes.' };
     claves.add(clave);
     if (!(datos.categorias as Record<string, unknown>[]).some((c) => c.id === p.categoriaId && c.tipo === 'gasto'))

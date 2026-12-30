@@ -10,6 +10,8 @@ export function mesValido(mes: string) {
 export function validarPresupuesto(p: Omit<Presupuesto, 'id'>): string | null {
   if (typeof p.mes !== 'string' || !mesValido(p.mes)) return 'Elige un mes válido.';
   if (typeof p.categoriaId !== 'string' || !p.categoriaId.trim()) return 'Elige una categoría de gasto.';
+  if (p.subcategoriaId != null && (typeof p.subcategoriaId !== 'string' || !p.subcategoriaId))
+    return 'La subcategoría no es válida.';
   if (!Number.isSafeInteger(p.limite) || p.limite <= 0)
     return 'El límite debe ser mayor que 0 y estar expresado en céntimos válidos.';
   if (p.color != null && !esColor(p.color)) return 'El color del presupuesto no es válido.';
@@ -33,18 +35,34 @@ export function estadoPresupuesto(gastado: number, limite: number) {
   if ((gastado / limite) * 100 >= config.presupuestos.avisoPorcentaje) return 'Cerca del límite';
   return 'Dentro del límite';
 }
+/** Clave de un presupuesto dentro de su mes: la categoría y, si la lleva, la subcategoría. */
+export function clavePresupuesto(p: Pick<Presupuesto, 'categoriaId' | 'subcategoriaId'>) {
+  return p.subcategoriaId ? `${p.categoriaId}|${p.subcategoriaId}` : p.categoriaId;
+}
+
+/**
+ * Resumen del mes. Un límite de subcategoría («Comida › Café») cuenta su parte de los gastos; si su
+ * categoría también tiene límite, va dentro de él (en `subfilas`) y no se suma otra vez al total.
+ */
 export function resumenPresupuestos(presupuestos: Presupuesto[], gastos: Movimiento[]) {
-  const categorias = new Set(presupuestos.map((p) => p.categoriaId));
-  const porCategoria = new Map<string, number>();
+  const conLimite = new Set(presupuestos.filter((p) => !p.subcategoriaId).map((p) => p.categoriaId));
+  const dentro = (p: Presupuesto) => !!p.subcategoriaId && conLimite.has(p.categoriaId);
+  const sueltas = new Set(presupuestos.filter((p) => p.subcategoriaId && !dentro(p)).map(clavePresupuesto));
+  const porClave = new Map<string, number>();
   let sinPresupuesto = 0;
   for (const g of gastos) {
-    if (!g.categoriaId || !categorias.has(g.categoriaId)) sinPresupuesto += g.importe;
-    if (g.categoriaId) porCategoria.set(g.categoriaId, (porCategoria.get(g.categoriaId) ?? 0) + g.importe);
+    const claveSub = g.subcategoriaId ? `${g.categoriaId}|${g.subcategoriaId}` : null;
+    if (!g.categoriaId || (!conLimite.has(g.categoriaId) && !(claveSub && sueltas.has(claveSub))))
+      sinPresupuesto += g.importe;
+    if (g.categoriaId) porClave.set(g.categoriaId, (porClave.get(g.categoriaId) ?? 0) + g.importe);
+    if (claveSub) porClave.set(claveSub, (porClave.get(claveSub) ?? 0) + g.importe);
   }
-  const filas = presupuestos.map((p) => ({ ...p, gastado: porCategoria.get(p.categoriaId) ?? 0 }));
-  const limite = presupuestos.reduce((s, p) => s + p.limite, 0);
+  const todas = presupuestos.map((p) => ({ ...p, gastado: porClave.get(clavePresupuesto(p)) ?? 0 }));
+  const filas = todas.filter((p) => !dentro(p));
+  const subfilas = todas.filter(dentro);
+  const limite = filas.reduce((s, p) => s + p.limite, 0);
   const gastado = filas.reduce((s, p) => s + p.gastado, 0);
-  return { filas, limite, gastado, restante: limite - gastado, sinPresupuesto };
+  return { filas, subfilas, limite, gastado, restante: limite - gastado, sinPresupuesto };
 }
 export function seriePresupuesto(gastos: Movimiento[], mes: string, hoy: string) {
   const [y, m] = mes.split('-').map(Number);

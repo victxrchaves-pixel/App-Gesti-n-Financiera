@@ -1,9 +1,9 @@
+import { aspectoPresupuesto } from '../lib/subcategorias';
 import { useMemo, useState } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
 import { useCuentas, useMapaCategorias, useMovimientos, usePresupuestos } from '../db/hooks';
 import { estadoPresupuesto, gastosPresupuesto, resumenPresupuestos } from '../lib/budgets';
 import { monthLabel, todayISO } from '../lib/dates';
-import { iconoCategoria } from '../lib/iconos';
 import { formatMoney } from '../lib/money';
 import { CategoryIcon } from './CategoryIcon';
 import { Icon } from './Icon';
@@ -92,20 +92,26 @@ export function HomeBudgets({ mes }: { mes: string }) {
       <div className="home-budgets-list">
         {filas.slice(0, MAX_SOBRES_INICIO).map((f) => {
           const cat = categorias.get(f.categoriaId);
+          const aspecto = aspectoPresupuesto(f, cat);
           const color = f.color ?? colorCategoria(cat?.color);
           const estado = estadoPresupuesto(f.gastado, f.limite);
           const pct = Math.round((Math.max(0, f.gastado) / f.limite) * 100);
           return (
             <a className="home-budget" href="#/presupuestos" key={f.id}>
-              <CategoryIcon icono={cat ? iconoCategoria(cat) : 'otros'} color={colorCategoria(color)} size={38} />
+              <CategoryIcon icono={aspecto.icono} color={colorCategoria(color)} size={38} />
               <span className="home-budget-main">
                 <span className="home-budget-top">
-                  <b>{cat?.nombre ?? 'Categoría eliminada'}</b>
+                  <b>{aspecto.nombre}</b>
                   <span className={estado === 'Superado' ? 'expense-text' : 'muted'}>
                     {formatMoney(Math.max(0, f.gastado))} de {formatMoney(f.limite)}
                   </span>
                 </span>
-                <Progress valor={f.gastado} total={f.limite} etiqueta={`Presupuesto de ${cat?.nombre}`} color={color} />
+                <Progress
+                  valor={f.gastado}
+                  total={f.limite}
+                  etiqueta={`Presupuesto de ${aspecto.nombre}`}
+                  color={color}
+                />
                 <span className="home-budget-state">
                   {pct} % · {estado}
                 </span>

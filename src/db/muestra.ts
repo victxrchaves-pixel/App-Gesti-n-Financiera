@@ -25,6 +25,10 @@ export async function muestra() {
       const c = await db.categorias.filter((c) => c.nombre === nombre && c.tipo === 'gasto').first();
       if (c) await guardarPresupuesto({ categoriaId: c.id, mes: hoy.slice(0, 7), limite });
     }
+    // Un límite solo para el café, dentro del de Comida.
+    const comida = await db.categorias.filter((c) => c.nombre === 'Comida' && c.tipo === 'gasto').first();
+    if (comida)
+      await guardarPresupuesto({ categoriaId: comida.id, subcategoriaId: 'cafe', mes: hoy.slice(0, 7), limite: 3000 });
     for (const [nombre, objetivo, inicial, mensual] of [
       ['Viaje a Japón', 300000, 180000, 20000],
       ['Coche', 1500000, 500000, 35000],

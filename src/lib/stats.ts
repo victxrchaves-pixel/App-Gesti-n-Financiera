@@ -126,6 +126,40 @@ export function gastoPorCategoria(
     .sort((a, b) => b.importe - a.importe);
 }
 
+export interface GastoCategoriaDetalle extends GastoCategoria {
+  /** Reparto dentro de la categoría; `undefined` agrupa lo que no lleva subcategoría. */
+  subcategorias: { subcategoriaId: string | undefined; importe: number }[];
+}
+
+/** Gasto de varios meses por categoría y, dentro de cada una, por subcategoría; de mayor a menor. */
+export function gastoPorSubcategoria(
+  movimientos: Movimiento[],
+  cuentas: Cuenta[],
+  meses: string[],
+  ambito: Ambito = 'personal',
+): GastoCategoriaDetalle[] {
+  const ambitoDe = indiceAmbitos(cuentas);
+  const enPeriodo = new Set(meses);
+  const acc = new Map<string | undefined, Map<string | undefined, number>>();
+  for (const m of desglosarGastos(movimientos).filter((m) => m.fecha <= todayISO())) {
+    if (!enPeriodo.has(monthKey(m.fecha)) || ambitoDe(m.cuentaId) !== ambito) continue;
+    const subs = acc.get(m.categoriaId) ?? new Map<string | undefined, number>();
+    subs.set(m.subcategoriaId, (subs.get(m.subcategoriaId) ?? 0) + m.importe);
+    acc.set(m.categoriaId, subs);
+  }
+  return [...acc.entries()]
+    .map(([categoriaId, subs]) => ({
+      categoriaId,
+      importe: [...subs.values()].reduce((s, v) => s + v, 0),
+      subcategorias: [...subs.entries()]
+        .map(([subcategoriaId, importe]) => ({ subcategoriaId, importe }))
+        .filter((x) => x.importe > 0)
+        .sort((a, b) => (a.subcategoriaId ? 0 : 1) - (b.subcategoriaId ? 0 : 1) || b.importe - a.importe),
+    }))
+    .filter((p) => p.importe > 0)
+    .sort((a, b) => b.importe - a.importe);
+}
+
 /** Ordena por fecha descendente; a igual fecha, por hora de creación y, si coincide, por identificador. */
 export function ordenarMovimientos(movimientos: Movimiento[]): Movimiento[] {
   return [...movimientos].sort((a, b) =>

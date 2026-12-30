@@ -7,7 +7,8 @@ import { useRef, useState } from 'react';
 import { useCuentas, useMovimientos, usePresupuestos } from '../db/hooks';
 import type { Categoria, Movimiento, Presupuesto } from '../db/types';
 import { asegurarPlanMes, borrarPresupuesto, copiarPresupuestos, guardarPresupuesto } from '../db/budgets';
-import { estadoPresupuesto, gastosPresupuesto, mesValido, resumenPresupuestos } from '../lib/budgets';
+import { clavePresupuesto, estadoPresupuesto, gastosPresupuesto, mesValido, resumenPresupuestos } from '../lib/budgets';
+import { aspectoPresupuesto, subcategoriaDe, subcategoriasDe } from '../lib/subcategorias';
 import { addMonths, monthKey, monthLabel, todayISO } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { colorCategoria, config } from '../config/neto.config';
@@ -33,15 +34,24 @@ function Formulario({
   categorias,
   actual,
   inicialCategoria,
+  inicialSubcategoria,
+  existentes,
   cerrar,
 }: {
   mes: string;
   categorias: Categoria[];
   actual?: Presupuesto;
   inicialCategoria?: string;
+  inicialSubcategoria?: string;
+  existentes: Presupuesto[];
   cerrar: () => void;
 }) {
   const [categoriaId, setCategoriaId] = useState(actual?.categoriaId ?? inicialCategoria ?? categorias[0]?.id ?? '');
+  const [subcategoriaId, setSubcategoriaId] = useState(actual?.subcategoriaId ?? inicialSubcategoria ?? '');
+  const categoria = categorias.find((c) => c.id === categoriaId);
+  const subcategorias = subcategoriasDe(categoria);
+  const ocupado = (sub: string) =>
+    existentes.some((p) => p.id !== actual?.id && p.categoriaId === categoriaId && (p.subcategoriaId ?? '') === sub);
   const importe = useAmountField(actual?.limite);
   const [nueva, setNueva] = useState('');
   const [color, setColor] = useState<string | null>(actual?.color ?? null);
@@ -69,7 +79,16 @@ function Formulario({
                 id = existente?.id ?? (await crearCategoria(nueva.trim(), 'gasto', '#707070'));
               }
               await asegurarPlanMes(mes);
-              await guardarPresupuesto({ mes, categoriaId: id, limite: importe.cents ?? 0, color }, actual?.id);
+              await guardarPresupuesto(
+                {
+                  mes,
+                  categoriaId: id,
+                  subcategoriaId: id === categoriaId && subcategoriaId ? subcategoriaId : undefined,
+                  limite: importe.cents ?? 0,
+                  color,
+                },
+                actual?.id,
+              );
             });
             avisar('Presupuesto guardado');
             cerrar();
@@ -89,7 +108,10 @@ function Formulario({
             id="budget-category"
             className="select"
             value={categoriaId}
-            onChange={(e) => setCategoriaId(e.target.value)}
+            onChange={(e) => {
+              setCategoriaId(e.target.value);
+              setSubcategoriaId('');
+            }}
             required
             data-autofocus
           >
@@ -101,6 +123,35 @@ function Formulario({
             <option value="__new">Otra categoría…</option>
           </select>
         </div>
+        {subcategorias.length > 0 && (
+          <div className="field">
+            <label className="field-label" htmlFor="budget-subcategory">
+              Subcategoría <span className="field-optional">(opcional)</span>
+            </label>
+            <select
+              id="budget-subcategory"
+              className="select"
+              value={subcategoriaId}
+              onChange={(e) => setSubcategoriaId(e.target.value)}
+            >
+              <option value="" disabled={ocupado('')}>
+                Toda la categoría{ocupado('') ? ' (ya tiene límite)' : ''}
+              </option>
+              {subcategorias.map((sub) => (
+                <option key={sub.id} value={sub.id} disabled={ocupado(sub.id)}>
+                  {sub.nombre}
+                  {ocupado(sub.id) ? ' (ya tiene límite)' : ''}
+                </option>
+              ))}
+            </select>
+            {subcategoriaId && (
+              <span className="field-hint">
+                Solo cuentan los gastos de {subcategoriaDe(categoria, subcategoriaId)?.nombre}. Si {categoria?.nombre}{' '}
+                también tiene límite, este va dentro de él y no se suma dos veces.
+              </span>
+            )}
+          </div>
+        )}
         {categoriaId === '__new' && (
           <div className="field">
             <label className="field-label" htmlFor="budget-new">
@@ -191,7 +242,9 @@ function PlanMes({ mes }: { mes: string }) {
   const presupuestos = usePresupuestos(mes).filter((p) => p.mes === mes);
   const anterior = addMonths(mes, -1);
   const previos = usePresupuestos(anterior).filter((p) => p.mes === anterior);
-  const [form, setForm] = useState<{ actual?: Presupuesto; categoriaId?: string } | null>(null);
+  const [form, setForm] = useState<{ actual?: Presupuesto; categoriaId?: string; subcategoriaId?: string } | null>(
+    null,
+  );
   const [porPorcentajes, setPorPorcentajes] = useState(false);
   const [detalle, setDetalle] = useState<string | null>(null);
   const [movimiento, setMovimiento] = useState<{ actual?: Movimiento } | null>(null);
@@ -209,21 +262,34 @@ function PlanMes({ mes }: { mes: string }) {
   const resumen = resumenPresupuestos(presupuestos, gastos);
   const mapa = new Map(categorias.map((c) => [c.id, c]));
   const mapaCuentas = new Map(cuentas.map((c) => [c.id, c]));
-  const disponibles = categorias.filter((c) => c.tipo === 'gasto' && !presupuestos.some((p) => p.categoriaId === c.id));
+  const conLimite = new Set(presupuestos.filter((p) => !p.subcategoriaId).map((p) => p.categoriaId));
+  const disponibles = categorias.filter((c) => c.tipo === 'gasto' && !conLimite.has(c.id));
+  // Todas: una categoría con límite aún admite límites para sus subcategorías.
   const categoriasForm = categorias.filter(
-    (c) => c.tipo === 'gasto' && (c.id === form?.actual?.categoriaId || disponibles.some((d) => d.id === c.id)),
+    (c) =>
+      c.tipo === 'gasto' && (c.id === form?.actual?.categoriaId || !conLimite.has(c.id) || subcategoriasDe(c).length),
   );
-  if (form?.categoriaId)
-    categoriasForm.sort((a, b) => Number(b.id === form.categoriaId) - Number(a.id === form.categoriaId));
-  const cubiertos = new Set(presupuestos.map((p) => p.categoriaId));
-  const avisos = resumen.filas.filter((p) => (p.gastado / p.limite) * 100 >= config.presupuestos.avisoPorcentaje);
+  const primera = form?.categoriaId ?? disponibles[0]?.id;
+  if (primera) categoriasForm.sort((a, b) => Number(b.id === primera) - Number(a.id === primera));
+  const cubiertos = new Set(presupuestos.map(clavePresupuesto));
+  const avisos = [...resumen.filas, ...resumen.subfilas].filter(
+    (p) => (p.gastado / p.limite) * 100 >= config.presupuestos.avisoPorcentaje,
+  );
   const sinLimite = new Map<string, number>();
   for (const g of gastos)
-    if (!g.categoriaId || !cubiertos.has(g.categoriaId))
+    if (
+      !g.categoriaId ||
+      (!conLimite.has(g.categoriaId) && !(g.subcategoriaId && cubiertos.has(`${g.categoriaId}|${g.subcategoriaId}`)))
+    )
       sinLimite.set(g.categoriaId ?? '', (sinLimite.get(g.categoriaId ?? '') ?? 0) + g.importe);
+  // El detalle es de una categoría («id») o de una subcategoría («id|sub»).
+  const [detalleCat, detalleSub] = (detalle ?? '').split('|');
   const movimientosDetalle = gastos
-    .filter((g) => (g.categoriaId ?? '') === detalle)
+    .filter((g) => (g.categoriaId ?? '') === detalleCat && (!detalleSub || g.subcategoriaId === detalleSub))
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const nombreDetalle = detalleSub
+    ? (subcategoriaDe(mapa.get(detalleCat), detalleSub)?.nombre ?? 'Subcategoría')
+    : (mapa.get(detalleCat)?.nombre ?? 'Sin categoría');
   const ordenadas = [...resumen.filas].sort(
     (a, b) => (mapa.get(a.categoriaId)?.orden ?? 0) - (mapa.get(b.categoriaId)?.orden ?? 0),
   );
@@ -231,12 +297,12 @@ function PlanMes({ mes }: { mes: string }) {
     <RuedaPresupuestos
       porciones={ordenadas.map((p) => {
         const cat = mapa.get(p.categoriaId);
-        const nombre = cat?.nombre ?? 'Categoría';
+        const { nombre, icono } = aspectoPresupuesto(p, cat);
         return {
           id: p.id,
-          categoriaId: p.categoriaId,
+          categoriaId: clavePresupuesto(p),
           nombre,
-          icono: iconoCategoria(cat ?? { nombre, tipo: 'gasto' }),
+          icono,
           color: colorCategoria(p.color ?? cat?.color),
           gastado: p.gastado,
           limite: p.limite,
@@ -270,7 +336,7 @@ function PlanMes({ mes }: { mes: string }) {
             <span className="field-hint">Tus límites se repiten cada mes. Puedes ajustarlos cuando quieras.</span>
             <div>
               {/* Solo aparece cuando hay algo que copiar: un botón apagado parecía roto. */}
-              {previos.some((p) => !cubiertos.has(p.categoriaId)) && (
+              {previos.some((p) => !cubiertos.has(clavePresupuesto(p))) && (
                 <button
                   className="btn btn-secondary"
                   disabled={busy}
@@ -340,7 +406,7 @@ function PlanMes({ mes }: { mes: string }) {
                   {avisos
                     .map(
                       (p) =>
-                        `${mapa.get(p.categoriaId)?.nombre ?? 'Categoría'}: ${estadoPresupuesto(p.gastado, p.limite).toLowerCase()}`,
+                        `${aspectoPresupuesto(p, mapa.get(p.categoriaId)).nombre}: ${estadoPresupuesto(p.gastado, p.limite).toLowerCase()}`,
                     )
                     .join(' · ')}
                   .
@@ -382,7 +448,7 @@ function PlanMes({ mes }: { mes: string }) {
                         .sort((a, b) => (mapa.get(a.categoriaId)?.orden ?? 0) - (mapa.get(b.categoriaId)?.orden ?? 0))
                         .map((p) => {
                           const cat = mapa.get(p.categoriaId);
-                          const nombre = cat?.nombre ?? 'Categoría';
+                          const { nombre, icono, deCategoria } = aspectoPresupuesto(p, cat);
                           const restante = p.limite - p.gastado;
                           const pct = (p.gastado / p.limite) * 100;
                           return (
@@ -391,19 +457,35 @@ function PlanMes({ mes }: { mes: string }) {
                               className="presu-ficha"
                               key={p.id}
                               style={{ '--ficha': colorCategoria(p.color ?? cat?.color) } as CSSProperties}
-                              onClick={() => setDetalle(p.categoriaId)}
-                              aria-label={`${nombre}: ${restante < 0 ? `${formatMoney(-restante)} por encima del límite` : `quedan ${formatMoney(restante)} de ${formatMoney(p.limite)}`}. Ver gastos`}
+                              onClick={() => setDetalle(clavePresupuesto(p))}
+                              aria-label={`${nombre}${deCategoria ? ` (${deCategoria})` : ''}: ${restante < 0 ? `${formatMoney(-restante)} por encima del límite` : `quedan ${formatMoney(restante)} de ${formatMoney(p.limite)}`}. Ver gastos`}
                             >
                               <span className="presu-ficha-icono" aria-hidden="true">
-                                <Icon name={iconoCategoria(cat ?? { nombre, tipo: 'gasto' })} size={17} stroke={2} />
+                                <Icon name={icono} size={17} stroke={2} />
                               </span>
                               <span className="presu-ficha-etiqueta">
-                                {estadoPresupuesto(p.gastado, p.limite)} ·{' '}
-                                {pct.toLocaleString('es-ES', { maximumFractionDigits: 0 })} % de {formatMoney(p.limite)}
+                                {/* Los límites de subcategoría van dentro del detalle de su categoría; solo sale
+                                    aquí uno cuya categoría no tiene límite, y se nombra con ella. */}
+                                {deCategoria ? `${deCategoria} · ` : ''}
+                                {estadoPresupuesto(p.gastado, p.limite)}
                               </span>
                               <span className="presu-ficha-fila">
                                 <span className="presu-ficha-nombre">{nombre}</span>
                                 <TextoCifra className="presu-ficha-cifra" texto={formatMoney(restante)} />
+                              </span>
+                              {/* Lo gastado frente al límite; la cifra grande es lo que queda. */}
+                              <span
+                                className={`presu-ficha-barra${restante < 0 ? ' superada' : ''}`}
+                                aria-hidden="true"
+                              >
+                                <span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+                              </span>
+                              <span className="presu-ficha-pie">
+                                <span>Llevas {formatMoney(Math.max(0, p.gastado))}</span>
+                                <span>
+                                  {pct.toLocaleString('es-ES', { maximumFractionDigits: 0 })} % de{' '}
+                                  {formatMoney(p.limite)}
+                                </span>
                               </span>
                             </button>
                           );
@@ -483,18 +565,52 @@ function PlanMes({ mes }: { mes: string }) {
       {form && (
         <Formulario
           mes={mes}
-          inicialCategoria={form.categoriaId}
+          existentes={presupuestos}
+          inicialSubcategoria={form.subcategoriaId}
+          inicialCategoria={form.categoriaId ?? disponibles[0]?.id}
           categorias={categoriasForm}
           actual={form.actual}
           cerrar={() => setForm(null)}
         />
       )}
       {detalle !== null && (
-        <Modal titulo={`Gastos de ${mapa.get(detalle)?.nombre ?? 'Sin categoría'}`} onClose={() => setDetalle(null)}>
+        <Modal titulo={`Gastos de ${nombreDetalle}`} onClose={() => setDetalle(null)}>
           <div className="modal-body">
             <p className="field-hint">
               {monthLabel(mes)} · {formatMoney(movimientosDetalle.reduce((s, m) => s + m.importe, 0))}
             </p>
+            {!detalleSub && resumen.subfilas.some((x) => x.categoriaId === detalleCat) && (
+              <section className="presu-subs" aria-label="Límites de sus subcategorías">
+                {resumen.subfilas
+                  .filter((x) => x.categoriaId === detalleCat)
+                  .map((x) => {
+                    const cat = mapa.get(x.categoriaId);
+                    const { nombre, icono } = aspectoPresupuesto(x, cat);
+                    const color = colorCategoria(x.color ?? cat?.color);
+                    const restante = x.limite - x.gastado;
+                    return (
+                      <button
+                        type="button"
+                        className="presu-sub"
+                        key={x.id}
+                        onClick={() => setDetalle(clavePresupuesto(x))}
+                        aria-label={`${nombre}: ${restante < 0 ? `${formatMoney(-restante)} por encima del límite` : `quedan ${formatMoney(restante)} de ${formatMoney(x.limite)}`}. Ver gastos`}
+                      >
+                        <CategoryIcon icono={icono} color={color} size={32} />
+                        <span className="presu-sub-main">
+                          <span className="presu-sub-fila">
+                            <b>{nombre}</b>
+                            <span className={restante < 0 ? 'expense-text' : 'muted'}>
+                              {formatMoney(x.gastado)} de {formatMoney(x.limite)}
+                            </span>
+                          </span>
+                          <Progress valor={x.gastado} total={x.limite} etiqueta={`Límite de ${nombre}`} color={color} />
+                        </span>
+                      </button>
+                    );
+                  })}
+              </section>
+            )}
             {movimientosDetalle.length ? (
               <div className="list">
                 {movimientosDetalle.map((m) => (
@@ -515,18 +631,36 @@ function PlanMes({ mes }: { mes: string }) {
             )}
             <div className="modal-footer">
               {(() => {
-                const actual = presupuestos.find((p) => p.categoriaId === detalle);
-                return actual ? (
-                  <button
-                    className="btn btn-secondary"
-                    onClick={() => {
-                      setDetalle(null);
-                      setForm({ actual });
-                    }}
-                  >
-                    Editar límite
-                  </button>
-                ) : null;
+                const actual = presupuestos.find((p) => clavePresupuesto(p) === detalle);
+                const libres = detalleSub
+                  ? []
+                  : subcategoriasDe(mapa.get(detalleCat)).filter((x) => !cubiertos.has(`${detalleCat}|${x.id}`));
+                return (
+                  <>
+                    {libres.length > 0 && (
+                      <button
+                        className="btn btn-ghost"
+                        onClick={() => {
+                          setDetalle(null);
+                          setForm({ categoriaId: detalleCat, subcategoriaId: libres[0].id });
+                        }}
+                      >
+                        Límite de subcategoría
+                      </button>
+                    )}
+                    {actual && (
+                      <button
+                        className="btn btn-secondary"
+                        onClick={() => {
+                          setDetalle(null);
+                          setForm({ actual });
+                        }}
+                      >
+                        Editar límite
+                      </button>
+                    )}
+                  </>
+                );
               })()}
               <button className="btn btn-secondary" onClick={() => setDetalle(null)}>
                 Cerrar

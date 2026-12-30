@@ -1,3 +1,4 @@
+import { subcategoriaDe, subcategoriasDe } from '../lib/subcategorias';
 import { FilaDeslizable } from '../ui/FilaDeslizable';
 import { useBorrarMovimiento } from '../ui/useBorrarMovimiento';
 import { ImportCSV } from '../ui/ImportCSV';
@@ -48,6 +49,7 @@ export function Movimientos() {
   const [tipo, setTipo] = useState<FiltroTipo>('todos');
   const [cuentaId, setCuentaId] = useState('');
   const [categoriaId, setCategoriaId] = useState('');
+  const [subcategoriaId, setSubcategoriaId] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [form, setForm] = useState<{ movimiento?: Movimiento } | null>(null);
   const esMovil = useEsMovil();
@@ -70,7 +72,7 @@ export function Movimientos() {
       movimientos.filter((m) => {
         if (q) {
           const texto = normalizar(
-            `${m.reparto?.map((p) => categorias.get(p.categoriaId)?.nombre).join(' ') ?? ''} ${m.nota} ${m.categoriaId ? (categorias.get(m.categoriaId)?.nombre ?? '') : ''}`,
+            `${m.reparto?.map((p) => categorias.get(p.categoriaId)?.nombre).join(' ') ?? ''} ${m.nota} ${m.categoriaId ? (categorias.get(m.categoriaId)?.nombre ?? '') : ''} ${subcategoriaDe(m.categoriaId ? categorias.get(m.categoriaId) : undefined, m.subcategoriaId)?.nombre ?? ''}`,
           );
           if (!texto.includes(q)) return false;
         } else if (monthKey(m.fecha) !== mes) return false;
@@ -84,10 +86,12 @@ export function Movimientos() {
           return false;
         if (categoriaId && m.categoriaId !== categoriaId && !m.reparto?.some((p) => p.categoriaId === categoriaId))
           return false;
+        if (categoriaId && subcategoriaId && m.subcategoriaId !== subcategoriaId) return false;
         return true;
       }),
     );
-  }, [movimientos, busqueda, mes, tipo, cuentaId, categoriaId, categorias, mapaCuentas]);
+  }, [movimientos, busqueda, mes, tipo, cuentaId, categoriaId, subcategoriaId, categorias, mapaCuentas]);
+  const subcategoriasFiltro = subcategoriasDe(categoriaId ? categorias.get(categoriaId) : undefined);
   // Los repartos internos del ahorro (ahorro general ↔ metas) no cambian ningún saldo visible.
   const internos = useMemo(
     () => visibles.filter((m) => esRepartoInterno(m, mapaCuentas)).length,
@@ -141,7 +145,7 @@ export function Movimientos() {
 
   // Lo mismo en el móvil y en el ordenador; en el ordenador, el resumen y los filtros a la izquierda
   // y los días a la derecha.
-  const activos = Number(!!cuentaId) + Number(!!categoriaId) + Number(verInternos);
+  const activos = Number(!!cuentaId) + Number(!!categoriaId) + Number(!!subcategoriaId) + Number(verInternos);
   const balance = totales.ingresos - totales.gastos;
   return (
     <>
@@ -240,7 +244,10 @@ export function Movimientos() {
               <select
                 className="select"
                 value={categoriaId}
-                onChange={(e) => setCategoriaId(e.target.value)}
+                onChange={(e) => {
+                  setCategoriaId(e.target.value);
+                  setSubcategoriaId('');
+                }}
                 aria-label="Categoría"
               >
                 <option value="">Todas las categorías</option>
@@ -250,6 +257,21 @@ export function Movimientos() {
                   </option>
                 ))}
               </select>
+              {subcategoriasFiltro.length > 0 && (
+                <select
+                  className="select"
+                  value={subcategoriaId}
+                  onChange={(e) => setSubcategoriaId(e.target.value)}
+                  aria-label="Subcategoría"
+                >
+                  <option value="">Todas las subcategorías</option>
+                  {subcategoriasFiltro.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nombre}
+                    </option>
+                  ))}
+                </select>
+              )}
               {internos > 0 && (
                 <div className="movs-interno">
                   <span aria-hidden="true">

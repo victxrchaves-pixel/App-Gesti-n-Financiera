@@ -4,7 +4,7 @@
  * de la categoría; así funcionan también en cuentas creadas antes de que existieran.
  */
 import type { Categoria, Movimiento, Subcategoria } from '../db/types';
-import { ICONOS_VALIDOS, normalizarTexto, reconocerIcono } from './iconos';
+import { ICONOS_VALIDOS, iconoCategoria, normalizarTexto, reconocerIcono } from './iconos';
 
 type Fila = [id: string, nombre: string, icono: string];
 
@@ -113,6 +113,16 @@ export function nombreConSubcategoria(c: Categoria | undefined, subcategoriaId?:
   if (!c) return undefined;
   const s = subcategoriaDe(c, subcategoriaId);
   return s ? `${c.nombre} › ${s.nombre}` : c.nombre;
+}
+
+/** Nombre e icono de un presupuesto: los de su subcategoría si es de una, si no los de la categoría. */
+export function aspectoPresupuesto(
+  p: { subcategoriaId?: string },
+  c: Categoria | undefined,
+): { nombre: string; icono: string; deCategoria?: string } {
+  const s = subcategoriaDe(c, p.subcategoriaId);
+  if (s) return { nombre: s.nombre, icono: iconoSubcategoria(s), deCategoria: c?.nombre };
+  return { nombre: c?.nombre ?? 'Categoría eliminada', icono: c ? iconoCategoria(c) : 'otros' };
 }
 
 /** Valida una lista de subcategorías antes de guardarla (o al restaurar una copia). */
