@@ -16,6 +16,11 @@ export const config = {
     clavePublica: 'sb_publishable_N-Rgal3RcvQoT8PBdVbbbA_9CgMR3RV',
     /** Entrar con Google (solo en el navegador: en el escritorio no hay dirección a la que volver). */
     entrarConGoogle: true,
+    /**
+     * «Iniciar sesión con Apple», solo en la app de iPhone (hoja nativa). Apple lo exige si se ofrece
+     * Google (norma 4.8). En Supabase, el proveedor Apple tiene el bundle ID «es.neto.app» como cliente.
+     */
+    entrarConApple: true,
     /** Registrarse y entrar con email y contraseña (el email se confirma con un código). */
     entrarConEmail: true,
     /** Segundos antes de poder pedir otro código por email. */
@@ -51,6 +56,8 @@ export const config = {
     condiciones: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
     /** Política de privacidad: public/privacidad.html, publicada con la web. */
     privacidad: 'https://victxrchaves-pixel.github.io/App-Gesti-n-Financiera/privacidad.html',
+    /** Ayuda y soporte: public/soporte.html. Es la «URL de soporte» de la ficha de la App Store. */
+    soporte: 'https://victxrchaves-pixel.github.io/App-Gesti-n-Financiera/soporte.html',
   },
 
   moneda: {

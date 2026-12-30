@@ -545,6 +545,33 @@
   }
 }
 
+/* Apple pide su botón en negro con letra blanca (o al revés en oscuro), tan visible como los demás. */
+.btn.auth-apple {
+  /* Igual de alto que el de Google, que lleva la «G» en un círculo de 24 px. */
+  min-height: 50px;
+  background: #000;
+  color: #fff;
+}
+:root[data-tema='oscuro'] .auth-apple {
+  background: #fff;
+  color: #000;
+}
+@media (hover: hover) and (pointer: fine) {
+  .auth-apple:hover:not(:disabled) {
+    background: #000;
+    opacity: 0.88;
+  }
+  :root[data-tema='oscuro'] .auth-apple:hover:not(:disabled) {
+    background: #fff;
+  }
+}
+.auth-manzana {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: -2px;
+}
+
 .auth-o {
   display: flex;
   align-items: center;

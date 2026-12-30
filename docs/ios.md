@@ -126,9 +126,13 @@ Se abre Xcode: elige arriba tu iPhone o un simulador y pulsa ▶ (Run).
 
 ## 6. Antes de enviarla a la App Store
 
-- **Iniciar sesión con Apple (norma 4.8).** Si una app ofrece entrar con Google, Apple
-  exige también una opción equivalente como «Iniciar sesión con Apple». Hay que activarla
-  en Supabase con datos de la cuenta de desarrollador y añadir el botón. Pendiente.
+- **Iniciar sesión con Apple (norma 4.8).** Apple la exige porque se ofrece Google. Ya está en la app
+  de iPhone, con la hoja nativa, y activada en Supabase (Authentication › Providers › Apple, con
+  `es.neto.app` como Client ID; para la hoja nativa no hace falta clave secreta). Falta marcar la
+  capacidad **Sign in with Apple** en el identificador `es.neto.app` (developer.apple.com ›
+  Identifiers); con la firma automática de Xcode suele marcarse sola al compilar.
+- **URLs de la ficha.** Soporte: `…/soporte.html`; privacidad: `…/privacidad.html` (las dos en
+  `public/`, publicadas con la web; sus direcciones completas están en `src/config/neto.config.ts`).
 - **Ficha de privacidad.** Neto no recoge datos para publicidad ni seguimiento. El email
   de la cuenta se usa solo para entrar, y los datos financieros viajan cifrados y nadie
   más puede leerlos.
@@ -152,6 +156,10 @@ Se abre Xcode: elige arriba tu iPhone o un simulador y pulsa ▶ (Run).
 - `src-tauri/plugins/tauri-plugin-acceso`: inicio de sesión con `ASWebAuthenticationSession`.
   Google no deja entrar desde una vista web incrustada y Apple no acepta mandar a Safari.
   La vuelta es `es.neto.app://auth`, que está en la lista permitida de Supabase.
+  El mismo plugin abre «Iniciar sesión con Apple» (`ASAuthorizationController`): devuelve el token de
+  identidad, que Supabase canjea con `signInWithIdToken` y un nonce. `scripts/ios-widget.mjs` añade a la
+  app el permiso `com.apple.developer.applesignin`. Como con Google, no hay contraseña: la clave de datos
+  se guarda envuelta con la del servidor. En el Mac y en la web no sale (Apple solo la exige en iOS).
 - Widgets (iOS 17 o posterior; en iOS 16 la app va sin ellos):
   - `src-tauri/ios-widget/NetoWidget`: los widgets en SwiftUI y WidgetKit.
   - `scripts/ios-widget.mjs`: los añade al proyecto que genera `tauri ios init` y da a la app

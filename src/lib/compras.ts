@@ -118,3 +118,6 @@ export const gestionar = () => invocar<void>('gestionar');
 
 /** Abre un enlace https en Safari (la vista web de la app no abre otra ventana). */
 export const abrirFuera = (url: string) => invocar<void>('abrir', { url });
+/** Abre una página web: en la app del iPhone, en Safari; en el resto, en una pestaña nueva. */
+export const abrirPagina = (url: string) =>
+  puedeComprar() ? abrirFuera(url) : void window.open(url, '_blank', 'noopener');

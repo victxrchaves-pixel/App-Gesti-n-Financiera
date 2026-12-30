@@ -110,6 +110,8 @@ const grupos = doc.getIn(ruta('entitlements', 'properties', 'com.apple.security.
 if (!grupos)
   doc.setIn(ruta('entitlements', 'properties', 'com.apple.security.application-groups'), doc.createNode([GRUPO]));
 else if (!grupos.items.some((g) => String(g.value ?? g) === GRUPO)) grupos.add(GRUPO);
+// «Iniciar sesión con Apple» (la hoja nativa de la app).
+doc.setIn(ruta('entitlements', 'properties', 'com.apple.developer.applesignin'), doc.createNode(['Default']));
 
 // 4. StoreKit de prueba, junto a project.yml y en el esquema de la app.
 cpSync(origenStoreKit, join(apple, STOREKIT));

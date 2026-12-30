@@ -3,6 +3,7 @@ import {
   borrarCuenta,
   cerrarSesion,
   conEmail,
+  conApple,
   conGoogle,
   nubeDisponible,
   olvidarAvisoDelEnlace,
@@ -94,8 +95,8 @@ export function CuentaAjustes() {
             <div className="setting-desc">
               {conGoogle && !conEmail
                 ? 'Entra con tu cuenta de Google.'
-                : conGoogle
-                  ? 'Entra con Google, sin contraseña, o con tu email y tu contraseña.'
+                : conGoogle || conApple
+                  ? `Entra con ${conApple && conGoogle ? 'Apple o Google' : conApple ? 'Apple' : 'Google'}, sin contraseña, o con tu email y tu contraseña.`
                   : 'Entra con tu email y tu contraseña.'}{' '}
               Tus datos se cifran antes de subirlos.
             </div>

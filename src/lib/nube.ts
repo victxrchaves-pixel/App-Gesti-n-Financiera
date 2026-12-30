@@ -46,8 +46,10 @@ const VUELTA_APP = `${ESQUEMA_APP}://auth`;
 /** Lo que dice el botón de Google mientras espera: en el ordenador la persona sigue en el navegador. */
 export const textoEsperandoGoogle = esEscritorio() && !esAppIOS() ? 'Sigue en el navegador…' : 'Abriendo Google…';
 export const conEmail: boolean = nubeDisponible && config.nube.entrarConEmail;
+/** «Iniciar sesión con Apple»: solo en la app de iPhone, con la hoja del sistema. */
+export const conApple: boolean = nubeDisponible && config.nube.entrarConApple && esAppIOS();
 /** Hay al menos una forma de entrar en este dispositivo. */
-export const puedeEntrar = conGoogle || conEmail;
+export const puedeEntrar = conGoogle || conEmail || conApple;
 
 /**
  * La clave de datos abierta, solo en memoria: al cerrar Neto desaparece. En la app se guarda además
@@ -192,7 +194,7 @@ export function olvidarAvisoDelEnlace() {
 
 // ── Errores en castellano ────────────────────────────────────────────────────
 
-export function traducir(e: unknown): string {
+export function traducir(e: unknown, proveedor: 'Google' | 'Apple' = 'Google'): string {
   const err = e as { message?: string; code?: string; status?: number; name?: string };
   const m = (err?.message ?? '').toLowerCase();
   const code = err?.code ?? '';
@@ -201,7 +203,7 @@ export function traducir(e: unknown): string {
   if (code === 'invalid_credentials' || m.includes('invalid login credentials'))
     return 'El email o la contraseña no son correctos. Si todavía no tienes cuenta, créala.';
   if (code === 'user_already_exists' || m.includes('already registered'))
-    return 'Ya hay una cuenta con este email. Entra con tu contraseña o con Google.';
+    return `Ya hay una cuenta con este email. Entra con tu contraseña o con ${proveedor}.`;
   if (code === 'otp_expired' || m.includes('expired') || m.includes('token has expired or is invalid'))
     return 'El código no es correcto o ha caducado. Revisa el último email o pide uno nuevo.';
   if (code === 'email_address_not_authorized' || m.includes('not authorized'))
@@ -211,9 +213,9 @@ export function traducir(e: unknown): string {
   if (m.includes('code verifier') || code === 'bad_code_verifier' || code === 'flow_state_not_found')
     return 'Abre el enlace en el mismo navegador donde pediste el código, o escribe el código de 6 cifras.';
   if (m.includes('provider is not enabled') || m.includes('unsupported provider'))
-    return 'Entrar con Google no está activado todavía.';
+    return `Entrar con ${proveedor} no está activado todavía.`;
   if (code === 'access_denied' || m.includes('access_denied') || m.includes('access denied'))
-    return 'Has cancelado la entrada con Google.';
+    return `Has cancelado la entrada con ${proveedor}.`;
   if (m.includes('error sending')) return 'No hemos podido enviar el email. Inténtalo de nuevo en unos minutos.';
   if (m.includes('frase incorrecta')) return 'La contraseña no es correcta.';
   if (err?.name === 'TypeError' || m.includes('failed to fetch') || m.includes('network'))
@@ -299,6 +301,42 @@ async function terminarConGoogle(c: SupabaseClient, q: URLSearchParams): Promise
   const { data: sesion, error: errorSesion } = await c.auth.exchangeCodeForSession(codigo);
   if (errorSesion) throw new Error(traducir(errorSesion));
   await actualizar(sesion.session);
+  return 'dentro';
+}
+
+/** Un texto al azar para atar el token de Apple a esta petición (Supabase recibe el original). */
+function nonceAlAzar() {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+async function sha256Hex(texto: string) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return Array.from(new Uint8Array(h), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * «Iniciar sesión con Apple» en la app de iPhone: la hoja del sistema devuelve un token de identidad,
+ * que Supabase canjea por la sesión. Si la cuenta no existe, se crea. Como con Google, no hay contraseña.
+ * Apple da el nombre solo la primera vez: se guarda en la cuenta para no volver a preguntarlo.
+ */
+export async function entrarConApple(): Promise<'dentro' | 'cancelado'> {
+  const c = await cliente();
+  const nonce = nonceAlAzar();
+  const { invoke } = await import('@tauri-apps/api/core');
+  const r = await invoke<{ token: string | null; nombre?: string | null }>('plugin:acceso|apple', {
+    nonce: await sha256Hex(nonce),
+  });
+  if (!r.token) return 'cancelado';
+  const { data, error } = await c.auth.signInWithIdToken({ provider: 'apple', token: r.token, nonce });
+  if (error) throw new Error(traducir(error, 'Apple'));
+  let sesion = data.session;
+  const nombre = r.nombre?.trim();
+  if (nombre && !data.user?.user_metadata?.full_name) {
+    const { data: hecho } = await c.auth.updateUser({ data: { full_name: nombre } });
+    if (hecho.user && sesion) sesion = { ...sesion, user: hecho.user };
+  }
+  await actualizar(sesion);
   return 'dentro';
 }
 

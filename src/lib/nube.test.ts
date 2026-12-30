@@ -16,6 +16,7 @@ import {
   cuentaTieneFrase,
   desbloquear,
   emailValido,
+  entrarConApple,
   entrarConEmail,
   entrarConGoogle,
   leerEstado,
@@ -25,11 +26,17 @@ import {
 } from './nube';
 import { cifrarRegistro, contrasenaDeAcceso, descifrarRegistro } from './claves';
 
-const app = vi.hoisted(() => ({ ios: false, vuelta: null as string | null, pedido: null as unknown }));
+const app = vi.hoisted(() => ({
+  ios: false,
+  vuelta: null as string | null,
+  pedido: null as unknown,
+  apple: null as { token: string | null; nombre?: string | null } | null,
+}));
 vi.mock('./platform', () => ({ esEscritorio: () => app.ios, esAppIOS: () => app.ios }));
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: async (orden: string, args: unknown) => {
     app.pedido = { orden, args };
+    if (orden === 'plugin:acceso|apple') return app.apple;
     return { url: app.vuelta };
   },
 }));
@@ -42,7 +49,7 @@ const EMAIL = 'ana@ejemplo.es';
  * Supabase simulado: una sola cuenta, de Google o con email y contraseña, y la tabla de claves en memoria.
  * Guarda lo que recibe como contraseña para comprobar que nunca es la del usuario.
  */
-function servidor(proveedor: 'google' | 'email' = 'email', sinConfirmar = false) {
+function servidor(proveedor: 'google' | 'apple' | 'email' = 'email', sinConfirmar = false) {
   const s = {
     fila: null as Fila | null,
     sesion: false as boolean,
@@ -55,10 +62,19 @@ function servidor(proveedor: 'google' | 'email' = 'email', sinConfirmar = false)
     oauth: null as unknown,
     canjeado: null as string | null,
     perfil: null as Record<string, unknown> | null,
+    idToken: null as { provider: string; token: string; nonce: string } | null,
+    metadatos: {} as Record<string, unknown>,
   };
   const sesion = () =>
     s.sesion
-      ? { user: { id: 'u1', email: EMAIL, app_metadata: { provider: proveedor, providers: [proveedor] } } }
+      ? {
+          user: {
+            id: 'u1',
+            email: EMAIL,
+            app_metadata: { provider: proveedor, providers: [proveedor] },
+            user_metadata: s.metadatos,
+          },
+        }
       : null;
   const c = {
     auth: {
@@ -99,9 +115,19 @@ function servidor(proveedor: 'google' | 'email' = 'email', sinConfirmar = false)
       },
       resend: async () => ({ data: {}, error: null }),
       resetPasswordForEmail: async () => ({ data: {}, error: null }),
-      updateUser: async ({ password }: { password: string }) => {
-        s.recibidas.push(password);
-        s.contrasena = password;
+      signInWithIdToken: async (d: { provider: string; token: string; nonce: string }) => {
+        s.idToken = d;
+        if (d.token === 'malo') return { data: { session: null, user: null }, error: { message: 'Invalid token' } };
+        s.sesion = true;
+        return { data: { session: sesion(), user: sesion()!.user }, error: null };
+      },
+      updateUser: async ({ password, data }: { password?: string; data?: Record<string, unknown> }) => {
+        if (data) {
+          s.metadatos = { ...s.metadatos, ...data };
+          return { data: { user: sesion()?.user ?? {} }, error: null };
+        }
+        s.recibidas.push(password!);
+        s.contrasena = password!;
         return { data: { user: {} }, error: null };
       },
       verifyOtp: async ({ token, type }: { token: string; type: string }) => {
@@ -356,6 +382,57 @@ describe('Google en la app de iPhone', () => {
     servidor('google');
     app.vuelta = 'es.neto.app://auth?error=access_denied&error_description=access_denied';
     await expect(entrarConGoogle()).rejects.toThrow('Has cancelado la entrada con Google.');
+  });
+});
+
+describe('Apple en la app de iPhone', () => {
+  beforeEach(() => {
+    app.ios = true;
+    app.pedido = null;
+  });
+  afterEach(() => {
+    app.ios = false;
+    app.apple = null;
+  });
+
+  it('pide la hoja de Apple con el hash del nonce y Supabase recibe el original', async () => {
+    const s = servidor('apple');
+    app.apple = { token: 'jwt-de-apple', nombre: 'Ana López' };
+    expect(await entrarConApple()).toBe('dentro');
+    const pedido = app.pedido as { orden: string; args: { nonce: string } };
+    expect(pedido.orden).toBe('plugin:acceso|apple');
+    expect(s.idToken?.provider).toBe('apple');
+    expect(s.idToken?.token).toBe('jwt-de-apple');
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s.idToken!.nonce));
+    const hex = Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, '0')).join('');
+    expect(pedido.args.nonce).toBe(hex);
+    expect(pedido.args.nonce).not.toBe(s.idToken!.nonce);
+    // Apple da el nombre solo la primera vez: se guarda en la cuenta.
+    expect(s.metadatos.full_name).toBe('Ana López');
+    expect(leerEstado()).toMatchObject({ userId: 'u1', nombre: 'Ana López', conContrasena: false });
+  });
+
+  it('una cuenta de Apple abre sus datos con la clave del servidor, sin contraseña', async () => {
+    servidor('apple');
+    app.apple = { token: 'jwt-de-apple', nombre: null };
+    await entrarConApple();
+    expect(await comoAbrir()).toBe('servidor');
+  });
+
+  it('cerrar la hoja no es un error', async () => {
+    const s = servidor('apple');
+    app.apple = { token: null };
+    expect(await entrarConApple()).toBe('cancelado');
+    expect(s.idToken).toBeNull();
+  });
+
+  it('un token rechazado da un error comprensible', async () => {
+    servidor('apple');
+    app.apple = { token: 'malo' };
+    await expect(entrarConApple()).rejects.toThrow('No se ha podido completar. Inténtalo de nuevo.');
+    expect(traducir({ message: 'Provider is not enabled' }, 'Apple')).toBe(
+      'Entrar con Apple no está activado todavía.',
+    );
   });
 });
 

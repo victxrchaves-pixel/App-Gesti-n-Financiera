@@ -12,6 +12,7 @@ import { COLORES_UX, colorCategoriaSugerido } from '../lib/colors';
 import { ColorPicker } from '../ui/ColorPicker';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { colorCategoria, config } from '../config/neto.config';
+import { abrirPagina } from '../lib/compras';
 import { Seguridad } from '../ui/Seguridad';
 import { cifrar, descifrar, esCifrada } from '../lib/seguridad';
 import { useAjustes, useCategorias, useMovimientos } from '../db/hooks';
@@ -770,6 +771,12 @@ export function Ajustes() {
 
       <Grupo titulo="Ayuda">
         <Fila icono="check" titulo="Ver la guía de Neto" onClick={() => iniciarGuia(espacio)} />
+        <Fila icono="contactos" titulo="Ayuda y soporte" onClick={() => void abrirPagina(config.suscripcion.soporte)} />
+        <Fila
+          icono="escudo"
+          titulo="Política de privacidad"
+          onClick={() => void abrirPagina(config.suscripcion.privacidad)}
+        />
       </Grupo>
     </>
   );
