@@ -3,8 +3,10 @@ import { config } from '../config/neto.config';
 import { useCuentas, useMapaCategorias, useMovimientos } from '../db/hooks';
 import type { Cuenta, Movimiento, TipoMovimiento } from '../db/types';
 import { flujoMes, grupoCuenta, serieSaldoDiaria } from '../lib/cuentas';
-import { addDays, addMonths, monthKey, monthLabel, todayISO } from '../lib/dates';
-import { formatMoney } from '../lib/money';
+import { addDays, addMonths, monthKey, monthLabel, shortDate, todayISO } from '../lib/dates';
+import { codigoMoneda, formatCambio, formatMoney } from '../lib/money';
+import { cambiosActuales, enOtraMoneda, eurosPorUnidad, monedaDeCuenta } from '../lib/cambio';
+import { saldoEnPrincipal } from '../lib/balances';
 import { ordenarMovimientos } from '../lib/stats';
 import { esRepartoInterno } from '../lib/balances';
 import { Icon } from './Icon';
@@ -71,6 +73,10 @@ export function CuentaDetalle({
     ),
   ).slice(0, ULTIMOS);
   const tipo = config.tiposCuenta.find((t) => t.id === cuenta.tipo)?.nombre ?? cuenta.tipo;
+  const moneda = monedaDeCuenta(cuenta);
+  const otra = enOtraMoneda(cuenta);
+  // 1 unidad de la moneda de la cuenta en la principal, para leer el cambio de un vistazo.
+  const unidad = otra ? (eurosPorUnidad(moneda) ?? 0) / (eurosPorUnidad(codigoMoneda()) ?? 1) : 0;
 
   return (
     <>
@@ -85,7 +91,17 @@ export function CuentaDetalle({
                 {cuenta.ahorroGeneral ? 'Ahorro general · incluye tus metas' : tipo} ·{' '}
                 {cuenta.ambito === 'negocio' ? 'Negocio' : 'Personal'}
               </div>
-              <div className={`account-detail-balance${saldo < 0 ? ' danger-text' : ''}`}>{formatMoney(saldo)}</div>
+              <div className={`account-detail-balance${saldo < 0 ? ' danger-text' : ''}`}>
+                {formatMoney(saldo, { moneda })}
+              </div>
+              {otra && (
+                <div className="muted account-detail-cambio">
+                  ≈ {formatMoney(saldoEnPrincipal(saldo, cuenta) ?? 0)}
+                  {unidad > 0 &&
+                    ` · ${formatMoney(100, { moneda, sinCentimosSiCero: true })} = ${formatCambio(unidad)}`}
+                  {cambiosActuales().fecha && ` · BCE, ${shortDate(cambiosActuales().fecha)}`}
+                </div>
+              )}
             </div>
           </div>
 
@@ -111,6 +127,7 @@ export function CuentaDetalle({
               datos={serie}
               etiqueta={`Saldo de ${cuenta.nombre}`}
               etiquetaValor="Saldo ese día"
+              moneda={moneda}
             />
           </section>
 
@@ -128,9 +145,9 @@ export function CuentaDetalle({
                   </span>
                   <span className="account-flow-values">
                     <span className={f.entradas ? 'income-text' : 'faint'}>
-                      {formatMoney(f.entradas, { signo: 'siempre' })}
+                      {formatMoney(f.entradas, { signo: 'siempre', moneda })}
                     </span>
-                    <span className={f.salidas ? 'expense-text' : 'faint'}>{formatMoney(-f.salidas)}</span>
+                    <span className={f.salidas ? 'expense-text' : 'faint'}>{formatMoney(-f.salidas, { moneda })}</span>
                   </span>
                 </div>
               ))}

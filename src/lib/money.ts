@@ -102,6 +102,21 @@ function conSimbolo(numero: string, simbolo: string, delante: boolean): string {
   return /\p{L}/u.test(simbolo) ? simbolo + ESPACIO_FINO + numero : simbolo + numero;
 }
 
+const otrasMonedas = new Map<string, Moneda>();
+/**
+ * Los datos de una moneda para mostrarla (símbolo, posición, separadores). Sin código, o con el de
+ * la moneda principal, los de la app. Sirve para las cuentas en otra moneda.
+ */
+export function datosDeMoneda(codigo?: string): Moneda {
+  if (!codigo || codigo === monedaActual.codigo || !/^[A-Z]{3}$/.test(codigo)) return monedaActual;
+  let m = otrasMonedas.get(codigo);
+  if (!m) {
+    m = { codigo, simbolo: simboloDe(codigo), delante: simboloDelante(codigo), ...separadoresDe(codigo) };
+    otrasMonedas.set(codigo, m);
+  }
+  return m;
+}
+
 /** Cambia la moneda de toda la app; se llama al cargar los ajustes. */
 export function establecerMoneda(codigo?: string | null): void {
   const c = codigo && /^[A-Z]{3}$/.test(codigo) ? codigo : config.moneda.codigo;
@@ -231,29 +246,39 @@ export interface FormatOptions {
   simbolo?: boolean;
   /** Ocultar los céntimos cuando son ,00 (útil en ejes de gráficos). */
   sinCentimosSiCero?: boolean;
+  /** Moneda del importe si no es la principal (una cuenta en dólares, por ejemplo). */
+  moneda?: string;
 }
 
 /** 123456 → «1.234,56 €», o «$1.234,56» en las monedas que llevan el símbolo delante. */
 export function formatMoney(cents: number, opts: FormatOptions = {}): string {
   assertCents(cents);
   const { signo = 'auto', simbolo = true, sinCentimosSiCero = false } = opts;
+  const m = datosDeMoneda(opts.moneda);
   const abs = Math.abs(cents);
-  const euros = agruparMiles(String(Math.floor(abs / 100)));
+  const euros = agruparMiles(String(Math.floor(abs / 100)), m.miles);
   const cent = String(abs % 100).padStart(2, '0');
-  const numero = sinCentimosSiCero && cent === '00' ? euros : `${euros}${monedaActual.decimal}${cent}`;
+  const numero = sinCentimosSiCero && cent === '00' ? euros : `${euros}${m.decimal}${cent}`;
   let prefijo = '';
   if (signo !== 'nunca') {
     if (cents < 0) prefijo = MENOS;
     else if (signo === 'siempre' && cents > 0) prefijo = '+';
   }
-  return prefijo + (simbolo ? conSimbolo(numero, monedaActual.simbolo, monedaActual.delante) : numero);
+  return prefijo + (simbolo ? conSimbolo(numero, m.simbolo, m.delante) : numero);
+}
+
+/** Un tipo de cambio en una moneda, con hasta 4 decimales: «0,9234 €», «$1.0832». */
+export function formatCambio(valor: number, codigo?: string): string {
+  const m = datosDeMoneda(codigo);
+  const [entera, decimales] = valor.toFixed(valor >= 100 ? 2 : 4).split('.');
+  return conSimbolo(agruparMiles(entera, m.miles) + m.decimal + decimales, m.simbolo, m.delante);
 }
 
 /** Texto para un campo de formulario: 123456 → «1234,56», o «1234.56» en dólares (sin miles ni símbolo). */
-export function centsToInput(cents: number): string {
+export function centsToInput(cents: number, moneda?: string): string {
   assertCents(cents);
   const abs = Math.abs(cents);
-  const s = `${Math.floor(abs / 100)}${monedaActual.decimal}${String(abs % 100).padStart(2, '0')}`;
+  const s = `${Math.floor(abs / 100)}${datosDeMoneda(moneda).decimal}${String(abs % 100).padStart(2, '0')}`;
   return cents < 0 ? `-${s}` : s;
 }
 

@@ -3,9 +3,9 @@ import { todayISO } from './dates';
 import type { Ambito, Cuenta, Movimiento } from '../db/types';
 
 /** Lo que mueve un movimiento en la cuenta de la que sale (o a la que entra un ingreso), en su moneda. */
-const enOrigen = (m: Movimiento) => m.importeCuenta ?? m.importe;
+export const enOrigen = (m: Movimiento) => m.importeCuenta ?? m.importe;
 /** Lo que llega a la cuenta de destino de una transferencia, en su moneda. */
-const enDestino = (m: Movimiento) => m.importeDestino ?? m.importe;
+export const enDestino = (m: Movimiento) => m.importeDestino ?? m.importe;
 
 /** Efecto de un movimiento sobre el saldo de una cuenta concreta, en la moneda de esa cuenta. */
 export function efectoEnCuenta(m: Movimiento, cuentaId: string): number {

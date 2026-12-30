@@ -109,6 +109,20 @@ export function enOtraMoneda(cuenta: Pick<Cuenta, 'moneda'> | undefined): boolea
   return monedaDeCuenta(cuenta) !== codigoMoneda();
 }
 
+/**
+ * Un importe en la moneda principal que entra o sale de una cuenta (el cobro de una factura, el
+ * pago de un gasto del negocio): lo que es en la moneda de la cuenta, al cambio de ese día. En las
+ * cuentas en la moneda principal no hace falta (undefined).
+ */
+export function importeCuentaDe(importe: number, cuenta: Pick<Cuenta, 'moneda'> | undefined, fecha: string) {
+  if (!enOtraMoneda(cuenta)) return { importeCuenta: undefined };
+  const moneda = monedaDeCuenta(cuenta);
+  const v = convertir(importe, codigoMoneda(), moneda, fecha);
+  if (v === null)
+    throw new Error(`Todavía no tenemos el cambio de ${moneda}. Conéctate a internet y vuelve a intentarlo.`);
+  return { importeCuenta: Math.max(1, v) };
+}
+
 /** Un importe de una cuenta pasado a la moneda principal (al cambio de ese día o de hoy). */
 export function aPrincipal(cents: number, moneda: string, fecha?: string): number | null {
   return convertir(cents, moneda, codigoMoneda(), fecha);

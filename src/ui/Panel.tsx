@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { formatMoney, separadorDecimal } from '../lib/money';
+import { formatMoney, datosDeMoneda, separadorDecimal } from '../lib/money';
 import { Icon, type IconName } from './Icon';
 import { useCifraAnimada } from './entrada';
 
@@ -45,11 +45,28 @@ export function ImporteGrande({
 }
 
 /** Un importe con los céntimos en gris («1.234,56 €»): la parte entera es la que se lee. */
-export function Cifra({ cents, className, signo }: { cents: number; className?: string; signo?: 'siempre' | 'auto' }) {
-  return <TextoCifra texto={formatMoney(cents, signo ? { signo } : undefined)} className={className} />;
+export function Cifra({
+  cents,
+  className,
+  signo,
+  moneda,
+}: {
+  cents: number;
+  className?: string;
+  signo?: 'siempre' | 'auto';
+  /** Moneda del importe si no es la principal (una cuenta en dólares). */
+  moneda?: string;
+}) {
+  return (
+    <TextoCifra
+      texto={formatMoney(cents, { ...(signo ? { signo } : {}), moneda })}
+      className={className}
+      decimal={datosDeMoneda(moneda).decimal}
+    />
+  );
 }
-export function TextoCifra({ texto, className }: { texto: string; className?: string }) {
-  const coma = texto.lastIndexOf(separadorDecimal());
+export function TextoCifra({ texto, className, decimal }: { texto: string; className?: string; decimal?: string }) {
+  const coma = texto.lastIndexOf(decimal ?? separadorDecimal());
   if (coma < 0) return <span className={className}>{texto}</span>;
   return (
     <span className={className}>

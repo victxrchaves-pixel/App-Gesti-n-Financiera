@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import { centsToInput, monedaDelante, parseMoney, separadorDecimal, simboloMoneda } from '../lib/money';
+import { centsToInput, datosDeMoneda, parseMoney } from '../lib/money';
 
 /**
  * Campo de importe: guarda el texto mientras se escribe y entrega céntimos (o null si no es válido).
  */
-export function useAmountField(inicial?: number) {
-  const [texto, setTexto] = useState(inicial === undefined ? '' : centsToInput(inicial));
-  return { texto, setTexto, cents: parseMoney(texto) };
+export function useAmountField(inicial?: number, moneda?: string) {
+  const [texto, setTexto] = useState(inicial === undefined ? '' : centsToInput(inicial, moneda));
+  return { texto, setTexto, cents: parseMoney(texto, datosDeMoneda(moneda).decimal) };
 }
 
 export function AmountInput({
@@ -18,6 +18,7 @@ export function AmountInput({
   permitirNegativo = false,
   id,
   etiqueta,
+  moneda,
 }: {
   texto: string;
   onChange: (t: string) => void;
@@ -27,9 +28,10 @@ export function AmountInput({
   id?: string;
   /** Nombre para lectores de pantalla cuando el campo no tiene una etiqueta visible. */
   etiqueta?: string;
+  /** Moneda del importe si no es la principal (una cuenta en dólares). */
+  moneda?: string;
 }) {
-  const simbolo = simboloMoneda();
-  const delante = monedaDelante();
+  const { simbolo, delante, decimal } = datosDeMoneda(moneda);
   return (
     <div
       className={`input-wrap${delante ? ' con-prefijo' : ''}`}
@@ -41,7 +43,7 @@ export function AmountInput({
         aria-label={etiqueta}
         className={`input num${grande ? ' input-amount' : ''}`}
         inputMode="decimal"
-        placeholder={`0${separadorDecimal()}00`}
+        placeholder={`0${decimal}00`}
         value={texto}
         autoFocus={autoFocus}
         data-autofocus={autoFocus ? true : undefined}

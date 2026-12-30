@@ -1,6 +1,7 @@
 import type { Ambito, Cuenta, Movimiento } from '../db/types';
 import { addDays, addMonths, lastMonths, monthKey } from './dates';
-import { efectoEnCuenta } from './balances';
+import { efectoEnCuenta, enDestino, enOrigen } from './balances';
+import { aPrincipal, enOtraMoneda, monedaDeCuenta } from './cambio';
 
 /**
  * Cuentas tal como las ve la persona: una cuenta visible reúne su propio saldo y el de sus
@@ -61,16 +62,25 @@ export function patrimonioMensual(
   hoy: string,
   ambito: Ambito = 'personal',
 ) {
-  const ids = cuentasPatrimonio(cuentas, ambito).flatMap((c) => grupoCuenta(c.id, cuentas));
+  const visibles = cuentasPatrimonio(cuentas, ambito);
+  const ids = visibles.flatMap((c) => grupoCuenta(c.id, cuentas));
+  const otras = visibles.filter((c) => enOtraMoneda(c));
+  const propias = new Set(ids.filter((id) => !otras.some((c) => grupoCuenta(c.id, cuentas).includes(id))));
   return lastMonths(mesFinal, n).map((mes) => {
     const cierre = mes === monthKey(hoy) ? hoy : addDays(`${addMonths(mes, 1)}-01`, -1);
-    return { mes, valor: saldoEnFecha(ids, cuentas, movimientos, cierre) };
+    // Las cuentas en otra moneda suman al cambio del cierre de cada mes.
+    let valor = saldoEnFecha([...propias], cuentas, movimientos, cierre);
+    for (const c of otras)
+      valor +=
+        aPrincipal(saldoEnFecha(grupoCuenta(c.id, cuentas), cuentas, movimientos, cierre), monedaDeCuenta(c), cierre) ??
+        0;
+    return { mes, valor };
   });
 }
 
 /**
- * Lo que entra y sale de un grupo de cuentas en un mes. Los traspasos entre cuentas del
- * mismo grupo (por ejemplo, del ahorro general a una meta) no cuentan.
+ * Lo que entra y sale de un grupo de cuentas en un mes, en la moneda de la cuenta. Los traspasos
+ * entre cuentas del mismo grupo (por ejemplo, del ahorro general a una meta) no cuentan.
  */
 export function flujoMes(ids: string[], movimientos: Movimiento[], mes: string, hoy: string) {
   const grupo = new Set(ids);
@@ -80,11 +90,11 @@ export function flujoMes(ids: string[], movimientos: Movimiento[], mes: string, 
     if (monthKey(m.fecha) !== mes || m.fecha > hoy) continue;
     const desde = grupo.has(m.cuentaId);
     const hacia = m.cuentaDestinoId !== undefined && grupo.has(m.cuentaDestinoId);
-    if (m.tipo === 'ingreso' && desde) entradas += m.importe;
-    else if (m.tipo === 'gasto' && desde) salidas += m.importe;
+    if (m.tipo === 'ingreso' && desde) entradas += enOrigen(m);
+    else if (m.tipo === 'gasto' && desde) salidas += enOrigen(m);
     else if (m.tipo === 'transferencia' && desde !== hacia) {
-      if (hacia) entradas += m.importe;
-      else salidas += m.importe;
+      if (hacia) entradas += enDestino(m);
+      else salidas += enOrigen(m);
     }
   }
   return { entradas, salidas, neto: entradas - salidas };

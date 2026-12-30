@@ -157,6 +157,26 @@ describe('cuentas en otra moneda', () => {
     expect(saldos.get(dolares)).toBe(50000 + 10800 + 10000 - 5000);
   });
 
+  it('entre dos cuentas en la misma moneda llega lo mismo que sale', async () => {
+    const otra = await crearCuenta(
+      { nombre: 'Otra USA', tipo: 'banco', ambito: 'personal', saldoInicial: 0, moneda: 'USD' },
+      d,
+    );
+    const id = await crearMovimiento(
+      {
+        tipo: 'transferencia',
+        fecha: '2026-11-02',
+        importe: 0,
+        importeCuenta: 3333,
+        cuentaId: dolares,
+        cuentaDestinoId: otra,
+        nota: '',
+      },
+      d,
+    );
+    expect(await d.movimientos.get(id)).toMatchObject({ importeCuenta: 3333, importeDestino: 3333 });
+  });
+
   it('sin el cambio de la moneda, no deja guardar', async () => {
     const pesos = await crearCuenta(
       { nombre: 'México', tipo: 'banco', ambito: 'personal', saldoInicial: 0, moneda: 'MXN' },

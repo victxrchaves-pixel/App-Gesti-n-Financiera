@@ -48,7 +48,7 @@ export function AvailableDetails({ cerrar }: { cerrar: () => void }) {
           {uso.map((c) => (
             <div key={c.id}>
               <dt>{c.nombre}</dt>
-              <dd>{formatMoney(saldos.get(c.id) ?? 0)}</dd>
+              <dd>{formatMoney(saldos.get(c.id) ?? 0, { moneda: c.moneda })}</dd>
             </div>
           ))}
         </dl>

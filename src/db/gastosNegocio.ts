@@ -1,3 +1,4 @@
+import { importeCuentaDe } from '../lib/cambio';
 import { config } from '../config/neto.config';
 import { todayISO } from '../lib/dates';
 import { cifrasGasto, validarGastoNegocio, type DatosGastoNegocio } from '../lib/gastosNegocio';
@@ -37,10 +38,12 @@ async function sincronizarPago(g: GastoNegocio, d: NetoDB): Promise<string | nul
     if (g.movimientoId) await d.movimientos.delete(g.movimientoId);
     return null;
   }
+  const importe = cifrasGasto(g).total;
   const datos = {
     tipo: 'gasto' as const,
     fecha: g.fecha,
-    importe: cifrasGasto(g).total,
+    importe,
+    ...importeCuentaDe(importe, await d.cuentas.get(g.cuentaId), g.fecha),
     cuentaId: g.cuentaId,
     nota: notaPago(g),
     actualizadoEn: ahora(),

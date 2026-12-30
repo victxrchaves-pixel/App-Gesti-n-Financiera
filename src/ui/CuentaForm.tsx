@@ -8,6 +8,9 @@ import { AmountInput, useAmountField } from './AmountInput';
 import { Modal, useConfirm, useToast } from './Modal';
 import { Segmented } from './Segmented';
 import { useEspacio } from './Espacio';
+import { codigoMoneda, simboloDe } from '../lib/money';
+import { cambiosActuales, hayCambio } from '../lib/cambio';
+import { shortDate } from '../lib/dates';
 
 const TIPOS = config.tiposCuenta.map((t) => ({ valor: t.id as TipoCuenta, texto: t.nombre }));
 const AMBITOS = [
@@ -32,14 +35,28 @@ export function CuentaForm({
   const [tipo, setTipo] = useState<TipoCuenta>(cuenta?.tipo ?? 'banco');
   const espacio = useEspacio();
   const [ambito, setAmbito] = useState<Ambito>(cuenta?.ambito ?? ambitoInicial ?? espacio);
-  const saldo = useAmountField(cuenta?.saldoInicial ?? undefined);
+  const principal = codigoMoneda();
+  const [moneda, setMoneda] = useState(cuenta?.moneda ?? principal);
+  const saldo = useAmountField(cuenta?.saldoInicial ?? undefined, moneda);
+  // Otra moneda solo donde hay cambio publicado; la cuenta general de ahorro va en la principal.
+  const monedas = config.fiscal.monedas.filter(
+    (m) => m.codigo === principal || m.codigo === cuenta?.moneda || hayCambio(m.codigo, principal),
+  );
+  const puedeOtraMoneda = !cuenta?.ahorroGeneral && !(tipo === 'ahorro' && ambito === 'personal') && monedas.length > 1;
   const [error, setError] = useState<string | null>(null);
 
   const guardar = async () => {
     if (!nombre.trim()) return setError('Ponle un nombre a la cuenta.');
-    if (saldo.texto !== '' && saldo.cents === null) return setError('Escribe el saldo como 1.234,56.');
+    if (saldo.texto !== '' && saldo.cents === null) return setError('Revisa el saldo: no es un importe válido.');
     try {
-      const datos = { color, nombre: nombre.trim(), tipo, ambito, saldoInicial: saldo.cents ?? 0 };
+      const datos = {
+        color,
+        nombre: nombre.trim(),
+        tipo,
+        ambito,
+        saldoInicial: saldo.cents ?? 0,
+        moneda: puedeOtraMoneda ? moneda : principal,
+      };
       if (cuenta) await actualizarCuenta(cuenta.id, datos);
       else await crearCuenta(datos);
       avisar(cuenta ? 'Cuenta actualizada' : 'Cuenta creada');
@@ -115,12 +132,42 @@ export function CuentaForm({
             <span className="field-hint">Las cuentas del negocio y las personales se cuentan por separado.</span>
           </div>
         )}
+        {puedeOtraMoneda && (
+          <div className="field">
+            <label className="field-label" htmlFor="cf-moneda">
+              Moneda
+            </label>
+            <select
+              id="cf-moneda"
+              className="select"
+              value={moneda}
+              onChange={(e) => {
+                setMoneda(e.target.value);
+                setError(null);
+              }}
+            >
+              {monedas.map((m) => (
+                <option key={m.codigo} value={m.codigo}>
+                  {m.nombre} ({simboloDe(m.codigo)})
+                </option>
+              ))}
+            </select>
+            {moneda !== principal && (
+              <span className="field-hint">
+                Apuntas sus movimientos en {simboloDe(moneda)}. En tus totales cuenta en {simboloDe(principal)} al
+                cambio del día del Banco Central Europeo
+                {cambiosActuales().fecha ? ` (último, ${shortDate(cambiosActuales().fecha)})` : ''}.
+              </span>
+            )}
+          </div>
+        )}
         <div className="field">
           <label className="field-label" htmlFor="cf-saldo">
             {cuenta?.ahorroGeneral ? 'Saldo inicial de ahorro' : cuenta ? 'Saldo inicial' : 'Saldo actual'}
           </label>
           <AmountInput
             id="cf-saldo"
+            moneda={moneda}
             texto={saldo.texto}
             onChange={(t) => {
               saldo.setTexto(t);

@@ -251,18 +251,21 @@ export async function completarDivisas(datos: DatosMovimiento, d: NetoDB = db): 
     new Error(`Todavía no tenemos el cambio de ${moneda}. Conéctate a internet y vuelve a intentarlo.`);
   if (enOtraMoneda(origen)) {
     const moneda = monedaDeCuenta(origen);
-    if (!Number.isSafeInteger(datos.importeCuenta) || datos.importeCuenta! <= 0)
-      throw new Error('El importe tiene que ser mayor que 0.');
-    r.importeCuenta = datos.importeCuenta;
-    if (!(datos.importe > 0)) {
-      const enPrincipal = aPrincipal(datos.importeCuenta!, moneda, datos.fecha);
+    // Sin importeCuenta (un extracto importado, un recurrente), el importe es el de la cuenta.
+    const enCuenta = datos.importeCuenta === undefined ? datos.importe : datos.importeCuenta;
+    if (!Number.isSafeInteger(enCuenta) || enCuenta <= 0) throw new Error('El importe tiene que ser mayor que 0.');
+    r.importeCuenta = enCuenta;
+    if (datos.importeCuenta === undefined || !(datos.importe > 0)) {
+      const enPrincipal = aPrincipal(enCuenta, moneda, datos.fecha);
       if (enPrincipal === null) throw sinCambio(moneda);
       r.importe = Math.max(1, enPrincipal);
     }
   }
   if (enOtraMoneda(destino)) {
     const moneda = monedaDeCuenta(destino);
-    if (Number.isSafeInteger(datos.importeDestino) && datos.importeDestino! > 0)
+    // Entre dos cuentas de la misma moneda llega lo mismo que sale.
+    if (moneda === monedaDeCuenta(origen) && r.importeCuenta) r.importeDestino = r.importeCuenta;
+    else if (Number.isSafeInteger(datos.importeDestino) && datos.importeDestino! > 0)
       r.importeDestino = datos.importeDestino;
     else {
       const llega = convertir(r.importe, codigoMoneda(), moneda, datos.fecha);

@@ -1,4 +1,4 @@
-import { formatEuros, formatPrecio } from '../lib/money';
+import { formatEuros, formatMoney, formatPrecio } from '../lib/money';
 import { dayHeader, shortDate, todayISO } from '../lib/dates';
 import { curva } from '../lib/chartPath';
 import { useId, useState } from 'react';
@@ -14,6 +14,7 @@ export function ValueChart({
   precio = false,
   referencia,
   etiquetaValor = 'Valor de tu inversión',
+  moneda,
 }: {
   datos: ValorGrafico[];
   etiqueta: string;
@@ -22,6 +23,8 @@ export function ValueChart({
   referencia?: { valor: number; etiqueta: string } | null;
   /** Texto de la etiqueta flotante cuando no es un precio por unidad. */
   etiquetaValor?: string;
+  /** Los valores son importes de esta moneda (el saldo de una cuenta), no euros de una inversión. */
+  moneda?: string;
 }) {
   const dibujar = usePrimeraVez('ValueChart');
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -62,7 +65,8 @@ export function ValueChart({
     setSeleccion(cercano);
   };
   // Intl con es-ES no agrupa los miles de 4 cifras («3574,20 €»); formatEuros sí.
-  const money = (value: number) => (precio ? formatPrecio(value) : formatEuros(value, 2));
+  const money = (value: number) =>
+    moneda ? formatMoney(Math.round(value * 100), { moneda }) : precio ? formatPrecio(value) : formatEuros(value, 2);
   const fecha = dayHeader(selected.fecha.slice(0, 10), todayISO());
   if (puntos.length < 2)
     return (

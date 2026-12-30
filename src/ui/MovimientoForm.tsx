@@ -17,7 +17,8 @@ import {
 } from '../db/repo';
 import type { Cuenta, Movimiento, Subcategoria, TipoMovimiento } from '../db/types';
 import { RegistrarDevolucion } from './RegistrarDevolucion';
-import { parseMoney, formatMoney } from '../lib/money';
+import { parseMoney, formatMoney, codigoMoneda } from '../lib/money';
+import { aPrincipal, convertir, monedaDeCuenta } from '../lib/cambio';
 import { todayISO } from '../lib/dates';
 import { AmountInput, useAmountField } from './AmountInput';
 import { Modal, useConfirm, useToast } from './Modal';
@@ -115,7 +116,6 @@ export function MovimientoForm({
   const avisar = useToast();
 
   const [tipo, setTipo] = useState<TipoMovimiento>(movimiento?.tipo ?? tipoInicial ?? 'gasto');
-  const importe = useAmountField(movimiento?.importe ?? importeInicial);
   const [fecha, setFecha] = useState(movimiento?.fecha ?? todayISO());
   const ultima = cuentaPreferida ?? leerUltimaCuenta();
   // Hasta que la persona elija, se proponen cuentas con los datos ya cargados (las cuentas llegan
@@ -129,6 +129,22 @@ export function MovimientoForm({
     (destinoPreferido && cuentas.some((c) => c.id === destinoPreferido && c.id !== cuentaId)
       ? destinoPreferido
       : (cuentasEspacio.find((c) => c.id !== cuentaId)?.id ?? ''));
+  // Cada cuenta apunta en su moneda: el importe se escribe en la de la cuenta de origen y, en una
+  // transferencia a una cuenta de otra moneda, también lo que llega (lo que dio el banco).
+  const principal = codigoMoneda();
+  const monedaOrigen = monedaDeCuenta(cuentas.find((c) => c.id === cuentaId));
+  const monedaDestino = monedaDeCuenta(cuentas.find((c) => c.id === destinoId));
+  const origenOtra = monedaOrigen !== principal;
+  const importe = useAmountField(movimiento?.importeCuenta ?? movimiento?.importe ?? importeInicial, monedaOrigen);
+  const llega = useAmountField(
+    movimiento?.importeDestino ?? (movimiento?.importeCuenta !== undefined ? movimiento.importe : undefined),
+    monedaDestino,
+  );
+  const mostrarLlega = tipo === 'transferencia' && !!destinoId && monedaDestino !== monedaOrigen;
+  const tecleado = importe.cents ?? 0;
+  const llegaCents = mostrarLlega ? (llega.cents ?? 0) : 0;
+  const estimado = origenOtra && tecleado > 0 ? aPrincipal(tecleado, monedaOrigen, fecha) : null;
+  const llegaria = mostrarLlega && tecleado > 0 ? convertir(tecleado, monedaOrigen, monedaDestino, fecha) : null;
   const [categoriaId, setCategoriaId] = useState<string | undefined>(movimiento?.categoriaId);
   // undefined: aún sin tocar (vale la propuesta); null: «sin subcategoría» elegido a propósito.
   const [subElegida, setSubElegida] = useState<string | null | undefined>(
@@ -138,7 +154,8 @@ export function MovimientoForm({
   const [nota, setNota] = useState(movimiento?.nota ?? notaInicial ?? '');
   const [busy, setBusy] = useState(false);
   const [devolver, setDevolver] = useState(false);
-  const [dividir, setDividir] = useState(!!movimiento?.reparto?.length);
+  const [quiereDividir, setDividir] = useState(!!movimiento?.reparto?.length);
+  const dividir = quiereDividir && !origenOtra;
   const [partes, setPartes] = useState(
     () =>
       movimiento?.reparto?.map((p) => ({
@@ -170,6 +187,7 @@ export function MovimientoForm({
       ).length,
   );
   const visibles = todasCategorias ? frecuentes : frecuentes.filter((c, i) => i < 6 || c.id === categoriaId);
+  // El reparto suma en la moneda principal: en una cuenta en otra moneda no se divide.
   const reparto =
     dividir && tipo !== 'transferencia'
       ? partes.map((p) => ({ categoriaId: p.categoriaId, importe: parseMoney(p.texto) ?? 0 }))
@@ -189,7 +207,11 @@ export function MovimientoForm({
   const datos: DatosMovimiento = {
     tipo,
     fecha,
-    importe: importe.cents ?? 0,
+    // Desde una cuenta en otra moneda, el importe en la principal lo calcula Neto al cambio del día,
+    // salvo que se diga lo que llega a una cuenta en la principal.
+    importe: origenOtra ? (mostrarLlega && monedaDestino === principal ? llegaCents : 0) : tecleado,
+    importeCuenta: origenOtra ? tecleado : undefined,
+    importeDestino: mostrarLlega && monedaDestino !== principal && llegaCents > 0 ? llegaCents : undefined,
     cuentaId: cuentaId || (cuentas[0]?.id ?? ''),
     cuentaDestinoId: tipo === 'transferencia' ? destinoId : undefined,
     categoriaId: tipo === 'transferencia' ? undefined : (reparto?.[0]?.categoriaId ?? categoriaValida),
@@ -213,7 +235,9 @@ export function MovimientoForm({
   const guardar = async (duplicar = false) => {
     if (busy) return;
     const e =
-      importe.cents === null && importe.texto !== '' ? 'Escribe el importe como 12,50.' : validarMovimiento(datos);
+      (importe.cents === null && importe.texto !== '') || (mostrarLlega && llega.cents === null && llega.texto !== '')
+        ? 'Revisa el importe: no es una cifra válida.'
+        : validarMovimiento({ ...datos, importe: datos.importe || datos.importeCuenta || 0 });
     if (e) return setError(e);
     setBusy(true);
     try {
@@ -337,7 +361,15 @@ export function MovimientoForm({
           }}
         >
           <div className="rapido-importe">
-            <CifraTecleada texto={importe.texto} />
+            <CifraTecleada texto={importe.texto} moneda={monedaOrigen} />
+            {(estimado !== null || llegaria !== null) && (
+              <span className="rapido-cambio">
+                {llegaria !== null
+                  ? `Llegan ≈ ${formatMoney(llegaria, { moneda: monedaDestino })}`
+                  : `≈ ${formatMoney(estimado!)}`}{' '}
+                al cambio del día
+              </span>
+            )}
             <label className="rapido-cuenta">
               <span>
                 {tipo === 'transferencia' ? 'Desde ' : ''}
@@ -500,6 +532,7 @@ export function MovimientoForm({
 
           <div className="modal-footer rapido-pie">
             <TecladoNumerico
+              moneda={monedaOrigen}
               texto={importe.texto}
               onCambio={(t) => {
                 importe.setTexto(t);
@@ -547,6 +580,7 @@ export function MovimientoForm({
           </label>
           <AmountInput
             id="mf-importe"
+            moneda={monedaOrigen}
             texto={importe.texto}
             onChange={(t) => {
               importe.setTexto(t);
@@ -555,6 +589,9 @@ export function MovimientoForm({
             grande
             autoFocus
           />
+          {estimado !== null && !mostrarLlega && (
+            <span className="field-hint">≈ {formatMoney(estimado)} al cambio del día del movimiento.</span>
+          )}
         </div>
 
         <div className="field-row">
@@ -583,31 +620,62 @@ export function MovimientoForm({
         </div>
 
         {tipo === 'transferencia' ? (
-          <div className="field">
-            <label className="field-label" htmlFor="mf-destino">
-              Hacia
-            </label>
-            <select id="mf-destino" className="select" value={destinoId} onChange={(e) => setDestinoId(e.target.value)}>
-              <option value="" disabled>
-                Elige una cuenta
-              </option>
-              <OpcionesCuentas cuentas={cuentas.filter((c) => c.id !== cuentaId)} autonomo={autonomo} />
-            </select>
-            <span className="field-hint">
-              {autonomo && cuentas.find((c) => c.id === destinoId)?.ambito !== espacio
-                ? espacio === 'negocio'
-                  ? 'Te pasas dinero del negocio a lo personal: en Personal cuenta como ingreso.'
-                  : 'Pasas dinero de lo personal al negocio.'
-                : 'Mover dinero entre tus cuentas no cuenta como gasto ni como ingreso.'}
-            </span>
-          </div>
+          <>
+            <div className="field">
+              <label className="field-label" htmlFor="mf-destino">
+                Hacia
+              </label>
+              <select
+                id="mf-destino"
+                className="select"
+                value={destinoId}
+                onChange={(e) => setDestinoId(e.target.value)}
+              >
+                <option value="" disabled>
+                  Elige una cuenta
+                </option>
+                <OpcionesCuentas cuentas={cuentas.filter((c) => c.id !== cuentaId)} autonomo={autonomo} />
+              </select>
+              <span className="field-hint">
+                {autonomo && cuentas.find((c) => c.id === destinoId)?.ambito !== espacio
+                  ? espacio === 'negocio'
+                    ? 'Te pasas dinero del negocio a lo personal: en Personal cuenta como ingreso.'
+                    : 'Pasas dinero de lo personal al negocio.'
+                  : 'Mover dinero entre tus cuentas no cuenta como gasto ni como ingreso.'}
+              </span>
+            </div>
+            {mostrarLlega && (
+              <div className="field mf-llega">
+                <label className="field-label" htmlFor="mf-llega">
+                  Llega
+                </label>
+                <AmountInput
+                  id="mf-llega"
+                  moneda={monedaDestino}
+                  texto={llega.texto}
+                  onChange={(t) => {
+                    llega.setTexto(t);
+                    setError(null);
+                  }}
+                />
+                <span className="field-hint">
+                  {llegaria !== null
+                    ? `Al cambio del día serían ≈ ${formatMoney(llegaria, { moneda: monedaDestino })}. `
+                    : ''}
+                  Si tu banco te dio otra cifra, escríbela.
+                </span>
+              </div>
+            )}
+          </>
         ) : (
           <div className="field">
             <div className="movement-category-heading">
               <span className="field-label">{dividir ? 'Reparto por categorías' : 'Categorías frecuentes'}</span>
-              <button className="btn btn-ghost btn-sm" type="button" onClick={() => setDividir(!dividir)}>
-                {dividir ? 'Usar una categoría' : 'Dividir importe'}
-              </button>
+              {!origenOtra && (
+                <button className="btn btn-ghost btn-sm" type="button" onClick={() => setDividir(!dividir)}>
+                  {dividir ? 'Usar una categoría' : 'Dividir importe'}
+                </button>
+              )}
             </div>
             {dividir ? (
               <div className="movement-splits">

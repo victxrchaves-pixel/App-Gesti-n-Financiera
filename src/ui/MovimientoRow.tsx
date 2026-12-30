@@ -1,7 +1,8 @@
 import { todayISO } from '../lib/dates';
 import { colorCategoria } from '../config/neto.config';
 import type { Categoria, Cuenta, Movimiento } from '../db/types';
-import { formatMoney } from '../lib/money';
+import { datosDeMoneda, formatMoney } from '../lib/money';
+import { monedaDeCuenta } from '../lib/cambio';
 import { TextoCifra } from './Panel';
 import { CategoryIcon } from './CategoryIcon';
 import { iconoCategoria, reconocerIcono } from '../lib/iconos';
@@ -28,6 +29,9 @@ export function MovimientoRow({
       ? `${cuentas.get(c.cuentaPadreId)?.nombre ?? 'Ahorro'} · ${c.nombre.replace(/^(Ahorro|Meta) · /, '')}`
       : c?.nombre;
   const esTransfer = m.tipo === 'transferencia';
+  // En una cuenta en otra moneda se ve lo que se pagó («$20.00») y, al lado, lo que fue en la principal.
+  const moneda = m.importeCuenta !== undefined ? monedaDeCuenta(cuenta) : undefined;
+  const cifra = m.importeCuenta ?? m.importe;
   const subcat = m.reparto?.length ? undefined : subcategoriaDe(cat, m.subcategoriaId);
   const titulo = m.nota || (esTransfer ? 'Transferencia' : (subcat?.nombre ?? cat?.nombre ?? 'Sin categoría'));
   const sub = esTransfer
@@ -72,6 +76,9 @@ export function MovimientoRow({
         <div className="row-title">{titulo}</div>
         <div className="row-sub">
           {sub}
+          {moneda && ` · ${formatMoney(m.importe)}`}
+          {m.importeDestino !== undefined &&
+            ` · llegan ${formatMoney(m.importeDestino, { moneda: monedaDeCuenta(destino) })}`}
           {cuenta?.eliminada ? ' · Cuenta eliminada' : ''}
           {m.fecha > todayISO() ? ' · Corregir fecha futura' : ''}
         </div>
@@ -80,9 +87,11 @@ export function MovimientoRow({
         className={`row-amount${m.tipo === 'ingreso' ? ' positive' : m.tipo === 'gasto' ? ' expense-text' : ''}${esTransfer ? ' faint' : ''}`}
       >
         <TextoCifra
-          texto={formatMoney(m.tipo === 'gasto' ? -Math.abs(m.importe) : Math.abs(m.importe), {
+          texto={formatMoney(m.tipo === 'gasto' ? -Math.abs(cifra) : Math.abs(cifra), {
             signo: m.tipo === 'ingreso' ? 'siempre' : 'auto',
+            moneda,
           })}
+          decimal={datosDeMoneda(moneda).decimal}
         />
       </span>
     </button>

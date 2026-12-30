@@ -1,3 +1,4 @@
+import { importeCuentaDe } from '../lib/cambio';
 import { config } from '../config/neto.config';
 import { colorCategoriaSugerido } from '../lib/colors';
 import { isISODate, todayISO } from '../lib/dates';
@@ -204,6 +205,7 @@ export async function cobrarFactura(
         tipo: 'ingreso',
         fecha: cobro.fecha,
         importe,
+        ...importeCuentaDe(importe, cuenta, cobro.fecha),
         cuentaId: cobro.cuentaId,
         categoriaId: await categoriaCobros(d),
         nota: notaCobro(f),
@@ -274,6 +276,7 @@ export async function abonar(id: string, motivo: string, cuentaId: string | null
         fecha,
         tipo: 'gasto',
         importe: devolver,
+        ...importeCuentaDe(devolver, c, fecha),
         cuentaId,
         categoriaId: await asegurarCategoria(config.autonomo.categoriaPagos, 'gasto', d),
         nota: 'Abono ' + numero + ' · ' + f.clienteNombre,

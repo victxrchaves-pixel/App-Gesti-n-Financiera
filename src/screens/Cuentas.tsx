@@ -3,7 +3,8 @@ import { config } from '../config/neto.config';
 import { useCuentas, useMapaCategorias, useMetas, useMovimientos, useSaldos } from '../db/hooks';
 import { useEspacio } from '../ui/Espacio';
 import type { Ambito, Cuenta, Movimiento } from '../db/types';
-import { patrimonio } from '../lib/balances';
+import { patrimonio, saldoEnPrincipal } from '../lib/balances';
+import { aPrincipal, cambiosActuales, enOtraMoneda, monedaDeCuenta } from '../lib/cambio';
 import {
   cuentasPatrimonio,
   flujoMes,
@@ -12,7 +13,7 @@ import {
   serieSaldoDiaria,
   ultimoMovimiento,
 } from '../lib/cuentas';
-import { addDays, dayHeader, monthKey, monthLabel, monthShortLabel, todayISO } from '../lib/dates';
+import { addDays, dayHeader, monthKey, monthLabel, monthShortLabel, shortDate, todayISO } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { PageHeader } from '../layout/Shell';
 import { CuentaDetalle } from '../ui/CuentaDetalle';
@@ -81,7 +82,7 @@ export function Cuentas() {
   const reparto = useMemo(() => {
     const r = { uso: 0, ahorro: 0, efectivo: 0 };
     for (const c of cuentasPatrimonio(cuentas, espacio)) {
-      const saldo = saldos.get(c.id) ?? 0;
+      const saldo = saldoEnPrincipal(saldos.get(c.id) ?? 0, c) ?? 0;
       if (c.tipo === 'ahorro') r.ahorro += saldo;
       else if (c.tipo === 'efectivo') r.efectivo += saldo;
       else r.uso += saldo;
@@ -118,8 +119,11 @@ export function Cuentas() {
     { id: 'efectivo', texto: 'Efectivo', cents: reparto.efectivo },
   ].filter((p) => p.cents > 0 || (!negocio && p.id !== 'efectivo'));
   const suma = partes.reduce((s, p) => s + Math.max(0, p.cents), 0);
-  const mesEntra = [...resumenes.values()].reduce((s, r) => s + r.entradas, 0);
-  const mesSale = [...resumenes.values()].reduce((s, r) => s + r.salidas, 0);
+  // Lo de cada cuenta va en su moneda: para sumarlo, todo a la principal al cambio de hoy.
+  const enPrincipal = (c: Cuenta, cents: number) => aPrincipal(cents, monedaDeCuenta(c)) ?? 0;
+  const mesEntra = lista.reduce((s, c) => s + enPrincipal(c, resumenes.get(c.id)?.entradas ?? 0), 0);
+  const mesSale = lista.reduce((s, c) => s + enPrincipal(c, resumenes.get(c.id)?.salidas ?? 0), 0);
+  const hayOtraMoneda = lista.some((c) => enOtraMoneda(c));
   const inicio = evolucion[0]?.valor ?? 0;
   const cambio6 = evolucion.length > 1 ? evolucion[evolucion.length - 1].valor - inicio : 0;
   const evolucionVista = (
@@ -167,13 +171,14 @@ export function Cuentas() {
               ? `${u.nota || (u.categoriaId ? categorias.get(u.categoriaId)?.nombre : null) || 'Transferencia'} · ${dayHeader(u.fecha, hoy)}`
               : 'Sin movimientos todavía';
             const tipo = c.ahorroGeneral ? 'Ahorro general' : nombreTipo(c.tipo);
+            const moneda = enOtraMoneda(c) ? monedaDeCuenta(c) : undefined;
             return (
               <button
                 key={c.id}
                 type="button"
                 className="presu-ficha cuenta-ficha"
                 onClick={() => setDetalle(c.id)}
-                aria-label={`${c.nombre}, ${tipo}: ${formatMoney(saldo)}. ${neto === 0 ? 'Sin cambios' : `${formatMoney(neto, { signo: 'siempre' })}`} este mes. Ver la cuenta`}
+                aria-label={`${c.nombre}, ${tipo}: ${formatMoney(saldo, { moneda })}. ${neto === 0 ? 'Sin cambios' : `${formatMoney(neto, { signo: 'siempre', moneda })}`} este mes. Ver la cuenta`}
               >
                 <span className="cuenta-ficha-cima">
                   <span className="presu-ficha-icono" aria-hidden="true">
@@ -182,17 +187,24 @@ export function Cuentas() {
                   <span className="presu-ficha-etiqueta">
                     {tipo}
                     {c.ahorroGeneral && nMetas > 0 && ` · ${nMetas} meta${nMetas === 1 ? '' : 's'}`}
+                    {moneda && ` · ${moneda}`}
                   </span>
                   <span className="cuenta-ficha-mes">
-                    {neto === 0 ? 'Sin cambios' : formatMoney(neto, { signo: 'siempre' })}
+                    {neto === 0 ? 'Sin cambios' : formatMoney(neto, { signo: 'siempre', moneda })}
                   </span>
                 </span>
                 <span className="presu-ficha-fila">
                   <span className="presu-ficha-nombre">{c.nombre}</span>
-                  <Cifra className={`presu-ficha-cifra${saldo < 0 ? ' cuenta-ficha-negativo' : ''}`} cents={saldo} />
+                  <Cifra
+                    className={`presu-ficha-cifra${saldo < 0 ? ' cuenta-ficha-negativo' : ''}`}
+                    cents={saldo}
+                    moneda={moneda}
+                  />
                 </span>
                 <span className="cuenta-ficha-pie">
-                  <span className="cuenta-ficha-ultimo">{ultimo}</span>
+                  <span className="cuenta-ficha-ultimo">
+                    {moneda ? `≈ ${formatMoney(saldoEnPrincipal(saldo, c) ?? 0)} · ${ultimo}` : ultimo}
+                  </span>
                   <Sparkline puntos={r.serie} dias={DIAS_MINI} width={76} height={26} />
                 </span>
               </button>
@@ -217,6 +229,12 @@ export function Cuentas() {
         <CifraAnimada className="cuentas-cifra" cents={total} nombre="patrimonio" />
         <Cifra className="cuentas-cambio" cents={cambioMes} signo="siempre" />
       </div>
+      {hayOtraMoneda && (
+        <p className="cuentas-cambio-nota">
+          Las cuentas en otra moneda, al cambio del BCE
+          {cambiosActuales().fecha ? ` del ${shortDate(cambiosActuales().fecha)}` : ''}
+        </p>
+      )}
       {suma > 0 && (
         <>
           <div
