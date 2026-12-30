@@ -123,3 +123,6 @@ Estos vienen de proyectos públicos de GitHub que los usan con el mismo fin:
 - bizum.svg: AgoraDesk-LocalMonero/agoradesk-app-foss (assets/banks/BIZUM.svg)
 - repsol.svg: kuleyu/site-logotypus (files/repsol.svg), solo la llama
 - vueling.svg: johanohly/AirTrail (data/icons/airlines/vueling.svg)
+- cabify.svg: gopherconbr/gopherconbr.org (public/images/sponsors/cabify.svg), solo el símbolo
+- naturgy.svg: dmoyadev/gas (public/eess/naturgy.svg)
+- wallapop.svg: Lawnicons (LawnchairLauncher/lawnicons, Apache-2.0)
