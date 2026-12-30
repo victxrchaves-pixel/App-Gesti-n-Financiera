@@ -191,7 +191,7 @@ massimodutti|Massimo Dutti||#000000|massimo dutti||MD
 oysho|Oysho||#000000|oysho||O
 lefties|Lefties||#E30613|lefties||L
 mango|Mango||#000000|mango outlet,mango man,mango kids,mango com|mango|M
-primark|Primark||#0DB5E7|primark||P
+primark|Primark||#0091C2|primark||P
 hm|H&M|handm||h m,h&m,hennes||
 uniqlo|Uniqlo|uniqlo||uniqlo||
 nike|Nike|nike||nike||
@@ -448,6 +448,11 @@ def norm(s):
         s = s.replace(a, b)
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', s)).strip()
 
+# Logotipos de varios colores con el texto en azul marino: tal cual no se leen sobre el gris del modo
+# oscuro, así que se pintan como silueta en el color de la marca, que cada tema ajusta para que se lea.
+SILUETA = {'blablacar', 'volotea', 'plus500', 'mrw', 'gls', 'sabadell', 'unicaja', 'dkv', 'euskaltel', 'adeslas'}
+
+
 def monocromo(svg):
     """Un solo color (se pinta con el de la marca); con degradados o varios colores va tal cual."""
     if re.search(r'Gradient|<image', svg):
@@ -503,7 +508,7 @@ for linea in ENTRADAS.strip().splitlines():
     if not slug and os.path.exists(extra):
         svg = open(extra).read()
         slug = 'x-' + id_
-        tipo = '' if monocromo(svg) else 'c'
+        tipo = '' if monocromo(svg) or id_ in SILUETA else 'c'
         open(os.path.join(destino, slug + '.svg'), 'w').write(svg)
         usados.add(slug)
     if slug and proporcion(os.path.join(destino, slug + '.svg')) >= 1.8:
