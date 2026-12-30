@@ -17,8 +17,8 @@ afterEach(async () => {
 });
 it('mantiene el tema neutro y da significado a los colores de categorías y gráficos', async () => {
   const cats = await d.categorias.toArray();
-  expect(cats.find((c) => c.nombre === 'Comida')?.color).toBe('#EAD793');
-  expect(cats.find((c) => c.nombre === 'Transporte')?.color).toBe('#8FC9EF');
+  expect(cats.find((c) => c.nombre === 'Comida')?.color).toBe('#F8DA64');
+  expect(cats.find((c) => c.nombre === 'Transporte')?.color).toBe('#82CEFF');
   expect(variablesTema()['--chart-income']).toBe('#00873E');
   expect(variablesTema()['--chart-expense']).toBe('#DC2626');
   expect(variablesTema()['--chart-income']).not.toBe(variablesTema()['--chart-expense']);
@@ -142,6 +142,8 @@ it('las categorías iniciales con un color por defecto de antes pasan a la palet
   expect(colorDePaleta({ nombre: 'Comida', color: '#3DDC84' })).toBe(COLORES_CATEGORIAS['Comida']);
   expect(colorDePaleta({ nombre: 'Nómina', color: '#3ddc84' })).toBe(COLORES_CATEGORIAS['Nómina']);
   expect(colorDePaleta({ nombre: 'Casa', color: '#7C3AED' })).toBe(COLORES_CATEGORIAS['Casa']);
+  // Y la «Atardecer», que duró poco.
+  expect(colorDePaleta({ nombre: 'Comida', color: '#EAD793' })).toBe(COLORES_CATEGORIAS['Comida']);
   expect(colorDePaleta({ nombre: 'Otros', color: '#858585' })).toBe(COLORES_CATEGORIAS['Otros']);
   // Un color de otra categoría o uno a mano se respeta, igual que las categorías que no son iniciales.
   expect(colorDePaleta({ nombre: 'Casa', color: '#3D9BFF' })).toBe('#3D9BFF');

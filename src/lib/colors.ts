@@ -1,20 +1,20 @@
 import type { Ajustes } from '../db/types';
 // Saturados pero legibles como texto sobre blanco (contraste 4,5:1 o más).
 export const COLORES_UX = { ingreso: '#00873E', gasto: '#DC2626', inversion: '#2563EB', aviso: '#B45309' } as const;
-// Paleta «Atardecer»: tonos cálidos y suaves, todos con el mismo brillo, que llevan texto oscuro encima. El verde
+// Paleta por defecto: tonos claros y limpios, todos con el mismo brillo, que llevan texto oscuro encima. El verde
 // es solo para ingresos y ningún color de gasto se acerca al rojo (pasarse del límite). Sin morado. Para texto o
 // trazos sobre blanco se usa su versión oscurecida con `tinta`.
 export const COLORES_CATEGORIAS: Record<string, string> = {
-  Casa: '#D2B9A0',
-  Comida: '#EAD793',
-  Transporte: '#8FC9EF',
-  Ocio: '#FAB689',
-  Salud: '#9DE2CB',
-  Ropa: '#F3B3C1',
-  Suscripciones: '#B2C3D3',
-  Otros: '#C9C7C3',
-  Nómina: '#9FD8A6',
-  'Otros ingresos': '#C1D89D',
+  Casa: '#E1B891',
+  Comida: '#F8DA64',
+  Transporte: '#82CEFF',
+  Ocio: '#FEB98B',
+  Salud: '#78EECB',
+  Ropa: '#FFB2C2',
+  Suscripciones: '#ADC8E0',
+  Otros: '#CCCAC6',
+  Nómina: '#87E496',
+  'Otros ingresos': '#BEE081',
 };
 /** Los colores que se pueden elegir a mano para categorías, cuentas, metas y presupuestos. */
 export const PALETA: readonly { color: string; nombre: string }[] = [
@@ -36,7 +36,19 @@ export const COLORES_INVERSION: Record<string, string> = {
   fondo: COLORES_CATEGORIAS['Comida'],
   otra: COLORES_CATEGORIAS['Otros'],
 };
-/** Los colores por defecto de la paleta anterior («digital»), por categoría inicial. */
+/** Los colores por defecto de las paletas anteriores, por categoría inicial: la «digital» y la «Atardecer». */
+const ATARDECER: Record<string, string> = {
+  Casa: '#D2B9A0',
+  Comida: '#EAD793',
+  Transporte: '#8FC9EF',
+  Ocio: '#FAB689',
+  Salud: '#9DE2CB',
+  Ropa: '#F3B3C1',
+  Suscripciones: '#B2C3D3',
+  Otros: '#C9C7C3',
+  Nómina: '#9FD8A6',
+  'Otros ingresos': '#C1D89D',
+};
 const DIGITALES: Record<string, string> = {
   Casa: '#9F7AFF',
   Comida: '#3DDC84',
@@ -78,6 +90,7 @@ const ANTERIORES: Record<string, string> = {
   '#3F3F46': '#52525B',
 };
 const VIVOS = new Set([...Object.values(ANTERIORES), ...Object.values(COLORES_CATEGORIAS)]);
+const PALETAS_ANTERIORES = [DIGITALES, ATARDECER];
 /**
  * Una categoría inicial que aún lleva un color por defecto de antes (de cualquier paleta anterior) se ve con el de
  * la paleta actual. Los colores que la persona eligió a mano se respetan.
@@ -87,7 +100,8 @@ export function colorDePaleta(c: { nombre: string; color: string }): string {
   const color = colorSemanticoInicial(c);
   if (!actual || !esColor(color)) return color;
   const mayus = color.toUpperCase();
-  return (ANTERIORES[mayus] ?? mayus) === DIGITALES[c.nombre] ? actual : color;
+  const visto = ANTERIORES[mayus] ?? mayus;
+  return PALETAS_ANTERIORES.some((p) => p[c.nombre] === visto) ? actual : color;
 }
 /**
  * El color con el que se ve una categoría, cuenta o meta: los de la paleta, tal cual; los de paletas anteriores,

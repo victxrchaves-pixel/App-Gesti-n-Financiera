@@ -7419,18 +7419,16 @@ form.rapido {
   }
 }
 
-/* Fichas de color con un degradado suave de tono: algo más clara y girada hacia arriba a la izquierda, algo más
-   intensa abajo a la derecha. Sale del propio color, así que vale también para los que se eligen a mano. Sin
-   soporte de colores relativos se queda el color liso. */
+/* Fichas de color con un degradado suave de luz: el mismo tono, algo más claro arriba. Sale del propio color, así
+   que vale también para los que se eligen a mano. Sin soporte de colores relativos se queda el color liso. */
 @supports (color: oklch(from red l c h)) {
   .presu-ficha,
   .presu-escena .presu-ficha,
   :is(.metas-escena, .cuentas-escena) .presu-ficha {
     background-image: linear-gradient(
-      150deg,
-      oklch(from var(--ficha, #c9c7c3) calc(l + 0.05) calc(c * 0.85) calc(h - 22)) 0%,
-      var(--ficha, #c9c7c3) 58%,
-      oklch(from var(--ficha, #c9c7c3) calc(l - 0.025) calc(c * 1.08) calc(h + 12)) 100%
+      165deg,
+      oklch(from var(--ficha, #cccac6) calc(l + 0.06) calc(c * 0.9) h) 0%,
+      var(--ficha, #cccac6) 75%
     );
   }
 }
