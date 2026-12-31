@@ -102,7 +102,7 @@ ACCIONES = [
     y('AIR.PA', 'Airbus', 'AIR', 'accion'), y('RMS.PA', 'Hermès', 'RMS', 'accion'),
     y('BNP.PA', 'BNP Paribas', 'BNP', 'accion'), y('KER.PA', 'Kering', 'KER', 'accion'),
     y('NESN.SW', 'Nestlé', 'NESN', 'accion'), y('NOVN.SW', 'Novartis', 'NOVN', 'accion'),
-    y('ROG.SW', 'Roche', 'ROG', 'accion'), y('NOVO-B.CO', 'Novo Nordisk', 'NOVO B', 'accion'),
+    y('RHHBY', 'Roche', 'RHHBY', 'accion'), y('NOVO-B.CO', 'Novo Nordisk', 'NOVO B', 'accion'),
     y('SHEL.L', 'Shell', 'SHEL', 'accion'), y('AZN.L', 'AstraZeneca', 'AZN', 'accion'),
     y('HSBA.L', 'HSBC', 'HSBA', 'accion'), y('ULVR.L', 'Unilever', 'ULVR', 'accion'),
     y('BP.L', 'BP', 'BP', 'accion'), y('ENEL.MI', 'Enel', 'ENEL', 'accion'),
@@ -148,7 +148,7 @@ DIVISAS = [
     ('KRW', 'Won surcoreano'), ('HKD', 'Dólar de Hong Kong'), ('SGD', 'Dólar de Singapur'),
     ('NZD', 'Dólar neozelandés'), ('ZAR', 'Rand sudafricano'), ('ILS', 'Séquel israelí'),
     ('THB', 'Baht tailandés'), ('IDR', 'Rupia indonesia'), ('MYR', 'Ringgit malayo'),
-    ('PHP', 'Peso filipino'), ('ISK', 'Corona islandesa'), ('BGN', 'Leva búlgara'),
+    ('PHP', 'Peso filipino'), ('ISK', 'Corona islandesa'),
 ]
 DIARIO_COMPLETO = {'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'MXN', 'BRL'}
 
