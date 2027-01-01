@@ -457,7 +457,8 @@ export function CuentaFlujo({
         />
       </Pantalla>
     );
-  else if (paso === 'comprobando') contenido = <PantallaCarga dentro titulo="Comprobando tu cuenta" />;
+  // En la puerta de la app ocupa toda la pantalla, como las demás cargas: el logo no cambia de sitio.
+  else if (paso === 'comprobando') contenido = <PantallaCarga dentro={!enLaPuerta} titulo="Comprobando tu cuenta" />;
   else if (paso === 'recuperacion' && preparadas)
     contenido = (
       <Pantalla

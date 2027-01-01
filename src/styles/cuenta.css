@@ -2477,21 +2477,29 @@
 }
 
 /* ── Pantalla de carga: el logotipo entero y una línea de lo que pasa ─────────────── */
-/* Lo usa también index.html antes de que cargue la app: mismas clases, misma posición. */
-/* El logotipo, en el centro exacto de la pantalla; lo que pasa, debajo, sin moverlo al aparecer. */
+/* index.html lleva una copia de estas reglas para que el logo no salte antes de cargar la app. */
+/*
+ * El logotipo, siempre en el centro exacto de la pantalla (fija, sin márgenes que lo desplacen);
+ * lo que pasa, debajo, en la mitad inferior: aparezca, cambie o crezca, el logo no se mueve.
+ */
 .carga {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
   display: grid;
-  grid-template-rows: 1fr auto 1fr;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-areas: '.' 'logo' 'abajo';
   justify-items: center;
-  width: 100%;
-  min-height: 100dvh;
-  padding: calc(var(--titlebar-h, 0px) + env(safe-area-inset-top, 0px)) 24px env(safe-area-inset-bottom, 0px);
-  background: var(--bg-app);
-  color: var(--text);
+  padding: 0 24px;
+  overflow: hidden;
+  background: var(--bg-app, #fafafa);
+  color: var(--text, #171717);
   text-align: center;
 }
 .carga-dentro {
+  position: relative;
+  inset: auto;
+  z-index: auto;
   min-height: 60dvh;
   padding: 0;
   background: none;
@@ -2502,7 +2510,8 @@
   justify-items: center;
   align-content: start;
   gap: 14px;
-  padding-top: 18px;
+  min-height: 0;
+  padding-top: 22px;
 }
 .carga-logo {
   grid-area: logo;
@@ -2542,7 +2551,8 @@
 .carga-estado {
   display: grid;
   gap: 4px;
-  animation: carga-aparece 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 250ms both;
+  /* Solo aparece si la carga dura: al abrir rápido se ve únicamente el logotipo. */
+  animation: carga-aparece 320ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) var(--retraso, 0ms) both;
 }
 .carga-titulo {
   margin: 0;

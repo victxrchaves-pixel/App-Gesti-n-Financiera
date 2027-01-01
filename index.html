@@ -24,6 +24,93 @@
         background: #000;
         color: #f4f4f5;
       }
+      /* Copia de la pantalla de carga de src/styles/cuenta.css: así el logotipo está en el centro
+         desde el primer momento y no salta cuando llegan los estilos de la app. */
+      .carga {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-areas: '.' 'logo' 'abajo';
+        justify-items: center;
+        padding: 0 24px;
+        overflow: hidden;
+        background: var(--bg-app, #fafafa);
+        color: var(--text, #171717);
+        text-align: center;
+      }
+      .carga-dentro {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        min-height: 60dvh;
+        padding: 0;
+        background: none;
+      }
+      .carga-abajo {
+        grid-area: abajo;
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 14px;
+        min-height: 0;
+        padding-top: 22px;
+      }
+      .carga-logo {
+        grid-area: logo;
+        display: block;
+        width: auto;
+        height: 44px;
+        overflow: hidden;
+      }
+
+      /* Las letras suben desde la línea de base una tras otra (el SVG las recorta) y luego laten en ola. */
+      .carga-logo path {
+        transform-box: fill-box;
+        animation:
+          carga-letra 640ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) calc(var(--desfase, 0ms) + var(--i) * 70ms)
+            both,
+          carga-ola 1.8s ease-in-out calc(var(--desfase, 0ms) + 1000ms + var(--i) * 140ms) infinite;
+      }
+      .carga-quieto path {
+        animation: none;
+      }
+      @keyframes carga-letra {
+        from {
+          opacity: 0;
+          transform: translateY(105%);
+        }
+      }
+      @keyframes carga-ola {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.28;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .carga-logo path {
+          animation:
+            carga-aparece-suave 300ms ease both,
+            carga-ola 2.4s ease-in-out 600ms infinite;
+        }
+        .carga-quieto path {
+          animation: none;
+        }
+        @keyframes carga-aparece-suave {
+          from {
+            opacity: 0;
+          }
+        }
+      }
+      html[data-tema='oscuro'] .carga {
+        background: var(--bg-app, #000);
+        color: var(--text, #f4f4f5);
+      }
     </style>
   </head>
   <body>

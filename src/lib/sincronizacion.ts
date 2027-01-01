@@ -101,7 +101,12 @@ export interface EstadoSincronizacion {
   pendientes: number;
   /** Filas que no se han podido subir (demasiado grandes) o conflictos de numeración. */
   avisos: string[];
+  /** Qué se está haciendo ahora, para contarlo en la pantalla de carga. */
+  etapa: EtapaSync | null;
+  /** Cuántos datos se están descifrando o guardando, si se sabe. */
+  cuantos: number | null;
 }
+export type EtapaSync = 'cuenta' | 'anteriores' | 'bajando' | 'descifrando' | 'guardando' | 'subiendo';
 // Con una sesión guardada, la app espera a la primera bajada antes de enseñar nada.
 let estado: EstadoSincronizacion = {
   fase: 'apagada',
@@ -111,6 +116,8 @@ let estado: EstadoSincronizacion = {
   sinConexion: false,
   pendientes: 0,
   avisos: [],
+  etapa: null,
+  cuantos: null,
 };
 const oyentes = new Set<() => void>();
 function fijar(c: Partial<EstadoSincronizacion>) {
@@ -437,9 +444,12 @@ async function tirar(c: SupabaseClient, clave: CryptoKey, userId: string) {
 
 /** Sustituye lo que hay en memoria por los datos de la cuenta. Devuelve false si se salió mientras tanto. */
 async function reemplazarLocal(c: SupabaseClient, clave: CryptoKey, userId: string): Promise<boolean> {
+  fijar({ etapa: 'bajando', cuantos: null });
   const filas = await bajar(c, null);
+  fijar({ etapa: 'descifrando', cuantos: filas.length });
   const datos = (await descifrarTodas(clave, filas)).filter((d) => d.fila);
   if (!sigueLaMisma(userId)) return false;
+  fijar({ etapa: 'guardando', cuantos: datos.length });
   await db.transaction(
     'rw',
     TABLAS.map((t) => db.table(t)),
@@ -648,10 +658,12 @@ async function unaVuelta() {
   fijar({ fase: 'sincronizando' });
   try {
     if (Date.now() - comprobadaEn > COMPROBAR_CADA) {
+      if (!descargada) fijar({ etapa: 'cuenta', cuantos: null });
       if (!(await cuentaSigue())) return;
       comprobadaEn = Date.now();
     }
     if (!antiguosRevisados) {
+      if (!descargada) fijar({ etapa: 'anteriores', cuantos: null });
       if (!(await recogerAntiguos(ctx.c, ctx.clave, ctx.userId))) return;
       antiguosRevisados = true;
     }
@@ -662,7 +674,15 @@ async function unaVuelta() {
     // Sin suscripción no se sube: lo pendiente espera a que vuelva (ver `iniciarSincronizacion`).
     if (!sinAcceso()) await empujar(ctx.c, ctx.clave);
     fallos = 0;
-    fijar({ fase: 'al-dia', error: null, ultima: new Date().toISOString(), lista: true, sinConexion: false });
+    fijar({
+      fase: 'al-dia',
+      etapa: null,
+      cuantos: null,
+      error: null,
+      ultima: new Date().toISOString(),
+      lista: true,
+      sinConexion: false,
+    });
   } catch (e) {
     // La regla del servidor no deja guardar (42501): la suscripción ha terminado. No se reintenta
     // sin parar; se vuelve a subir cuando haya acceso.
@@ -672,7 +692,7 @@ async function unaVuelta() {
     }
     // Un guardado rechazado puede ser que la cuenta se borró en otro dispositivo: entonces se sale.
     if (!esDeRed(e) && !(await cuentaSigue().catch(() => true))) return;
-    fijar({ fase: 'error', error: mensaje(e), lista: descargada, sinConexion: esDeRed(e) });
+    fijar({ fase: 'error', etapa: null, cuantos: null, error: mensaje(e), lista: descargada, sinConexion: esDeRed(e) });
     // Se reintenta solo, cada vez con más calma.
     programar(ESPERAS[Math.min(fallos++, ESPERAS.length - 1)]);
   }

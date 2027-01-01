@@ -47,9 +47,19 @@ function desmontar(ahora = performance.now()) {
   ultimoFin = ahora;
 }
 
+/** Lo que tarda en enseñarse el texto de debajo: si la app abre antes, solo se ve el logotipo. */
+export const ESPERA_TEXTO = 700;
+
+/** Cuánto falta para enseñar el texto, contando desde que empezó la carga (0 si ya toca). */
+function retrasoTexto(ahora = performance.now()): number {
+  if (origen === null) return ESPERA_TEXTO;
+  return Math.max(0, Math.round(ESPERA_TEXTO - (ahora - origen)));
+}
+
 /** Solo para tests. */
 export const _pruebas = {
   desfaseInicial,
+  retrasoTexto,
   montar,
   desmontar,
   reiniciar() {
@@ -83,8 +93,10 @@ export function LogoCarga({ quieto = false }: { quieto?: boolean }) {
 }
 
 /**
- * Pantalla de carga de Neto: el logotipo animado en el centro y, debajo, en una línea pequeña, qué
- * está pasando. `quieto`: se ha parado (sin conexión, un error) y debajo van los botones.
+ * Pantalla de carga de Neto: el logotipo animado en el centro exacto y, debajo, en una línea
+ * pequeña, qué está pasando. El texto solo aparece si la carga dura más de `ESPERA_TEXTO`; a partir
+ * de ahí, cada cambio se ve al momento. `quieto`: se ha parado (sin conexión, un error) y debajo
+ * van los botones.
  */
 export function PantallaCarga({
   titulo,
@@ -106,7 +118,11 @@ export function PantallaCarga({
       <div className="carga-abajo">
         {titulo && (
           // Con `key`, al cambiar lo que pasa, la línea nueva aparece con un fundido.
-          <div className="carga-estado" key={titulo}>
+          <div
+            className="carga-estado"
+            key={titulo}
+            style={{ '--retraso': `${quieto ? 0 : retrasoTexto()}ms` } as CSSProperties}
+          >
             <p className="carga-titulo">{titulo}</p>
             {texto && <p className="carga-texto">{texto}</p>}
           </div>

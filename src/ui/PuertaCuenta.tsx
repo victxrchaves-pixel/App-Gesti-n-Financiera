@@ -6,7 +6,7 @@ import { Modal } from './Modal';
 import { Planes, useOfertaAlCerrar } from './Planes';
 import { useSuscripcion } from './useSuscripcion';
 import { cerrarSesion, nubeDisponible } from '../lib/nube';
-import { elegirDatos, sincronizarAhora } from '../lib/sincronizacion';
+import { elegirDatos, sincronizarAhora, type EtapaSync } from '../lib/sincronizacion';
 import { CuentaFlujo, useFlujoAbierto } from './CuentaFlujo';
 import { useCuenta } from './useCuenta';
 import { useSync } from './useSync';
@@ -31,9 +31,34 @@ export function PuertaCuenta({ children }: { children: ReactNode }) {
       return <Espera titulo="Sin conexión" texto="Lo intentamos otra vez en cuanto vuelva" reintentar />;
     if (sync.fase === 'error')
       return <Espera titulo="No hemos podido traer tus datos" texto={sync.error ?? undefined} reintentar />;
-    return <Espera titulo="Trayendo tus datos" texto="Se descifran solo en este dispositivo" />;
+    const { titulo, texto } = textoDeCarga(sync.etapa, sync.cuantos);
+    return <Espera titulo={titulo} texto={texto} />;
   }
   return children;
+}
+
+const numero = new Intl.NumberFormat('es-ES');
+
+/** Lo que se cuenta debajo del logotipo según lo que esté haciendo la sincronización. */
+export function textoDeCarga(etapa: EtapaSync | null, cuantos: number | null): { titulo: string; texto?: string } {
+  const datos = cuantos ? `${numero.format(cuantos)} ${cuantos === 1 ? 'dato' : 'datos'}` : null;
+  switch (etapa) {
+    case 'cuenta':
+      return { titulo: 'Comprobando tu cuenta' };
+    case 'anteriores':
+      return { titulo: 'Revisando este dispositivo', texto: 'Por si guardaba datos de una versión anterior' };
+    case 'descifrando':
+      return {
+        titulo: 'Descifrando tus datos',
+        texto: datos ? `${datos}, solo en este dispositivo` : 'Solo en este dispositivo',
+      };
+    case 'guardando':
+      return { titulo: 'Preparando tu resumen', texto: datos ?? undefined };
+    case 'subiendo':
+      return { titulo: 'Guardando tus cambios' };
+    default:
+      return { titulo: 'Trayendo tus datos', texto: 'Cifrados de punta a punta' };
+  }
 }
 
 function Espera({ titulo, texto, reintentar = false }: { titulo?: string; texto?: string; reintentar?: boolean }) {
