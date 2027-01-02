@@ -18,7 +18,7 @@ export function esPerfilUso(v: unknown): v is PerfilUso {
 
 /** Tarjetas pequeñas del resumen de Inicio. */
 export type Widget = 'patrimonio' | 'disponible' | 'gastado' | 'ahorro' | 'balance';
-const WIDGETS: Widget[] = ['patrimonio', 'disponible', 'gastado', 'ahorro', 'balance'];
+const WIDGETS: Widget[] = ['disponible', 'gastado', 'ahorro', 'balance', 'patrimonio'];
 /** Tarjetas que llegaron después: un orden guardado antes de que existieran sigue valiendo sin ellas. */
 const NUEVAS: Widget[] = ['patrimonio'];
 export const PRIMERO: Record<PrioridadNeto, Widget> = {
@@ -40,10 +40,10 @@ export function esOrdenWidgets(v: unknown): v is Widget[] {
 
 /**
  * Orden de las tarjetas: el que la persona eligió moviéndolas o, si no ha tocado nada, la que más
- * importa primero. Si el orden guardado es de antes de una tarjeta nueva, la nueva va delante.
+ * importa primero. Si el orden guardado es de antes de una tarjeta nueva, la nueva va al final.
  */
 export function ordenWidgets(perfil?: PerfilUso | null, elegido?: unknown): Widget[] {
-  if (esOrdenWidgets(elegido)) return [...WIDGETS.filter((w) => !elegido.includes(w)), ...elegido];
+  if (esOrdenWidgets(elegido)) return [...elegido, ...WIDGETS.filter((w) => !elegido.includes(w))];
   const primero = perfil?.prioridad ? PRIMERO[perfil.prioridad] : null;
   return primero ? [primero, ...WIDGETS.filter((w) => w !== primero)] : WIDGETS;
 }
