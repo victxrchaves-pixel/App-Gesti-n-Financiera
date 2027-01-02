@@ -7466,3 +7466,84 @@ form.rapido {
   color: inherit;
   text-decoration: none;
 }
+
+/* ── Desplazamiento: cada cosa solo en su dirección ────────────────────────────────── */
+/*
+ * Poner `overflow-x: auto` hace que el navegador trate también el eje vertical como `auto` (y al
+ * revés): cualquier píxel de más, una sombra o el relleno de abajo, y la caja se mueve en la otra
+ * dirección. Aquí se cierra ese eje a mano en todo lo que se desplaza.
+ */
+
+/* Pantallas, hojas que suben desde abajo, menú «Más» y paneles: solo de arriba abajo. */
+.main,
+.modal,
+.mobile-menu,
+.sidebar,
+.auth-panel,
+.activos-lista,
+.budget-goal-column {
+  overflow-x: hidden;
+}
+.modal,
+.mobile-menu {
+  overscroll-behavior: contain;
+}
+/* Nada dentro de una hoja puede ser más ancho que ella. */
+.modal :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+/* El iPhone da a los campos de fecha y hora un ancho mínimo propio que se sale de su sitio. */
+input:is([type='date'], [type='time'], [type='month'], [type='datetime-local']) {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input:is([type='date'], [type='time'], [type='month'], [type='datetime-local'])::-webkit-date-and-time-value {
+  text-align: left;
+}
+.rapido-pastilla {
+  overflow: hidden;
+}
+
+/* Selectores de píldoras: nunca de arriba abajo; de lado solo si no caben, y sin barra. */
+.segmented {
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.segmented::-webkit-scrollbar {
+  display: none;
+}
+.segmented.block {
+  overflow: hidden;
+}
+
+/* Carruseles (fichas de Inicio, acciones, filtros, categorías): solo de lado. */
+.inicio-fichas,
+.inicio-banda,
+.movs-tipos,
+.rapido-categorias,
+.page .biz-agenda .biz-actions {
+  overflow-y: hidden;
+}
+
+/* Dentro de una hoja no hay filas que se deslicen de lado: los filtros bajan de línea. */
+.modal .activos-filtros {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+/* Filas que en pantallas estrechas empujaban la página hacia un lado. */
+.cuentas-cima-cifras {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+/* Si no cabe al lado, baja pero sigue a la derecha, bajo «Este mes». */
+.cuentas-cima-cifras > .cuentas-cambio {
+  margin-left: auto;
+}
+.ajustes-lista {
+  grid-template-columns: minmax(0, 1fr);
+}
