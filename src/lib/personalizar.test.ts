@@ -12,21 +12,32 @@ import {
 
 describe('personalizar Inicio', () => {
   it('sin perfil deja el orden de siempre', () => {
-    expect(ordenWidgets()).toEqual(['disponible', 'gastado', 'ahorro', 'balance']);
+    expect(ordenWidgets()).toEqual(['patrimonio', 'disponible', 'gastado', 'ahorro', 'balance']);
     expect(accesoRapido().texto).toBe('Metas');
   });
   it('pone primero lo que más importa', () => {
-    expect(ordenWidgets({ usos: [], prioridad: 'ahorrar' })).toEqual(['ahorro', 'disponible', 'gastado', 'balance']);
-    expect(ordenWidgets({ usos: [], prioridad: 'patrimonio' })[0]).toBe('balance');
+    expect(ordenWidgets({ usos: [], prioridad: 'ahorrar' })).toEqual([
+      'ahorro',
+      'patrimonio',
+      'disponible',
+      'gastado',
+      'balance',
+    ]);
+    expect(ordenWidgets({ usos: [], prioridad: 'patrimonio' })[0]).toBe('patrimonio');
   });
   it('el orden que la persona eligió manda sobre el del perfil', () => {
-    const elegido = ['balance', 'ahorro', 'disponible', 'gastado'];
+    const elegido = ['balance', 'patrimonio', 'ahorro', 'disponible', 'gastado'];
     expect(ordenWidgets({ usos: [], prioridad: 'ahorrar' }, elegido)).toEqual(elegido);
     // Un orden roto (repetido, incompleto o con tarjetas que no existen) se ignora.
-    expect(ordenWidgets(null, ['balance', 'balance', 'ahorro', 'gastado'])[0]).toBe('disponible');
-    expect(ordenWidgets(null, ['balance'])[0]).toBe('disponible');
+    expect(ordenWidgets(null, ['balance', 'balance', 'ahorro', 'gastado'])[0]).toBe('patrimonio');
+    expect(ordenWidgets(null, ['balance'])[0]).toBe('patrimonio');
     expect(esOrdenWidgets(['balance', 'ahorro', 'disponible', 'otra'])).toBe(false);
     expect(esOrdenWidgets(elegido)).toBe(true);
+  });
+  it('un orden guardado antes de la tarjeta de patrimonio sigue valiendo y la suma delante', () => {
+    const antiguo = ['balance', 'ahorro', 'disponible', 'gastado'];
+    expect(esOrdenWidgets(antiguo)).toBe(true);
+    expect(ordenWidgets(null, antiguo)).toEqual(['patrimonio', ...antiguo]);
   });
   it('mueve una tarjeta a otra posición', () => {
     expect(mover(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);

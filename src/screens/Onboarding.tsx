@@ -53,6 +53,7 @@ type Paso =
   | 'suscripcion';
 
 const WIDGET_TEXTO: Record<Widget, string> = {
+  patrimonio: 'Tu patrimonio',
   disponible: 'Disponible para gastar',
   gastado: 'Gastado este mes',
   ahorro: 'Tu ahorro',

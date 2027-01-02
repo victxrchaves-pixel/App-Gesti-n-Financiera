@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esRepartoInterno, patrimonio, saldosPorCuenta } from './balances';
+import { cuentaPrincipal, esRepartoInterno, patrimonio, saldosPorCuenta } from './balances';
 import { cuenta, mov } from './testdata';
 
 describe('saldos', () => {
@@ -68,5 +68,26 @@ describe('repartos internos del ahorro', () => {
       false,
     );
     expect(esRepartoInterno(mov('gasto', 500, '2026-11-01', 'japon'), mapa)).toBe(false);
+  });
+});
+
+describe('cuenta principal de Inicio', () => {
+  const ahorro = cuenta('ahorro', 0, { tipo: 'ahorro', orden: 0 });
+  const efectivo = cuenta('efectivo', 0, { tipo: 'efectivo', orden: 1 });
+  const banco = cuenta('banco', 0, { orden: 2 });
+  const negocio = cuenta('negocio', 0, { ambito: 'negocio', orden: 0 });
+
+  it('usa la que eligió la persona', () => {
+    expect(cuentaPrincipal([ahorro, efectivo, banco], 'efectivo')?.id).toBe('efectivo');
+  });
+  it('sin elegir, o si la elegida ya no está, usa la primera del banco', () => {
+    expect(cuentaPrincipal([negocio, ahorro, efectivo, banco])?.id).toBe('banco');
+    expect(cuentaPrincipal([ahorro, banco, { ...efectivo, archivada: true }], 'efectivo')?.id).toBe('banco');
+    expect(cuentaPrincipal([negocio, banco], 'negocio')?.id).toBe('banco');
+  });
+  it('sin banco, la primera que no es de ahorro; sin cuentas, ninguna', () => {
+    expect(cuentaPrincipal([ahorro, efectivo])?.id).toBe('efectivo');
+    expect(cuentaPrincipal([ahorro])?.id).toBe('ahorro');
+    expect(cuentaPrincipal([])).toBeUndefined();
   });
 });

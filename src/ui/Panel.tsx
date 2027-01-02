@@ -10,17 +10,20 @@ export function ImporteGrande({
   cents,
   className = '',
   ocultable = false,
+  moneda,
 }: {
   ocultable?: boolean;
   cents: number;
   className?: string;
+  /** Moneda de la cifra si no es la principal (el saldo de una cuenta en dólares, por ejemplo). */
+  moneda?: string;
 }) {
   const [oculto, set] = useState(() => ocultable && sessionStorage.getItem('neto-privado') === '1');
   // La cifra cuenta hasta su valor la primera vez que se ve en la sesión y cuando cambia.
   const animado = useCifraAnimada(cents, 'importe-grande');
-  const final = oculto ? '••••••' : formatMoney(cents);
-  const texto = oculto ? final : formatMoney(animado);
-  const coma = texto.lastIndexOf(separadorDecimal());
+  const final = oculto ? '••••••' : formatMoney(cents, { moneda });
+  const texto = oculto ? final : formatMoney(animado, { moneda });
+  const coma = texto.lastIndexOf(datosDeMoneda(moneda).decimal);
   return (
     <>
       <span key={final} className={`big-amount ${className}`.trim()} aria-label={final}>

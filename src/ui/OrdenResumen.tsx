@@ -6,6 +6,7 @@ import { Icon, type IconName } from './Icon';
 
 /** Nombre e icono de cada tarjeta del resumen de Inicio (los mismos que en Inicio). */
 export const TARJETA: Record<Widget, { texto: string; icono: IconName }> = {
+  patrimonio: { texto: 'Patrimonio', icono: 'banco' },
   disponible: { texto: 'Disponible', icono: 'cuentas' },
   gastado: { texto: 'Gastado este mes', icono: 'gastos' },
   ahorro: { texto: 'Ahorro', icono: 'metas' },

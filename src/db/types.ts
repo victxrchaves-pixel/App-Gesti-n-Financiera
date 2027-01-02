@@ -126,7 +126,9 @@ export interface Ajustes {
   /** Lo que se contó al crear la cuenta: para qué se usa Neto y qué importa más. Ordena Inicio. */
   perfil?: PerfilUso;
   /** Orden de las tarjetas del resumen de Inicio que la persona eligió. Sin él, según el perfil. */
-  ordenResumen?: ('disponible' | 'gastado' | 'ahorro' | 'balance')[];
+  ordenResumen?: ('patrimonio' | 'disponible' | 'gastado' | 'ahorro' | 'balance')[];
+  /** Cuenta cuyo saldo se ve en grande en Inicio. Sin ella, la primera cuenta del banco. */
+  cuentaPrincipalId?: string | null;
   /** Moneda de la app (ISO 4217). Sin ella, euros. */
   moneda?: string;
   /** Qué avisos quiere recibir y cuándo. Sin ellos, avisos desactivados. */

@@ -40,6 +40,8 @@ export async function guardarAjustes(cambios: Partial<Omit<Ajustes, 'id'>>, d: N
     throw new Error('Los colores del fondo no son válidos.');
   if (cambios.ordenResumen != null && !esOrdenWidgets(cambios.ordenResumen))
     throw new Error('El orden del resumen no es válido.');
+  if (cambios.cuentaPrincipalId != null && typeof cambios.cuentaPrincipalId !== 'string')
+    throw new Error('La cuenta principal no es válida.');
   if (cambios.negocio) {
     const error = validarPerfilNegocio(cambios.negocio);
     if (error) throw new Error(error);

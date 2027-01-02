@@ -116,3 +116,19 @@ export function esRepartoInterno(m: Movimiento, cuentas: Map<string, Cuenta>): b
   if (m.tipo !== 'transferencia' || !m.cuentaDestinoId) return false;
   return cuentaVisible(m.cuentaId, cuentas) === cuentaVisible(m.cuentaDestinoId, cuentas);
 }
+
+/**
+ * La cuenta que se ve en grande en Inicio: la que la persona eligió o, si no eligió ninguna (o ya no
+ * existe), la primera cuenta del banco; sin banco, la primera que no sea de ahorro.
+ */
+export function cuentaPrincipal(cuentas: Cuenta[], elegida?: string | null): Cuenta | undefined {
+  const vigentes = cuentas
+    .filter((c) => c.ambito === 'personal' && !c.eliminada && !c.archivada && !c.cuentaPadreId)
+    .sort((a, b) => a.orden - b.orden);
+  return (
+    vigentes.find((c) => c.id === elegida) ??
+    vigentes.find((c) => c.tipo === 'banco') ??
+    vigentes.find((c) => c.tipo !== 'ahorro') ??
+    vigentes[0]
+  );
+}
