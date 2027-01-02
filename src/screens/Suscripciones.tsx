@@ -7,7 +7,7 @@ import { db } from '../db/db';
 import { guardarSuscripcion, renovarSuscripcion } from '../db/finance';
 import type { Ambito, Suscripcion } from '../db/types';
 import { shortDate, todayISO } from '../lib/dates';
-import { costeAnual, costeMensual } from '../lib/subscriptions';
+import { costeAnual, costeMensual, palabraPeriodo } from '../lib/subscriptions';
 import { PageHeader } from '../layout/Shell';
 import { Icon } from '../ui/Icon';
 import { Modal, useConfirm, useToast } from '../ui/Modal';
@@ -310,8 +310,7 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
       (!estado || s.estado === estado) &&
       `${s.nombre} ${s.nota}`.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()),
   );
-  const porPeriodo = (s: Suscripcion) =>
-    s.periodo === 'mensual' ? 'mes' : s.periodo === 'anual' ? 'año' : 'trimestre';
+  const porPeriodo = (s: Suscripcion) => palabraPeriodo(s.periodo);
   async function avanzar(s: Suscripcion) {
     if (busy) return;
     if (
@@ -366,7 +365,7 @@ export function Suscripciones({ ambito = 'personal' }: { ambito?: Ambito }) {
       </span>
       <span className="contacto-cifras">
         <Cifra className="contacto-cifra" cents={x.importe} />
-        <small>al {porPeriodo(x)}</small>
+        <small>{x.periodo === 'bimestral' ? 'cada 2 meses' : `al ${porPeriodo(x)}`}</small>
       </span>
     </button>
   );

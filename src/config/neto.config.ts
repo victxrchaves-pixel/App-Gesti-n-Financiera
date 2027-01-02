@@ -245,7 +245,6 @@ export const config = {
       },
       { id: 'seguro', nombre: 'Seguros', icono: 'seguros', categoria: 'Otros', tipo: 'gasto', subcategoria: '' },
       { id: 'coche', nombre: 'Coche', icono: 'coche', categoria: 'Transporte', tipo: 'gasto', subcategoria: '' },
-      { id: 'nomina', nombre: 'Nómina', icono: 'nomina', categoria: 'Nómina', tipo: 'ingreso', subcategoria: '' },
     ],
     /** Ideas para la primera meta de ahorro. */
     metas: ['Colchón para imprevistos', 'Un viaje', 'Entrada de un piso', 'Un coche'],
@@ -310,6 +309,7 @@ export const config = {
     categorias: ['Entretenimiento', 'Software', 'Asociaciones', 'Formación', 'Salud y deporte', 'Servicios', 'Otros'],
     periodos: [
       { id: 'mensual', nombre: 'Mensual', meses: 1 },
+      { id: 'bimestral', nombre: 'Cada 2 meses', meses: 2 },
       { id: 'trimestral', nombre: 'Trimestral', meses: 3 },
       { id: 'anual', nombre: 'Anual', meses: 12 },
     ],

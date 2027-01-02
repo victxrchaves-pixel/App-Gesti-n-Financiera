@@ -9,9 +9,9 @@ import { completarInicio, crearCuenta, guardarAjustes, obtenerAjustes } from '..
 import type { Categoria, PerfilUso, PrioridadNeto, UsoNeto } from '../db/types';
 import { monthKey, todayISO } from '../lib/dates';
 import { iconoCategoria } from '../lib/iconos';
-import { centsToInput, formatMoney, monedaDeRegion, parseMoney } from '../lib/money';
+import { centsToInput, datosDeMoneda, formatMoney, monedaDeRegion, parseMoney } from '../lib/money';
 import { accesoRapido, ordenWidgets, proximaFechaDia, type Widget } from '../lib/personalizar';
-import { plantillaPorId, porcentajesIniciales } from '../lib/planPorcentajes';
+import { limitesConAhorro, plantillaPorId, porcentajesIniciales } from '../lib/planPorcentajes';
 import { ir } from '../router';
 import { AmountInput, useAmountField } from '../ui/AmountInput';
 import { Bienvenida } from '../ui/Bienvenida';
@@ -195,6 +195,9 @@ export function Onboarding() {
   const aportacion = useAmountField();
 
   const [limitesEditados, setLimitesEditados] = useState<Record<string, string>>({});
+  // Lo que quiere ahorrar al mes, en euros o en porcentaje. null: lo que deja el reparto.
+  const [ahorroTexto, setAhorroTexto] = useState<string | null>(null);
+  const [ahorroModo, setAhorroModo] = useState<'euros' | 'porcentaje'>('euros');
   // Avisos
   const [avisos, setAvisos] = useState(() => preferenciasAvisos({ activos: false }));
   const [permisoAvisos, setPermisoAvisos] = useState<Permiso | null>(null);
@@ -263,23 +266,42 @@ export function Onboarding() {
   };
 
   const porcentajes = porcentajesIniciales(plantillaPorId(plantilla), CATEGORIAS_INICIALES);
-  // Límite de cada categoría: el sugerido por el reparto, o el que haya escrito la persona.
-  const sugerido = (c: Categoria) => Math.round(((ingreso.cents ?? 0) * (porcentajes.get(c.id) ?? 0)) / 100);
+  const ingresoMes = ingreso.cents ?? 0;
+  // Lo que quiere ahorrar, en céntimos (null: sin elegir o sin poder leerlo).
+  const ahorroElegido = (() => {
+    if (ahorroTexto === null || !ahorroTexto.trim()) return null;
+    if (ahorroModo === 'euros') return parseMoney(ahorroTexto);
+    const n = Number(ahorroTexto.replace(',', '.'));
+    return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round((ingresoMes * n) / 100) : null;
+  })();
+  const editadosCents = new Map(
+    Object.entries(limitesEditados).map(([id, t]) => [id, parseMoney(t) ?? 0] as [string, number]),
+  );
+  const sugeridos = limitesConAhorro(ingresoMes, porcentajes, editadosCents, ahorroElegido);
+  // Límite de cada categoría: el sugerido (por el reparto y el ahorro), o el que haya escrito la persona.
+  const sugerido = (c: Categoria) => sugeridos.get(c.id) ?? 0;
   const categoriasPlan = CATEGORIAS_INICIALES.filter(
     (c) => (porcentajes.get(c.id) ?? 0) > 0 || c.id in limitesEditados,
   );
   const limiteDe = (c: Categoria) => (c.id in limitesEditados ? (parseMoney(limitesEditados[c.id]) ?? 0) : sugerido(c));
   const totalLimites = categoriasPlan.reduce((t, c) => t + Math.max(0, limiteDe(c)), 0);
+  const ahorroReal = ingresoMes - totalLimites;
+  const pctTexto = (cents: number) =>
+    ingresoMes > 0 ? String(Math.round((cents / ingresoMes) * 1000) / 10).replace('.', ',') : '0';
+  const ahorroMostrado =
+    ahorroTexto ?? (ahorroModo === 'euros' ? centsToInput(Math.max(0, ahorroReal)) : pctTexto(Math.max(0, ahorroReal)));
+  const cambiarModoAhorro = (modo: 'euros' | 'porcentaje') => {
+    if (modo === ahorroModo) return;
+    // Lo escrito se pasa a la otra unidad; sin escribir, se muestra lo que deja el reparto.
+    if (ahorroTexto !== null && ahorroElegido !== null)
+      setAhorroTexto(modo === 'euros' ? centsToInput(ahorroElegido) : pctTexto(ahorroElegido));
+    else setAhorroTexto(null);
+    setAhorroModo(modo);
+  };
   const fijosElegidos = PAGOS_FIJOS.filter((p) => fijos[p.id]);
   const totalFijos = fijosElegidos
     .filter((p) => p.tipo === 'gasto')
     .reduce((s, p) => s + (parseMoney(fijos[p.id].importe) ?? 0), 0);
-
-  // Si contó su nómina, el presupuesto parte de ella.
-  const nominaTexto = fijos.nomina?.importe ?? '';
-  useEffect(() => {
-    if (paso === 'presupuesto' && nominaTexto) ingreso.setTexto((t) => t || nominaTexto);
-  }, [paso]);
 
   const cambiarUso = (u: UsoNeto) => {
     setUsos((actual) => (actual.includes(u) ? actual.filter((x) => x !== u) : [...actual, u]));
@@ -303,7 +325,7 @@ export function Onboarding() {
     setFijos((actual) => {
       const copia = { ...actual };
       if (copia[id]) delete copia[id];
-      else copia[id] = { importe: '', dia: id === 'nomina' ? '28' : '1' };
+      else copia[id] = { importe: '', dia: '1' };
       return copia;
     });
 
@@ -327,6 +349,12 @@ export function Onboarding() {
     if (con && (!ingreso.cents || ingreso.cents <= 0)) return setError('Escribe cuánto ingresas al mes.');
     if (con && Object.values(limitesEditados).some((t) => t.trim() && parseMoney(t) === null))
       return setError('Revisa los límites: hay alguno que no es un importe.');
+    if (con && ahorroTexto !== null && ahorroTexto.trim() && ahorroElegido === null)
+      return setError(
+        ahorroModo === 'euros' ? 'Escribe el ahorro como 1.234,56.' : 'El porcentaje de ahorro va del 0 al 100.',
+      );
+    if (con && ahorroElegido !== null && ahorroElegido > ingresoMes)
+      return setError('No puedes ahorrar más de lo que ingresas.');
     if (con && totalLimites <= 0) return setError('Pon un límite al menos a una categoría.');
     setConPresupuesto(con);
     siguiente();
@@ -615,14 +643,14 @@ export function Onboarding() {
   else if (paso === 'fijos')
     contenido = (
       <PasoAlta
-        titulo="Tus pagos de cada mes"
+        titulo="Tus gastos recurrentes"
         texto="Marca los que tienes y Neto te los recordará antes de cada cargo. Así sabrás de verdad cuánto te queda."
         atras={anterior}
         accion="Continuar"
         saltar={() => pasarDeFijos(false)}
         onSubmit={() => pasarDeFijos(true)}
       >
-        <div className="alta-chips" role="group" aria-label="Pagos de cada mes">
+        <div className="alta-chips" role="group" aria-label="Gastos recurrentes">
           {PAGOS_FIJOS.map((p) => (
             <button
               key={p.id}
@@ -710,11 +738,7 @@ export function Onboarding() {
                 autoFocus
               />
             </div>
-            <span className="field-hint">
-              {nominaTexto
-                ? 'Partimos de tu nómina; cámbialo si tienes más ingresos.'
-                : 'Tu nómina u otros ingresos, ya sin impuestos.'}
-            </span>
+            <span className="field-hint">Tu sueldo u otros ingresos, ya sin impuestos.</span>
           </div>
           <div className="field">
             <span className="field-label">Reparto</span>
@@ -724,6 +748,7 @@ export function Onboarding() {
               onChange={(v) => {
                 setPlantilla(v);
                 setLimitesEditados({});
+                setAhorroTexto(null);
               }}
               block
               etiqueta="Reparto"
@@ -732,6 +757,62 @@ export function Onboarding() {
               {plantillaPorId(plantilla).resumen} · {plantillaPorId(plantilla).descripcion}
             </span>
           </div>
+          {ingresoMes > 0 && (
+            <div className="field">
+              <label className="field-label" htmlFor="ob-ahorro">
+                ¿Cuánto quieres ahorrar al mes?
+              </label>
+              <div className="alta-ahorro">
+                {ahorroModo === 'euros' ? (
+                  <AmountInput
+                    id="ob-ahorro"
+                    texto={ahorroMostrado}
+                    onChange={(t) => {
+                      setAhorroTexto(t);
+                      setError(null);
+                    }}
+                  />
+                ) : (
+                  <div className="input-wrap">
+                    <input
+                      id="ob-ahorro"
+                      className="input num"
+                      inputMode="decimal"
+                      value={ahorroMostrado}
+                      onChange={(e) => {
+                        if (/^[\d.,]*$/.test(e.target.value)) setAhorroTexto(e.target.value);
+                        setError(null);
+                      }}
+                      placeholder="20"
+                    />
+                    <span className="suffix">%</span>
+                  </div>
+                )}
+                <div className="alta-ahorro-unidad" role="group" aria-label="Ahorro en">
+                  <button
+                    type="button"
+                    aria-pressed={ahorroModo === 'euros'}
+                    onClick={() => cambiarModoAhorro('euros')}
+                  >
+                    {datosDeMoneda().simbolo}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={ahorroModo === 'porcentaje'}
+                    onClick={() => cambiarModoAhorro('porcentaje')}
+                  >
+                    %
+                  </button>
+                </div>
+              </div>
+              <span className="field-hint">
+                {ahorroModo === 'euros'
+                  ? `El ${pctTexto(Math.max(0, ahorroReal))} % de lo que ingresas.`
+                  : `${formatMoney(Math.max(0, ahorroReal))} al mes.`}{' '}
+                Los límites se ajustan solos.
+              </span>
+            </div>
+          )}
           {(ingreso.cents ?? 0) > 0 && (
             <div className="alta-limites">
               <span className="field-label">Límite al mes por categoría</span>
@@ -994,7 +1075,8 @@ export function Onboarding() {
           )}
           {conPasoFijos && fijosElegidos.length > 0 && (
             <Hecho>
-              {fijosElegidos.length} pago{fijosElegidos.length === 1 ? '' : 's'} de cada mes
+              {fijosElegidos.length} gasto{fijosElegidos.length === 1 ? '' : 's'} recurrente
+              {fijosElegidos.length === 1 ? '' : 's'}
               {totalFijos > 0 && (
                 <>
                   , <b>{formatMoney(totalFijos)}</b> en gastos fijos

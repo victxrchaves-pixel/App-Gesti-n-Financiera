@@ -5,6 +5,7 @@ import type { PagoFijo, Suscripcion } from '../db/types';
 import { db } from '../db/db';
 import { guardarPagoFijo, registrarPago, omitirPeriodo } from '../db/recurring';
 import { config } from '../config/neto.config';
+import { mesesPeriodo, palabraPeriodo } from '../lib/subscriptions';
 import { todayISO, shortDate, monthKey } from '../lib/dates';
 import { PageHeader } from '../layout/Shell';
 import { AmountInput, useAmountField } from '../ui/AmountInput';
@@ -475,7 +476,7 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
   const hoy = todayISO();
   const finMes = `${monthKey(hoy)}-31`;
   const esGasto = tab === 'gasto';
-  const alMes = (f: Ficha) => Math.round(f.importe / (f.periodo === 'anual' ? 12 : f.periodo === 'trimestral' ? 3 : 1));
+  const alMes = (f: Ficha) => Math.round(f.importe / mesesPeriodo(f.periodo));
   const registroDelMes = (f: Ficha) => esteMes.find((r) => r.origen === f.origen && r.recurrenteId === f.id);
   const activasTab = fichas.filter((f) => f.tipo === tab && f.activo);
   const fijoMes = activasTab.reduce((t, f) => t + alMes(f), 0);
@@ -485,7 +486,7 @@ export function Recurrentes({ soloSuscripciones = false }: { soloSuscripciones?:
   const hechoMes = esGasto ? pagadoMes : cobradoMes;
   const cuentaMes = hechasMes.length + pendientesMes.length;
   const pctHecho = cuentaMes > 0 ? Math.round((hechasMes.length / cuentaMes) * 100) : 0;
-  const porPeriodo = (f: Ficha) => (f.periodo === 'mensual' ? 'mes' : f.periodo === 'anual' ? 'año' : 'trimestre');
+  const porPeriodo = (f: Ficha) => palabraPeriodo(f.periodo);
   const verbo = esGasto ? 'Pagado' : 'Cobrado';
   const porPagar = visibles.filter((f) => !registroDelMes(f) && f.proximaFecha <= finMes);
   const pagadas = visibles.filter((f) => registroDelMes(f));

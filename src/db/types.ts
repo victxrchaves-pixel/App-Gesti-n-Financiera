@@ -292,7 +292,7 @@ export interface Suscripcion {
   categoria: string;
   ambito: Ambito;
   importe: number;
-  periodo: 'mensual' | 'trimestral' | 'anual';
+  periodo: 'mensual' | 'bimestral' | 'trimestral' | 'anual';
   proximaFecha: string;
   /** Mantiene el día original (p. ej. 31) al pasar por meses más cortos. */
   diaCobro: number;

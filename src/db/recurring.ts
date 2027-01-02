@@ -1,4 +1,5 @@
 import { db, type NetoDB } from './db';
+import { config } from '../config/neto.config';
 import type { PagoFijo, Suscripcion } from './types';
 import { newId } from '../lib/id';
 import { isISODate, todayISO } from '../lib/dates';
@@ -11,7 +12,7 @@ export function validarPagoFijo(p: Omit<PagoFijo, 'id'>) {
   if (!['gasto', 'ingreso'].includes(p.tipo) || !Number.isSafeInteger(p.importe) || p.importe <= 0)
     return 'Revisa el tipo y el importe de la cuota.';
   if (
-    !['mensual', 'trimestral', 'anual'].includes(p.periodo) ||
+    !config.suscripciones.periodos.some((x) => x.id === p.periodo) ||
     !isISODate(p.proximaFecha) ||
     !Number.isInteger(p.diaCobro) ||
     p.diaCobro < 1 ||

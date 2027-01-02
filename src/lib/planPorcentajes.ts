@@ -74,3 +74,35 @@ export function ingresoSugerido(movimientos: Movimiento[], cuentas: Cuenta[], ho
     : serieMensual(movimientos, cuentas, [mesActual])[0].ingresos;
   return Math.round(base / 100) * 100;
 }
+
+/**
+ * Límite sugerido de cada categoría sin tocar, en céntimos. Sin `ahorro`, el del reparto. Con él,
+ * lo que queda tras ahorrar y tras los límites escritos a mano se reparte entre las demás en la
+ * proporción del reparto; el redondeo va a la más grande, así que ahorras justo lo pedido.
+ */
+export function limitesConAhorro(
+  ingreso: number,
+  porcentajes: Map<string, number>,
+  editados: Map<string, number>,
+  ahorro: number | null,
+): Map<string, number> {
+  const libres = [...porcentajes].filter(([id, pct]) => pct > 0 && !editados.has(id));
+  const out = new Map<string, number>();
+  if (ahorro === null) {
+    for (const [id, pct] of libres) out.set(id, Math.round((ingreso * pct) / 100));
+    return out;
+  }
+  const fijado = [...editados.values()].reduce((t, v) => t + Math.max(0, v), 0);
+  const resto = Math.max(0, ingreso - ahorro - fijado);
+  const sumaPct = libres.reduce((t, [, pct]) => t + pct, 0);
+  if (!sumaPct) return out;
+  let repartido = 0;
+  for (const [id, pct] of libres) {
+    const v = Math.round((resto * pct) / sumaPct);
+    out.set(id, v);
+    repartido += v;
+  }
+  const mayor = libres.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  out.set(mayor, Math.max(0, out.get(mayor)! + resto - repartido));
+  return out;
+}

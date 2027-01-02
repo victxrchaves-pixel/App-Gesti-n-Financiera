@@ -3,6 +3,11 @@ import { config } from '../config/neto.config';
 import type { Suscripcion } from '../db/types';
 import { isISODate } from './dates';
 
+/** «al mes», «cada 2 meses»…: la palabra que va tras el importe («12 €/mes»). */
+export function palabraPeriodo(periodo: Suscripcion['periodo']): string {
+  return { mensual: 'mes', bimestral: '2 meses', trimestral: 'trimestre', anual: 'año' }[periodo] ?? 'mes';
+}
+
 export function mesesPeriodo(periodo: Suscripcion['periodo']): number {
   return config.suscripciones.periodos.find((p) => p.id === periodo)?.meses ?? 1;
 }
